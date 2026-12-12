@@ -43,6 +43,20 @@ class BackgroundControlTest {
         assertFalse(state("ignore", "ignore", "allow", 45).isBlocked)
         assertTrue(state("ignore", "ignore", "allow", 45).isPartlyBlocked)
         assertFalse(state().isPartlyBlocked)
+        // ColorOS restricts the bucket on its own; that alone isn't "partly blocked by us".
+        assertFalse(state(bucket = 45).isPartlyBlocked)
         assertEquals("Active", state().bucketName)
+    }
+
+    /** Shape of /data/oplus/os/battery/allow_prohibit_app.xml on ColorOS. */
+    @Test
+    fun colorOsMode() {
+        val xml = "<gs><filter-name>allow_prohibit</filter-name><allow>com.tailscale.ipn</allow>" +
+            "<prohibit>com.alibaba.aliexpresshd</prohibit><prohibit>com.twitter.android</prohibit></gs>"
+        assertEquals("Allowed", BackgroundControl.parseColorOsMode(xml, "com.tailscale.ipn"))
+        assertEquals("Restricted", BackgroundControl.parseColorOsMode(xml, "com.twitter.android"))
+        assertEquals("Smart", BackgroundControl.parseColorOsMode(xml, "com.github.android"))
+        // A package name that is a prefix of another must not match.
+        assertEquals("Smart", BackgroundControl.parseColorOsMode(xml, "com.alibaba"))
     }
 }

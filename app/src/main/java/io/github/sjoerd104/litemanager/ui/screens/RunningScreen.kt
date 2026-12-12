@@ -36,9 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.data.AppFilter
-import io.github.sjoerd104.litemanager.data.Proc
 import io.github.sjoerd104.litemanager.data.RunningApp
-import androidx.compose.material3.TextButton
 import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
@@ -74,7 +72,6 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var showSystem by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { vm.refreshRunning() }
 
@@ -114,29 +111,19 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                 item(key = "label") { SectionLabel("${shown.size} apps", trailing = "${formatKb(total)} in use") }
                 itemsIndexed(shown, key = { _, r -> r.key }) { i, r ->
                     val app = byPkg[r.packageName]
-                    val label = app?.label ?: r.packageName
-                    GroupTile(i, shown.size, Modifier.animateItem(), onClick = { expanded = if (expanded == r.key) null else r.key }) {
+                    GroupTile(i, shown.size, Modifier.animateItem(), onClick = { onOpenApp(r.packageName) }) {
                         RunningRow(
                             vm = vm,
                             r = r,
-                            label = label,
+                            label = app?.label ?: r.packageName,
                             isSystem = app?.isSystem == true,
                             isBlocked = r.packageName in blocked,
                             userLabel = if (r.userId == 0) null else vm.userLabel(r.userId),
-                            expanded = expanded == r.key,
-                            onOpen = { onOpenApp(r.packageName) },
-                            onKill = { proc ->
-                                scope.launch {
-                                    val res = PackageActions.killProcess(r.packageName, proc.pid)
-                                    vm.refreshRunning()
-                                    snackbar.showSnackbar(if (res.isSuccess) res.message else "Failed: ${res.message}")
-                                }
-                            },
                         ) {
                             scope.launch {
                                 val res = PackageActions.forceStop(r.packageName)
                                 vm.refreshRunning()
-                                snackbar.showSnackbar(if (res.isSuccess) "$label: ${res.message}" else "Failed: ${res.message}")
+                                snackbar.showSnackbar(if (res.isSuccess) "${app?.label ?: r.packageName}: ${res.message}" else "Failed: ${res.message}")
                             }
                         }
                     }
@@ -154,46 +141,35 @@ private fun RunningRow(
     isSystem: Boolean,
     isBlocked: Boolean,
     userLabel: String?,
-    expanded: Boolean,
-    onOpen: () -> Unit,
-    onKill: (Proc) -> Unit,
     onStop: () -> Unit,
 ) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(vm.repository, r.packageName, 40.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppIcon(vm.repository, r.packageName, 40.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${formatKb(r.rssKb)} • ${r.processes.size} process${if (r.processes.size == 1) "" else "es"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (r.processes.size > 1) {
                 Text(
-                    "${formatKb(r.rssKb)} • ${r.processes.size} process${if (r.processes.size == 1) "" else "es"}",
+                    r.processes.joinToString(", ") { it.name.removePrefix(r.packageName).ifEmpty { "main" }.removePrefix(":") },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (r.processes.size > 1 && !expanded) {
-                    Text(
-                        r.processes.joinToString(", ") { processShortName(r.packageName, it).removePrefix(":") },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (isSystem || isBlocked || userLabel != null) {
-                    BadgeRow(Modifier.padding(top = 4.dp)) {
-                        if (userLabel != null) Badge(userLabel, BadgeTone.Warning)
-                        if (isSystem) Badge("System")
-                        if (isBlocked) Badge("Blocked", BadgeTone.Accent)
-                    }
+            }
+            if (isSystem || isBlocked || userLabel != null) {
+                BadgeRow(Modifier.padding(top = 4.dp)) {
+                    if (userLabel != null) Badge(userLabel, BadgeTone.Warning)
+                    if (isSystem) Badge("System")
+                    if (isBlocked) Badge("Blocked", BadgeTone.Accent)
                 }
             }
-            FilledTonalIconButton(onClick = onStop) { Icon(Icons.Rounded.StopCircle, contentDescription = "Force stop") }
         }
-        AnimatedVisibility(expanded) {
-            Column(Modifier.padding(start = 54.dp, top = 8.dp)) {
-                ProcessRows(r, userLabel = null, onKill = onKill)
-                TextButton(onClick = onOpen) { Text("App details") }
-            }
-        }
+        FilledTonalIconButton(onClick = onStop) { Icon(Icons.Rounded.StopCircle, contentDescription = "Force stop") }
     }
 }

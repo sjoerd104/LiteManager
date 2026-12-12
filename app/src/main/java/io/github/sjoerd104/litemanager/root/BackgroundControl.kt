@@ -17,6 +17,8 @@ data class BackgroundState(
     val dozeWhitelisted: Boolean,
     /** Background data blocked via netpolicy. */
     val backgroundDataBlocked: Boolean,
+    /** ColorOS's own battery option for the app ("Allowed", "Smart", "Restricted"), null when not ColorOS. */
+    val colorOsMode: String? = null,
 ) {
     /** True when every part of "Block background" is in place. */
     val isBlocked: Boolean
@@ -26,11 +28,14 @@ data class BackgroundState(
             bucket == BUCKET_RESTRICTED &&
             !dozeWhitelisted
 
-    /** True when at least one part is in place (shown as "partly blocked"). */
+    /**
+     * True when some of our app ops are set but not all (shown as "partly blocked").
+     * The bucket alone doesn't count: ColorOS puts apps it restricts in the
+     * restricted bucket by itself.
+     */
     val isPartlyBlocked: Boolean
         get() = !isBlocked && (
-            runAnyInBackground == "ignore" || runInBackground == "ignore" ||
-                wakeLock == "ignore" || bucket == BUCKET_RESTRICTED
+            runAnyInBackground == "ignore" || runInBackground == "ignore" || wakeLock == "ignore"
             )
 
     val bucketName: String
@@ -78,6 +83,12 @@ object BackgroundControl {
     private const val KEY_DATA_BLOCKED = "data_blocked"
 
     /**
+     * ColorOS's own per-app battery choice: `<allow>pkg</allow>` = Allow background activity,
+     * `<prohibit>pkg</prohibit>` = Restrict, in neither list = Smart. Read only for now.
+     */
+    const val COLOROS_BATTERY_FILE = "/data/oplus/os/battery/allow_prohibit_app.xml"
+
+    /**
      * State of [pkg] in each of [userIds] (user 0 plus clone users).
      * [uid] is the app's uid in user 0; the uid in other users is derived from it.
      */
@@ -85,6 +96,8 @@ object BackgroundControl {
         val p = Root.checkPackage(pkg)
         val whitelisted = isUserWhitelisted(Root.exec("dumpsys deviceidle whitelist").out, p)
         val blacklist = parseUids(Root.exec("cmd netpolicy list restrict-background-blacklist").out)
+        val colorOs = Root.exec("cat $COLOROS_BATTERY_FILE").takeIf { it.isSuccess }
+            ?.let { parseColorOsMode(it.out.joinToString("\n"), p) }
         return userIds.associateWith { user ->
             val ops = AppOps.parse(Root.exec("cmd appops get --user $user $p").out).associateBy { it.name }
             val bucket = Root.exec("am get-standby-bucket --user $user $p").out.firstOrNull()?.trim()?.toIntOrNull()
@@ -98,6 +111,7 @@ object BackgroundControl {
                 // The Doze whitelist is per app, not per user.
                 dozeWhitelisted = whitelisted,
                 backgroundDataBlocked = Users.uidFor(user, uid) in blacklist,
+                colorOsMode = colorOs,
             )
         }
     }
@@ -212,6 +226,13 @@ object BackgroundControl {
             val parts = line.trim().split(',')
             parts.size >= 2 && parts[0] == "user" && parts[1] == pkg
         }
+
+    /** Mode of [pkg] in the ColorOS allow/prohibit file (see [COLOROS_BATTERY_FILE]). */
+    fun parseColorOsMode(xml: String, pkg: String): String = when {
+        "<prohibit>$pkg</prohibit>" in xml -> "Restricted"
+        "<allow>$pkg</allow>" in xml -> "Allowed"
+        else -> "Smart"
+    }
 
     /** Every number in the output of `cmd netpolicy list ...`. */
     fun parseUids(lines: List<String>): Set<Int> =

@@ -97,6 +97,7 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
             InfoRow("Run in background", s.runAnyInBackground)
             InfoRow("Wakelocks", s.wakeLock)
             InfoRow("Battery whitelist", if (s.dozeWhitelisted) "yes" else "no")
+            s.colorOsMode?.let { InfoRow("ColorOS battery", it) }
             if (clones.isNotEmpty()) {
                 val blockedClones = clones.filterValues { it.isBlocked }.keys
                 InfoRow(
