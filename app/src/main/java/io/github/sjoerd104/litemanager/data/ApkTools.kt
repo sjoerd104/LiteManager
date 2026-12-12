@@ -99,6 +99,20 @@ object ApkTools {
     }
 
     /**
+     * True for a split bundle (.apks / .xapk / .apkm): a zip holding .apk files.
+     * A normal APK is a zip too and may carry an .apk in its assets (e.g. an embedded
+     * Wear OS app), so anything with its own AndroidManifest.xml at the root is an APK.
+     */
+    fun isBundle(entryNames: Sequence<String>): Boolean {
+        var hasApk = false
+        for (name in entryNames) {
+            if (name == "AndroidManifest.xml") return false
+            if (name.endsWith(".apk", ignoreCase = true)) hasApk = true
+        }
+        return hasApk
+    }
+
+    /**
      * Copies a picked .apk / .apks / .xapk / .apkm into our cache and reads what's inside.
      * Bundles are zips with several .apk files; OBB data in .xapk files is skipped.
      */
@@ -107,9 +121,7 @@ object ApkTools {
         val picked = File(dir, "picked")
         context.contentResolver.openInputStream(uri)!!.use { input -> picked.outputStream().use { input.copyTo(it) } }
 
-        val isZipBundle = ZipInputStream(picked.inputStream()).use { zip ->
-            generateSequence { zip.nextEntry }.any { it.name.endsWith(".apk", ignoreCase = true) }
-        }
+        val isZipBundle = ZipInputStream(picked.inputStream()).use { zip -> isBundle(generateSequence { zip.nextEntry }.map { it.name }) }
         val files = if (isZipBundle) {
             val out = mutableListOf<File>()
             ZipInputStream(picked.inputStream()).use { zip ->

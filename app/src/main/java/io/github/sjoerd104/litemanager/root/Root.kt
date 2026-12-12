@@ -26,7 +26,9 @@ data class CmdResult(
  */
 object Root {
 
-    private val PACKAGE_NAME = Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$")
+    // One or more dot-separated parts: the core system package is just "android"
+    // (and ColorOS has "oplus"), so a single part must be allowed too.
+    private val PACKAGE_NAME = Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*$")
 
     fun init() {
         Shell.setDefaultBuilder(
@@ -60,6 +62,7 @@ object Root {
     /**
      * Package names are put straight into shell commands, so only accept
      * names that look like real package names (no spaces, quotes or `;`).
+     * Throws [IllegalArgumentException] otherwise.
      */
     fun checkPackage(pkg: String): String {
         require(PACKAGE_NAME.matches(pkg)) { "Invalid package name: $pkg" }

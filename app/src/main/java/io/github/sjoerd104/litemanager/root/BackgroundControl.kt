@@ -96,8 +96,13 @@ object BackgroundControl {
         val p = Root.checkPackage(pkg)
         val whitelisted = isUserWhitelisted(Root.exec("dumpsys deviceidle whitelist").out, p)
         val blacklist = parseUids(Root.exec("cmd netpolicy list restrict-background-blacklist").out)
-        val colorOs = Root.exec("cat $COLOROS_BATTERY_FILE").takeIf { it.isSuccess }
-            ?.let { parseColorOsMode(it.out.joinToString("\n"), p) }
+        // Only on ColorOS / OxygenOS; other skins have no such option (null hides the row).
+        val colorOs = if (Rom.detect().isColorOS) {
+            Root.exec("cat $COLOROS_BATTERY_FILE").takeIf { it.isSuccess }
+                ?.let { parseColorOsMode(it.out.joinToString("\n"), p) }
+        } else {
+            null
+        }
         return userIds.associateWith { user ->
             val ops = AppOps.parse(Root.exec("cmd appops get --user $user $p").out).associateBy { it.name }
             val bucket = Root.exec("am get-standby-bucket --user $user $p").out.firstOrNull()?.trim()?.toIntOrNull()

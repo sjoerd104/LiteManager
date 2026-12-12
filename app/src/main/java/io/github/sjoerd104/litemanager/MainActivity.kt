@@ -35,6 +35,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,6 +80,37 @@ sealed interface Route {
     data object Wakelocks : Route
     data object Settings : Route
     data class App(val pkg: String) : Route
+
+    companion object {
+        fun encode(r: Route): String = when (r) {
+            Apps -> "apps"
+            Running -> "running"
+            Wakelocks -> "wakelocks"
+            Settings -> "settings"
+            is App -> "app:${r.pkg}"
+        }
+
+        fun decode(s: String): Route? = when {
+            s == "apps" -> Apps
+            s == "running" -> Running
+            s == "wakelocks" -> Wakelocks
+            s == "settings" -> Settings
+            s.startsWith("app:") -> App(s.removePrefix("app:"))
+            else -> null
+        }
+
+        /**
+         * Keeps the back stack when Android recreates the activity (dark mode switch,
+         * rotation, font size change), instead of dropping back to the app list.
+         */
+        val StackSaver = listSaver<SnapshotStateList<Route>, String>(
+            save = { stack -> stack.map(::encode) },
+            restore = { saved ->
+                val routes = saved.mapNotNull(::decode)
+                if (routes.isNotEmpty() && routes[0] in TopLevel) routes.toMutableStateList() else mutableStateListOf<Route>(Apps)
+            },
+        )
+    }
 }
 
 private val TopLevel = listOf(Route.Apps, Route.Running, Route.Wakelocks, Route.Settings)
@@ -109,7 +144,7 @@ private fun AppShell(settings: AppSettings) {
     val vm: AppsViewModel = viewModel()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val backStack = remember { mutableStateListOf<Route>(Route.Apps) }
+    val backStack = rememberSaveable(saver = Route.StackSaver) { mutableStateListOf<Route>(Route.Apps) }
     // Set right before a top-level switch, so the transition can tell it apart from "open deeper".
     var tabSwitch by remember { mutableStateOf(false) }
 

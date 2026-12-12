@@ -10,8 +10,17 @@
   - Force stop stops the main app and all clones
   - App list and app details show how many clones an app has; Running shows clones separately
 - Processes: app details show each running process (name, PID, memory) with a kill button
-- Background: shows ColorOS's own battery choice for the app (Allowed / Smart / Restricted);
-  a restricted standby bucket set by ColorOS no longer shows as "partly blocked"
+- Background: shows ColorOS's own battery choice for the app (Allowed / Smart / Restricted),
+  only on ColorOS / OxygenOS; a restricted standby bucket set by ColorOS no longer shows as
+  "partly blocked"
+- Settings → About shows the detected system (ColorOS / OxygenOS, HyperOS, MIUI, One UI)
+- Fix: opening Android System (package "android") or other one-word packages crashed the app
+- Fix: allowing a component that was both disabled and blocked by LiteManager needed two taps
+- Fix: components of very big apps (e.g. Google Play services) could show as empty
+- Fix: an APK with another APK inside its assets was treated as a split bundle
+- Fix: app details showed an old "Running" state and process list
+- Fix: wakelocks of app clones showed as "UID 99710344" instead of the app name
+- Fix: switching dark mode (or rotating) jumped back to the app list
 - The action buttons in app details no longer swipe to the next tab when you scroll past the end
 - Fix: blocking a second component unblocked the first one when another app's
   Intent Firewall file had no line break at the end

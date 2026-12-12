@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.BuildConfig
 import io.github.sjoerd104.litemanager.data.AppSettings
 import io.github.sjoerd104.litemanager.data.ThemeMode
+import io.github.sjoerd104.litemanager.root.Rom
+import io.github.sjoerd104.litemanager.root.RomInfo
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.components.GroupTile
 import io.github.sjoerd104.litemanager.ui.components.ScreenScaffold
@@ -66,6 +70,7 @@ fun SettingsScreen(vm: AppsViewModel) {
     val scope = rememberCoroutineScope()
     val s by vm.settings.settings.collectAsStateWithLifecycle(AppSettings())
     val store = vm.settings
+    val rom by produceState<RomInfo?>(null) { value = Rom.detect() }
 
     ScreenScaffold(title = "Settings") { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
@@ -150,19 +155,30 @@ fun SettingsScreen(vm: AppsViewModel) {
 
             item(key = "about") { SectionLabel("About") }
             item(key = "version") {
-                GroupTile(0, 3) {
+                GroupTile(0, 4) {
                     TileRow("LiteManager ${BuildConfig.VERSION_NAME}", subtitle = "by @Sjoerd104", icon = Icons.Rounded.Verified)
                 }
             }
+            item(key = "system") {
+                GroupTile(1, 4) {
+                    TileRow(
+                        "System",
+                        subtitle = rom?.let {
+                            it.description + if (it.isColorOS) " • ColorOS battery options shown" else ""
+                        } ?: "Checking…",
+                        icon = Icons.Rounded.PhoneAndroid,
+                    )
+                }
+            }
             item(key = "source") {
-                GroupTile(1, 3, onClick = {
+                GroupTile(2, 4, onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, REPO_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }) {
                     TileRow("Source code", subtitle = "github.com/sjoerd104/LiteManager", icon = Icons.Rounded.Code)
                 }
             }
             item(key = "license") {
-                GroupTile(2, 3) {
+                GroupTile(3, 4) {
                     TileRow(
                         "License",
                         subtitle = "GPL-3.0-or-later. Inspired by App Manager and KernelPilot. Root via libsu.",

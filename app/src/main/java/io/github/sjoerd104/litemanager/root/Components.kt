@@ -105,9 +105,9 @@ object IfwRules {
 
 object Components {
 
+    private val DISABLED = PackageManager.MATCH_DISABLED_COMPONENTS.toLong()
     private val FLAGS = PackageManager.GET_ACTIVITIES.toLong() or PackageManager.GET_SERVICES.toLong() or
-        PackageManager.GET_RECEIVERS.toLong() or PackageManager.GET_PROVIDERS.toLong() or
-        PackageManager.MATCH_DISABLED_COMPONENTS.toLong()
+        PackageManager.GET_RECEIVERS.toLong() or PackageManager.GET_PROVIDERS.toLong()
 
     /** Reads every IFW file: our own rules for [pkg], and rules for [pkg] from anyone else. */
     private suspend fun readIfw(pkg: String): Pair<Map<String, Set<String>>, Set<String>> {
@@ -118,8 +118,7 @@ object Components {
 
     suspend fun load(context: Context, pkg: String): List<AppComponent> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val info = runCatching { pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(FLAGS)) }.getOrNull()
-            ?: return@withContext emptyList()
+        val info = packageInfo(pm, pkg) ?: return@withContext emptyList()
         val (mine, others) = readIfw(Root.checkPackage(pkg))
 
         fun make(type: ComponentType, ci: ComponentInfo, exported: Boolean): AppComponent {
@@ -135,11 +134,38 @@ object Components {
         }
 
         buildList {
-            info.activities?.forEach { add(make(ComponentType.Activity, it, it.exported)) }
-            info.services?.forEach { add(make(ComponentType.Service, it, it.exported)) }
-            info.receivers?.forEach { add(make(ComponentType.Receiver, it, it.exported)) }
-            info.providers?.forEach { add(make(ComponentType.Provider, it, it.exported)) }
+            info.activities.forEach { add(make(ComponentType.Activity, it, it.exported)) }
+            info.services.forEach { add(make(ComponentType.Service, it, it.exported)) }
+            info.receivers.forEach { add(make(ComponentType.Receiver, it, it.exported)) }
+            info.providers.forEach { add(make(ComponentType.Provider, it, it.exported)) }
         }.sortedWith(compareBy<AppComponent> { it.type.ordinal }.thenBy { it.shortName.lowercase() })
+    }
+
+    private class ComponentLists(
+        val activities: List<ComponentInfo>,
+        val services: List<ComponentInfo>,
+        val receivers: List<ComponentInfo>,
+        val providers: List<ComponentInfo>,
+    )
+
+    /**
+     * All four component lists. Asking for everything in one call can fail for very big apps
+     * (Google Play services has thousands of components and the answer doesn't fit through
+     * Binder), so on failure each type is asked for on its own.
+     */
+    private fun packageInfo(pm: PackageManager, pkg: String): ComponentLists? {
+        fun get(flags: Long) = pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags or DISABLED))
+        runCatching { get(FLAGS) }.getOrNull()?.let { i ->
+            return ComponentLists(i.activities.orEmpty().toList(), i.services.orEmpty().toList(), i.receivers.orEmpty().toList(), i.providers.orEmpty().toList())
+        }
+        // Package gone: no point trying the separate calls.
+        runCatching { get(0) }.getOrNull() ?: return null
+        return ComponentLists(
+            runCatching { get(PackageManager.GET_ACTIVITIES.toLong()).activities.orEmpty().toList() }.getOrDefault(emptyList()),
+            runCatching { get(PackageManager.GET_SERVICES.toLong()).services.orEmpty().toList() }.getOrDefault(emptyList()),
+            runCatching { get(PackageManager.GET_RECEIVERS.toLong()).receivers.orEmpty().toList() }.getOrDefault(emptyList()),
+            runCatching { get(PackageManager.GET_PROVIDERS.toLong()).providers.orEmpty().toList() }.getOrDefault(emptyList()),
+        )
     }
 
     private fun checkClass(name: String): String {
@@ -154,10 +180,20 @@ object Components {
     suspend fun setBlocked(context: Context, pkg: String, c: AppComponent, block: Boolean): CmdResult {
         val p = Root.checkPackage(pkg)
         val cls = checkClass(c.className)
-        // Re-enable something that was turned off with pm.
         // Single quotes: inner class names contain '$', which the shell would expand.
-        if (!block && !c.enabled) return Root.exec("pm enable --user 0 '$p/$cls'")
-        val tag = c.type.ifwTag ?: return Root.exec("pm ${if (block) "disable" else "enable"} --user 0 '$p/$cls'")
+        val tag = c.type.ifwTag
+        if (!block) {
+            // Allowing undoes every way it was blocked: turned off with pm, and/or our IFW rule.
+            if (!c.enabled) {
+                val r = Root.exec("pm enable --user 0 '$p/$cls'")
+                if (!r.isSuccess || tag == null || !c.blockedByUs) return r
+            } else if (tag == null) {
+                return Root.exec("pm enable --user 0 '$p/$cls'")
+            }
+        } else if (tag == null) {
+            return Root.exec("pm disable --user 0 '$p/$cls'")
+        }
+        tag ?: return CmdResult(0, emptyList(), emptyList())
 
         val (mine, _) = readIfw(p)
         val updated = mine.toMutableMap()

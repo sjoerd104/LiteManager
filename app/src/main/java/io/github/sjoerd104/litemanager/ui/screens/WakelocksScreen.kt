@@ -95,11 +95,16 @@ private val SYSTEM_UIDS = mapOf(
     1073 to "Network stack", 2000 to "Shell",
 )
 
-private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>): List<WakeGroup> {
+private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> {
     val pm = context.packageManager
     return stats.entries.groupBy { keyUid(it.key) }.map { (uid, entries) ->
-        val pkg = runCatching { pm.getPackagesForUid(uid)?.firstOrNull() }.getOrNull()
-        val name = pkg?.let { apps[it]?.label } ?: SYSTEM_UIDS[uid] ?: pkg ?: "UID $uid"
+        // An app clone (user 997 etc.) has the same app id as the main app, so look the
+        // package up through the main user's uid; asking for another user's uid can fail.
+        val user = uid / 100_000
+        val appUid = uid % 100_000
+        val pkg = runCatching { pm.getPackagesForUid(appUid)?.firstOrNull() }.getOrNull()
+        val base = pkg?.let { apps[it]?.label } ?: SYSTEM_UIDS[appUid] ?: pkg ?: "UID $uid"
+        val name = if (user != 0) "$base (${userLabel(user)})" else base
         val tags = entries.map { keyTag(it.key) to it.value }.sortedByDescending { it.second.ms }
         WakeGroup(uid, pkg, name, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
     }.filter { it.total.ms > 0 }.sortedByDescending { it.total.ms }
@@ -173,7 +178,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                 LedgerMath.since(l, l.resetAt, s) to "Since ${date.format(Date(l.resetAt))}."
             }
         }
-        val groups = remember(stats, apps) { stats?.let { group(context, it, byPkg) }.orEmpty() }
+        val groups = remember(stats, apps) { stats?.let { group(context, it, byPkg, vm::userLabel) }.orEmpty() }
         val maxMs = groups.maxOfOrNull { it.total.ms } ?: 1L
 
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {

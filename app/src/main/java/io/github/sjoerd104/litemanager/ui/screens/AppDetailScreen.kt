@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -73,6 +74,10 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
     var actionRowBusy by remember { mutableStateOf(false) }
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
+
+    // The running list is only refreshed on the Running screen and after actions, so it can be
+    // minutes old here; read it again so "Running" and the process list are current.
+    LaunchedEffect(packageName) { vm.refreshRunning() }
 
     val tabs = if (app?.isInstalled == true) DetailTab.entries else listOf(DetailTab.Overview)
     val pager = rememberPagerState { tabs.size }
