@@ -64,6 +64,9 @@ data class BackgroundState(
  * Background data is a separate switch, because blocking it also stops
  * push messages for chat apps.
  *
+ * Everything is done in the main user and in every ColorOS app clone of the app
+ * (clones are separate Android users with their own uid and settings).
+ *
  * Both choices are saved and set again after every boot ([reapplyAll]),
  * because the phone can reset some of them (background data did on ColorOS).
  */
@@ -74,67 +77,80 @@ object BackgroundControl {
     private const val KEY_BLOCKED = "blocked"
     private const val KEY_DATA_BLOCKED = "data_blocked"
 
-    suspend fun state(pkg: String, uid: Int): BackgroundState {
+    /**
+     * State of [pkg] in each of [userIds] (user 0 plus clone users).
+     * [uid] is the app's uid in user 0; the uid in other users is derived from it.
+     */
+    suspend fun states(pkg: String, uid: Int, userIds: List<Int>): Map<Int, BackgroundState> {
         val p = Root.checkPackage(pkg)
-        val ops = AppOps.parse(Root.exec("cmd appops get --user 0 $p").out).associateBy { it.name }
-        val bucket = Root.exec("am get-standby-bucket --user 0 $p").out.firstOrNull()?.trim()?.toIntOrNull()
-        val level = Root.exec("am get-bg-restriction-level --user 0 $p").out.firstOrNull()?.trim().orEmpty()
-        val whitelist = Root.exec("dumpsys deviceidle whitelist").out
-        val blacklist = Root.exec("cmd netpolicy list restrict-background-blacklist").out
-        return BackgroundState(
-            runAnyInBackground = ops["RUN_ANY_IN_BACKGROUND"]?.mode ?: "default",
-            runInBackground = ops["RUN_IN_BACKGROUND"]?.mode ?: "default",
-            wakeLock = ops["WAKE_LOCK"]?.mode ?: "default",
-            bucket = bucket,
-            restrictionLevel = level,
-            dozeWhitelisted = isUserWhitelisted(whitelist, p),
-            backgroundDataBlocked = uid in parseUids(blacklist),
-        )
+        val whitelisted = isUserWhitelisted(Root.exec("dumpsys deviceidle whitelist").out, p)
+        val blacklist = parseUids(Root.exec("cmd netpolicy list restrict-background-blacklist").out)
+        return userIds.associateWith { user ->
+            val ops = AppOps.parse(Root.exec("cmd appops get --user $user $p").out).associateBy { it.name }
+            val bucket = Root.exec("am get-standby-bucket --user $user $p").out.firstOrNull()?.trim()?.toIntOrNull()
+            val level = Root.exec("am get-bg-restriction-level --user $user $p").out.firstOrNull()?.trim().orEmpty()
+            BackgroundState(
+                runAnyInBackground = ops["RUN_ANY_IN_BACKGROUND"]?.mode ?: "default",
+                runInBackground = ops["RUN_IN_BACKGROUND"]?.mode ?: "default",
+                wakeLock = ops["WAKE_LOCK"]?.mode ?: "default",
+                bucket = bucket,
+                restrictionLevel = level,
+                // The Doze whitelist is per app, not per user.
+                dozeWhitelisted = whitelisted,
+                backgroundDataBlocked = Users.uidFor(user, uid) in blacklist,
+            )
+        }
     }
 
-    suspend fun block(context: Context, pkg: String, current: BackgroundState): CmdResult {
+    /** Blocks [pkg] in every user in [current] (keys are user ids). */
+    suspend fun block(context: Context, pkg: String, current: Map<Int, BackgroundState>): CmdResult {
         val p = Root.checkPackage(pkg)
-        if (current.dozeWhitelisted) editSet(context, KEY_WAS_WHITELISTED, p, true)
+        val whitelisted = current.values.any { it.dozeWhitelisted }
+        if (whitelisted) editSet(context, KEY_WAS_WHITELISTED, p, true)
         editSet(context, KEY_BLOCKED, p, true)
-        return runAll(
-            "cmd appops set --user 0 $p RUN_ANY_IN_BACKGROUND ignore",
-            "cmd appops set --user 0 $p RUN_IN_BACKGROUND ignore",
-            "cmd appops set --user 0 $p WAKE_LOCK ignore",
-            "cmd appops set --user 0 --uid $p WAKE_LOCK ignore",
-            "am set-bg-restriction-level --user 0 $p background_restricted",
-            "am set-standby-bucket --user 0 $p restricted",
-            if (current.dozeWhitelisted) "dumpsys deviceidle whitelist -$p" else null,
+        val commands = current.keys.flatMap { u ->
+            listOf(
+                "cmd appops set --user $u $p RUN_ANY_IN_BACKGROUND ignore",
+                "cmd appops set --user $u $p RUN_IN_BACKGROUND ignore",
+                "cmd appops set --user $u $p WAKE_LOCK ignore",
+                "cmd appops set --user $u --uid $p WAKE_LOCK ignore",
+                "am set-bg-restriction-level --user $u $p background_restricted",
+                "am set-standby-bucket --user $u $p restricted",
+            )
+        } + listOfNotNull(if (whitelisted) "dumpsys deviceidle whitelist -$p" else null) +
             // Push the app out of the background state right away.
-            "am make-uid-idle --user 0 $p",
-        )
+            current.keys.map { u -> "am make-uid-idle --user $u $p" }
+        return runAll(commands)
     }
 
-    suspend fun unblock(context: Context, pkg: String): CmdResult {
+    suspend fun unblock(context: Context, pkg: String, userIds: List<Int>): CmdResult {
         val p = Root.checkPackage(pkg)
         val wasWhitelisted = p in getSet(context, KEY_WAS_WHITELISTED)
         editSet(context, KEY_BLOCKED, p, false)
-        val result = runAll(
-            "am set-bg-restriction-level --user 0 $p adaptive_bucket",
-            "cmd appops set --user 0 $p RUN_ANY_IN_BACKGROUND default",
-            "cmd appops set --user 0 $p RUN_IN_BACKGROUND default",
-            "cmd appops set --user 0 $p WAKE_LOCK default",
-            "cmd appops set --user 0 --uid $p WAKE_LOCK default",
-            "am set-standby-bucket --user 0 $p active",
-            if (wasWhitelisted) "dumpsys deviceidle whitelist +$p" else null,
-        )
+        val commands = userIds.flatMap { u ->
+            listOf(
+                "am set-bg-restriction-level --user $u $p adaptive_bucket",
+                "cmd appops set --user $u $p RUN_ANY_IN_BACKGROUND default",
+                "cmd appops set --user $u $p RUN_IN_BACKGROUND default",
+                "cmd appops set --user $u $p WAKE_LOCK default",
+                "cmd appops set --user $u --uid $p WAKE_LOCK default",
+                "am set-standby-bucket --user $u $p active",
+            )
+        } + listOfNotNull(if (wasWhitelisted) "dumpsys deviceidle whitelist +$p" else null)
+        val result = runAll(commands)
         if (result.isSuccess) editSet(context, KEY_WAS_WHITELISTED, p, false)
         return result
     }
 
-    suspend fun setBackgroundData(context: Context, pkg: String, uid: Int, blocked: Boolean): CmdResult {
+    suspend fun setBackgroundData(context: Context, pkg: String, uid: Int, userIds: List<Int>, blocked: Boolean): CmdResult {
         editSet(context, KEY_DATA_BLOCKED, Root.checkPackage(pkg), blocked)
         val verb = if (blocked) "add" else "remove"
-        return Root.exec("cmd netpolicy $verb restrict-background-blacklist $uid")
+        return runAll(userIds.map { u -> "cmd netpolicy $verb restrict-background-blacklist ${Users.uidFor(u, uid)}" })
     }
 
     /**
-     * Sets every saved block again. Called after boot. Apps that were
-     * uninstalled in the meantime are dropped from the lists.
+     * Sets every saved block again, in the main user and in every clone of the app.
+     * Called after boot. Apps that were uninstalled in the meantime are dropped from the lists.
      */
     suspend fun reapplyAll(context: Context) {
         val pm = context.packageManager
@@ -146,8 +162,8 @@ object BackgroundControl {
                 editSet(context, KEY_BLOCKED, pkg, false)
                 continue
             }
-            val current = state(pkg, uid)
-            if (!current.isBlocked) block(context, pkg, current)
+            val current = states(pkg, uid, Users.usersWith(pkg))
+            if (current.values.any { !it.isBlocked }) block(context, pkg, current)
         }
         for (pkg in getSet(context, KEY_DATA_BLOCKED)) {
             val uid = uidOf(pkg)
@@ -155,16 +171,16 @@ object BackgroundControl {
                 editSet(context, KEY_DATA_BLOCKED, pkg, false)
                 continue
             }
-            Root.exec("cmd netpolicy add restrict-background-blacklist $uid")
+            setBackgroundData(context, pkg, uid, Users.usersWith(pkg), true)
         }
     }
 
     /** Runs every command, keeps going on errors, and reports the first failure. */
-    private suspend fun runAll(vararg commands: String?): CmdResult {
+    private suspend fun runAll(commands: List<String>): CmdResult {
         val failures = ArrayList<String>()
-        for (cmd in commands.filterNotNull()) {
+        for (cmd in commands) {
             val r = Root.exec(cmd)
-            if (!r.isSuccess) failures += "${cmd.substringBefore(" --user")}: ${r.message}"
+            if (!r.isSuccess) failures += "$cmd: ${r.message}"
         }
         return if (failures.isEmpty()) {
             CmdResult(0, emptyList(), emptyList())

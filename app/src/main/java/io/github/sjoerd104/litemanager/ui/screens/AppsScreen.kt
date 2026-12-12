@@ -67,6 +67,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val runningSet = remember(running) { running.map { it.packageName }.toSet() }
+    val clones by vm.clones.collectAsStateWithLifecycle()
     var sortMenu by remember { mutableStateOf(false) }
 
     ScreenScaffold(
@@ -137,6 +138,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                     count = apps.size,
                     running = app.packageName in runningSet,
                     blocked = app.packageName in blocked,
+                    cloneCount = clones[app.packageName]?.size ?: 0,
                     onClick = { onOpenApp(app.packageName) },
                     modifier = Modifier.animateItem(),
                 )
@@ -153,6 +155,7 @@ private fun AppRow(
     count: Int,
     running: Boolean,
     blocked: Boolean,
+    cloneCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -192,7 +195,7 @@ private fun AppRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val anyBadge = app.isSystem || app.isFrozen || !app.isInstalled || running || blocked
+                    val anyBadge = app.isSystem || app.isFrozen || !app.isInstalled || running || blocked || cloneCount > 0
                     if (anyBadge) {
                         BadgeRow(Modifier.padding(top = 6.dp)) {
                             if (!app.isInstalled) Badge("Uninstalled", BadgeTone.Danger)
@@ -200,6 +203,7 @@ private fun AppRow(
                             if (app.isFrozen) Badge("Frozen", BadgeTone.Warning)
                             if (blocked) Badge("Blocked", BadgeTone.Accent)
                             if (running) Badge("Running", BadgeTone.Good)
+                            if (cloneCount > 0) Badge(if (cloneCount == 1) "1 clone" else "$cloneCount clones")
                         }
                     }
                 }

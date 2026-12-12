@@ -9,6 +9,12 @@ data class Proc(val pid: Int, val name: String, val rssKb: Long)
 
 data class RunningApp(val packageName: String, val uid: Int, val processes: List<Proc>) {
     val rssKb: Long get() = processes.sumOf { it.rssKb }
+
+    /** 0 for the main app, 997-999 for ColorOS app clones. */
+    val userId: Int get() = uid / 100_000
+
+    /** Unique per app copy, for list keys. */
+    val key: String get() = "$packageName@$userId"
 }
 
 object RunningApps {
@@ -25,7 +31,7 @@ object RunningApps {
         PsLine(uid, pid, rss, parts[3])
     }
 
-    /** "10386" → 10386, "u0_a386" → 10386, "system" → null (not an app). */
+    /** "10386" → 10386, "u0_a386" → 10386, "u997_a344" → 99710344, "system" → null (not an app). */
     fun parseUid(s: String): Int? {
         s.toIntOrNull()?.let { return it }
         val m = Regex("""^u(\d+)_a(\d+)$""").find(s) ?: return null
@@ -33,18 +39,20 @@ object RunningApps {
     }
 
     /**
-     * Groups app processes (uid ≥ 10000) by package. The process name decides the
-     * package ("pkg" or "pkg:service"); sandboxed processes without a package name are skipped.
+     * Groups app processes (uid ≥ 10000) by package and user, so an app and its
+     * clones are separate entries. The process name decides the package
+     * ("pkg" or "pkg:service"); sandboxed processes without a package name are skipped.
      */
     fun group(lines: List<PsLine>, knownPackages: Set<String>): List<RunningApp> =
         lines.asSequence()
             .filter { it.uid % 100_000 >= 10_000 }
             .mapNotNull { line ->
                 val pkg = line.name.substringBefore(':')
-                if (pkg in knownPackages) pkg to line else null
+                if (pkg in knownPackages) (pkg to line.uid / 100_000) to line else null
             }
             .groupBy({ it.first }, { it.second })
-            .map { (pkg, procs) ->
+            .map { (key, procs) ->
+                val pkg = key.first
                 RunningApp(pkg, procs.first().uid, procs.map { Proc(it.pid, it.name, it.rssKb) }.sortedByDescending { it.rssKb })
             }
             .sortedByDescending { it.rssKb }

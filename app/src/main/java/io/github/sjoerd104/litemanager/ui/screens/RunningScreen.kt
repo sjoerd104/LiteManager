@@ -109,7 +109,7 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                     }
                 }
                 item(key = "label") { SectionLabel("${shown.size} apps", trailing = "${formatKb(total)} in use") }
-                itemsIndexed(shown, key = { _, r -> r.packageName }) { i, r ->
+                itemsIndexed(shown, key = { _, r -> r.key }) { i, r ->
                     val app = byPkg[r.packageName]
                     GroupTile(i, shown.size, Modifier.animateItem(), onClick = { onOpenApp(r.packageName) }) {
                         RunningRow(
@@ -118,6 +118,7 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                             label = app?.label ?: r.packageName,
                             isSystem = app?.isSystem == true,
                             isBlocked = r.packageName in blocked,
+                            userLabel = if (r.userId == 0) null else vm.userLabel(r.userId),
                         ) {
                             scope.launch {
                                 val res = PackageActions.forceStop(r.packageName)
@@ -139,6 +140,7 @@ private fun RunningRow(
     label: String,
     isSystem: Boolean,
     isBlocked: Boolean,
+    userLabel: String?,
     onStop: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -160,8 +162,9 @@ private fun RunningRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (isSystem || isBlocked) {
+            if (isSystem || isBlocked || userLabel != null) {
                 BadgeRow(Modifier.padding(top = 4.dp)) {
+                    if (userLabel != null) Badge(userLabel, BadgeTone.Warning)
                     if (isSystem) Badge("System")
                     if (isBlocked) Badge("Blocked", BadgeTone.Accent)
                 }

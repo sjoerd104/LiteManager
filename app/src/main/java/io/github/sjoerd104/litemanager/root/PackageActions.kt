@@ -1,19 +1,21 @@
 package io.github.sjoerd104.litemanager.root
 
 /**
- * Root package operations for user 0. Each returns the shell result so the
+ * Root package operations. Most take a user id: 0 is the main user,
+ * ColorOS app clones are users 997-999. Each returns the shell result so the
  * UI can show what went wrong.
  */
 object PackageActions {
 
     /**
-     * `am force-stop`, then checks that no process of the app is left
-     * (main process and `pkg:xyz` sub-processes). Leftovers get `kill -9`.
+     * `am force-stop` in every user (main app and all clones), then checks that
+     * no process of the app is left (main process and `pkg:xyz` sub-processes,
+     * in any user). Leftovers get `kill -9`.
      * Note: the app's card stays in Recents; that's normal Android behaviour.
      */
     suspend fun forceStop(pkg: String): CmdResult {
         val p = Root.checkPackage(pkg)
-        val stop = Root.exec("am force-stop --user 0 $p")
+        val stop = Root.exec("am force-stop --user all $p")
         if (!stop.isSuccess) return stop
 
         var left = pids(p)
@@ -23,7 +25,7 @@ object PackageActions {
         Root.exec("kill -9 ${left.joinToString(" ")}")
         left = pids(p)
         return if (left.isEmpty()) {
-            CmdResult(0, listOf("Stopped (killed $killed leftover process)"), emptyList())
+            CmdResult(0, listOf("Stopped (killed $killed leftover process${if (killed == 1) "" else "es"})"), emptyList())
         } else {
             CmdResult(1, emptyList(), listOf("Still running, pid ${left.joinToString(", ")}"))
         }
@@ -40,33 +42,34 @@ object PackageActions {
     }
 
     /** Removes cache and code_cache in internal and external storage. App data stays. */
-    suspend fun clearCache(pkg: String): CmdResult {
+    suspend fun clearCache(pkg: String, user: Int = 0): CmdResult {
         val p = Root.checkPackage(pkg)
         return Root.exec(
-            "rm -rf /data/user/0/$p/cache/* /data/user/0/$p/code_cache/* " +
-                "/data/user_de/0/$p/cache/* /data/user_de/0/$p/code_cache/* " +
-                "/data/media/0/Android/data/$p/cache/*; true",
+            "rm -rf /data/user/$user/$p/cache/* /data/user/$user/$p/code_cache/* " +
+                "/data/user_de/$user/$p/cache/* /data/user_de/$user/$p/code_cache/* " +
+                "/data/media/$user/Android/data/$p/cache/*; true",
         )
     }
 
-    suspend fun clearData(pkg: String) =
-        Root.exec("pm clear --user 0 ${Root.checkPackage(pkg)}")
+    suspend fun clearData(pkg: String, user: Int = 0) =
+        Root.exec("pm clear --user $user ${Root.checkPackage(pkg)}")
 
     /** Freeze = disable for this user. The app disappears from the launcher and can't run. */
-    suspend fun freeze(pkg: String) =
-        Root.exec("pm disable-user --user 0 ${Root.checkPackage(pkg)}")
+    suspend fun freeze(pkg: String, user: Int = 0) =
+        Root.exec("pm disable-user --user $user ${Root.checkPackage(pkg)}")
 
-    suspend fun unfreeze(pkg: String) =
-        Root.exec("pm enable --user 0 ${Root.checkPackage(pkg)}")
+    suspend fun unfreeze(pkg: String, user: Int = 0) =
+        Root.exec("pm enable --user $user ${Root.checkPackage(pkg)}")
 
     /**
-     * User apps are removed completely. System apps are removed for user 0 only,
-     * the APK stays on /system so [restore] can bring them back.
+     * Main user: user apps are removed completely (clones too). System apps are
+     * removed for user 0 only, the APK stays on /system so [restore] can bring them back.
+     * Clone user: only that clone is removed.
      */
-    suspend fun uninstall(pkg: String, isSystem: Boolean): CmdResult {
+    suspend fun uninstall(pkg: String, isSystem: Boolean, user: Int = 0): CmdResult {
         val p = Root.checkPackage(pkg)
-        return if (isSystem) {
-            Root.exec("pm uninstall --user 0 $p")
+        return if (isSystem || user != 0) {
+            Root.exec("pm uninstall --user $user $p")
         } else {
             Root.exec("pm uninstall $p")
         }

@@ -34,7 +34,7 @@ import io.github.sjoerd104.litemanager.ui.matchesQuery
 import kotlinx.coroutines.launch
 
 @Composable
-fun PermissionsPage(packageName: String) {
+fun PermissionsPage(packageName: String, user: Int = 0) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
@@ -42,7 +42,7 @@ fun PermissionsPage(packageName: String) {
     var reload by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
 
-    LaunchedEffect(packageName, reload) { perms = Permissions.load(context, packageName) }
+    LaunchedEffect(packageName, user, reload) { perms = Permissions.load(context, packageName, user) }
 
     val list = perms
     if (list == null) {
@@ -71,7 +71,7 @@ fun PermissionsPage(packageName: String) {
                     TileRow(p.shortName, subtitle = p.label) {
                         Switch(checked = p.granted, onCheckedChange = { grant ->
                             scope.launch {
-                                val r = Permissions.setGranted(packageName, p.name, grant)
+                                val r = Permissions.setGranted(packageName, p.name, grant, user)
                                 reload++
                                 if (!r.isSuccess) snackbar.showSnackbar("Failed: ${r.message}")
                             }

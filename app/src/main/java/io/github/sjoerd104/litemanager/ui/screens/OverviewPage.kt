@@ -36,6 +36,8 @@ import io.github.sjoerd104.litemanager.data.ApkTools
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.root.CmdResult
 import io.github.sjoerd104.litemanager.root.PackageActions
+import io.github.sjoerd104.litemanager.root.Users
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
@@ -56,13 +58,25 @@ internal data class Confirm(
     val run: suspend () -> CmdResult,
 )
 
+/**
+ * Actions, background switches and details. [user] is the copy the actions apply to:
+ * 0 for the main app, or a ColorOS clone user. Stop and the background switches always
+ * cover the main app and every clone.
+ */
 @Composable
-fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
+fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var busy by remember { mutableStateOf(false) }
+    val clones by vm.clones.collectAsStateWithLifecycle()
+    val userIds = listOf(0) + clones[app.packageName].orEmpty().map { it.userId }
+    val isClone = user != 0
+    val cloneLabel = vm.userLabel(user)
+    /** Frozen state of the selected copy. */
+    val frozen = if (isClone) clones[app.packageName].orEmpty().find { it.userId == user }?.enabled == false else app.isFrozen
+    val target = if (isClone) "$cloneLabel of ${app.label}" else app.label
 
     /** Runs [action]; the snackbar shows [done], or the command's own output when null. */
     fun perform(done: String?, action: suspend () -> CmdResult) {
@@ -88,7 +102,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
             ) {
                 if (app.isInstalled) {
                     val launch = vm.repository.launchIntent(app.packageName)
-                    if (launch != null && app.isEnabled) {
+                    if (launch != null && app.isEnabled && !isClone) {
                         item {
                             RoundAction(Icons.Rounded.PlayArrow, "Open", {
                                 context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -99,11 +113,11 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
                         RoundAction(Icons.Rounded.StopCircle, "Stop", { perform(null) { PackageActions.forceStop(app.packageName) } }, enabled = !busy)
                     }
                     item {
-                        if (app.isFrozen) {
-                            RoundAction(Icons.Rounded.WbSunny, "Unfreeze", { perform("Unfrozen") { PackageActions.unfreeze(app.packageName) } }, enabled = !busy)
+                        if (frozen) {
+                            RoundAction(Icons.Rounded.WbSunny, "Unfreeze", { perform("Unfrozen") { PackageActions.unfreeze(app.packageName, user) } }, enabled = !busy)
                         } else {
                             RoundAction(Icons.Rounded.AcUnit, "Freeze", {
-                                val freeze = suspend { PackageActions.freeze(app.packageName) }
+                                val freeze = suspend { PackageActions.freeze(app.packageName, user) }
                                 if (app.isSystem) {
                                     confirm = Confirm("Freeze system app?", systemWarning, "Freeze", "Frozen", freeze)
                                 } else {
@@ -113,27 +127,36 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
                         }
                     }
                     item {
-                        RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName) } }, enabled = !busy)
+                        RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy)
                     }
                     item {
                         RoundAction(Icons.Rounded.DeleteSweep, "Data", {
                             confirm = Confirm(
                                 "Clear data?",
-                                "All data of ${app.label} is deleted: accounts, settings, files. This can't be undone.",
+                                "All data of $target is deleted: accounts, settings, files. This can't be undone.",
                                 "Clear data",
                                 "Data cleared",
-                            ) { PackageActions.clearData(app.packageName) }
+                            ) { PackageActions.clearData(app.packageName, user) }
                         }, enabled = !busy)
                     }
                     item {
-                        RoundAction(Icons.Rounded.DeleteForever, "Uninstall", {
-                            confirm = Confirm(
-                                "Uninstall ${app.label}?",
-                                if (app.isSystem) "$systemWarning\n\nIt's removed for this user only. You can restore it from the Uninstalled filter."
-                                else "The app and all its data are removed.",
-                                "Uninstall",
-                                "Uninstalled",
-                            ) { PackageActions.uninstall(app.packageName, app.isSystem) }
+                        RoundAction(Icons.Rounded.DeleteForever, if (isClone) "Remove" else "Uninstall", {
+                            confirm = when {
+                                isClone -> Confirm(
+                                    "Remove $cloneLabel?",
+                                    "This clone of ${app.label} and all its data are removed. The main app and other clones stay.",
+                                    "Remove",
+                                    "Clone removed",
+                                ) { PackageActions.uninstall(app.packageName, app.isSystem, user) }
+                                else -> Confirm(
+                                    "Uninstall ${app.label}?",
+                                    if (app.isSystem) "$systemWarning\n\nIt's removed for the main user only. You can restore it from the Uninstalled filter."
+                                    else if (userIds.size > 1) "The app, its ${userIds.size - 1} clone${if (userIds.size == 2) "" else "s"} and all data are removed."
+                                    else "The app and all its data are removed.",
+                                    "Uninstall",
+                                    "Uninstalled",
+                                ) { PackageActions.uninstall(app.packageName, app.isSystem) }
+                            }
                         }, enabled = !busy, danger = true)
                     }
                     item {
@@ -172,7 +195,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
 
         if (app.isInstalled) {
             item(key = "bg-label") { SectionLabel("Background") }
-            item(key = "bg") { BackgroundSection(app, onChanged = { vm.refreshBlocked() }) }
+            item(key = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }) }
         }
 
         item(key = "info-label") { SectionLabel("Details") }
@@ -180,13 +203,14 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
             val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             Tile {
                 InfoRow("Version", "${app.versionName} (${app.versionCode})")
-                InfoRow("UID", app.uid.toString())
+                InfoRow("UID", if (isClone) Users.uidFor(user, app.uid).toString() else app.uid.toString())
+                if (userIds.size > 1) InfoRow("Clones", userIds.drop(1).joinToString { vm.userLabel(it) })
                 InfoRow("Target SDK", app.targetSdk.toString())
                 InfoRow("Min SDK", app.minSdk.toString())
                 InfoRow("Installed", date.format(Date(app.firstInstallTime)))
                 InfoRow("Updated", date.format(Date(app.lastUpdateTime)))
                 InfoRow("APK", app.sourceDir)
-                InfoRow("Data", app.dataDir)
+                InfoRow("Data", if (isClone) app.dataDir.replace("/user/0/", "/user/$user/") else app.dataDir)
             }
         }
     }

@@ -34,14 +34,14 @@ import io.github.sjoerd104.litemanager.ui.matchesQuery
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppOpsPage(packageName: String) {
+fun AppOpsPage(packageName: String, user: Int = 0) {
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     var ops by remember { mutableStateOf<List<AppOp>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
 
-    LaunchedEffect(packageName, reload) { ops = AppOps.withCommon(AppOps.get(packageName)) }
+    LaunchedEffect(packageName, user, reload) { ops = AppOps.withCommon(AppOps.get(packageName, user)) }
 
     val list = ops
     if (list == null) {
@@ -76,7 +76,7 @@ fun AppOpsPage(packageName: String) {
                             onClick = {
                                 menu = false
                                 if (mode != op.mode) scope.launch {
-                                    val r = AppOps.set(packageName, op.name, mode)
+                                    val r = AppOps.set(packageName, op.name, mode, user)
                                     reload++
                                     if (!r.isSuccess) snackbar.showSnackbar("Failed: ${r.message}")
                                 }

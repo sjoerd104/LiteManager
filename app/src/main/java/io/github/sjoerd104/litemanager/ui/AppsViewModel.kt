@@ -9,7 +9,10 @@ import io.github.sjoerd104.litemanager.data.AppRepository
 import io.github.sjoerd104.litemanager.data.RunningApp
 import io.github.sjoerd104.litemanager.data.RunningApps
 import io.github.sjoerd104.litemanager.data.SettingsStore
+import io.github.sjoerd104.litemanager.root.AndroidUser
 import io.github.sjoerd104.litemanager.root.BackgroundControl
+import io.github.sjoerd104.litemanager.root.UserInstall
+import io.github.sjoerd104.litemanager.root.Users
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +54,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val _blocked = MutableStateFlow<Set<String>>(emptySet())
     val blocked: StateFlow<Set<String>> = _blocked.asStateFlow()
 
+    /** Every Android user on the phone (main user + ColorOS app clone users). */
+    private val _users = MutableStateFlow<List<AndroidUser>>(emptyList())
+    val users: StateFlow<List<AndroidUser>> = _users.asStateFlow()
+
+    /** Package → its copies in other users (app clones). Apps without clones aren't in the map. */
+    private val _clones = MutableStateFlow<Map<String, List<UserInstall>>>(emptyMap())
+    val clones: StateFlow<Map<String, List<UserInstall>>> = _clones.asStateFlow()
+
     private val _running = MutableStateFlow<List<RunningApp>>(emptyList())
     val running: StateFlow<List<RunningApp>> = _running.asStateFlow()
 
@@ -86,9 +97,24 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             allApps.value = repository.loadAll()
             _blocked.value = BackgroundControl.blockedPackages(getApplication())
             _loading.value = false
+            refreshUsers()
             refreshRunning()
         }
     }
+
+    /** Reads the users and which apps are cloned into them. Needs root; stays empty without it. */
+    suspend fun refreshUsers() {
+        val users = Users.list()
+        _users.value = users
+        _clones.value = if (users.size > 1) Users.installsOutsideMain(users) else emptyMap()
+    }
+
+    /** User 0 plus every user that has a clone of [packageName]. */
+    fun userIdsFor(packageName: String): List<Int> =
+        listOf(AndroidUser.MAIN) + _clones.value[packageName].orEmpty().map { it.userId }
+
+    fun userLabel(userId: Int): String =
+        _users.value.find { it.id == userId }?.label ?: if (userId == AndroidUser.MAIN) "Main" else "User $userId"
 
     fun refreshRunning() {
         viewModelScope.launch {
@@ -129,5 +155,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         refreshBlocked()
+        if (_users.value.size > 1) _clones.value = Users.installsOutsideMain(_users.value)
     }
 }

@@ -25,18 +25,22 @@ import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import io.github.sjoerd104.litemanager.ui.components.SwitchTileRow
 import kotlinx.coroutines.launch
 
-/** "Block background" + "Block background data" switches and the live state under them. */
+/**
+ * "Block background" + "Block background data" switches and the live state under them.
+ * Both switches act on the main app and all its clones ([userIds]); the state shown is the
+ * main app's, with one line summing up the clones.
+ */
 @Composable
-fun BackgroundSection(app: AppInfo, onChanged: () -> Unit) {
+fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> String, onChanged: () -> Unit) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<BackgroundState?>(null) }
+    var states by remember { mutableStateOf<Map<Int, BackgroundState>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(app.packageName, reload) {
-        state = BackgroundControl.state(app.packageName, app.uid)
+    LaunchedEffect(app.packageName, userIds, reload) {
+        states = BackgroundControl.states(app.packageName, app.uid, userIds)
     }
 
     fun change(done: String, action: suspend () -> CmdResult) {
@@ -51,33 +55,36 @@ fun BackgroundSection(app: AppInfo, onChanged: () -> Unit) {
         }
     }
 
-    val s = state
+    val all = states
+    val s = all?.get(0)
+    val clones = all.orEmpty().filterKeys { it != 0 }
+    val cloneNote = if (clones.isEmpty()) "" else " Includes ${clones.size} clone${if (clones.size == 1) "" else "s"}."
     GroupTile(0, 3) {
         SwitchTileRow(
             title = "Block background",
-            subtitle = "No background running or wakelocks, restricted standby, off the battery whitelist. Works normally while open.",
-            checked = s?.isBlocked == true,
-            enabled = s != null && !busy,
+            subtitle = "No background running or wakelocks, restricted standby, off the battery whitelist. Works normally while open.$cloneNote",
+            checked = all != null && all.values.all { it.isBlocked },
+            enabled = all != null && !busy,
             icon = Icons.Rounded.Bedtime,
         ) { block ->
-            val current = s ?: return@SwitchTileRow
+            val current = all ?: return@SwitchTileRow
             if (block) {
                 change("Background blocked") { BackgroundControl.block(context, app.packageName, current) }
             } else {
-                change("Background allowed again") { BackgroundControl.unblock(context, app.packageName) }
+                change("Background allowed again") { BackgroundControl.unblock(context, app.packageName, current.keys.toList()) }
             }
         }
     }
     GroupTile(1, 3) {
         SwitchTileRow(
             title = "Block background data",
-            subtitle = "No internet while in the background. Also stops push messages.",
-            checked = s?.backgroundDataBlocked == true,
-            enabled = s != null && !busy,
+            subtitle = "No internet while in the background. Also stops push messages.$cloneNote",
+            checked = all != null && all.values.all { it.backgroundDataBlocked },
+            enabled = all != null && !busy,
             icon = Icons.Rounded.SignalCellularOff,
         ) { block ->
             change(if (block) "Background data blocked" else "Background data allowed") {
-                BackgroundControl.setBackgroundData(context, app.packageName, app.uid, block)
+                BackgroundControl.setBackgroundData(context, app.packageName, app.uid, all.orEmpty().keys.toList().ifEmpty { listOf(0) }, block)
             }
         }
     }
@@ -90,7 +97,16 @@ fun BackgroundSection(app: AppInfo, onChanged: () -> Unit) {
             InfoRow("Run in background", s.runAnyInBackground)
             InfoRow("Wakelocks", s.wakeLock)
             InfoRow("Battery whitelist", if (s.dozeWhitelisted) "yes" else "no")
-            AnimatedVisibility(s.isPartlyBlocked) {
+            if (clones.isNotEmpty()) {
+                val blockedClones = clones.filterValues { it.isBlocked }.keys
+                InfoRow(
+                    "Clones blocked",
+                    if (blockedClones.size == clones.size) "all ${clones.size}"
+                    else "${blockedClones.size} of ${clones.size}" +
+                        clones.keys.filterNot { it in blockedClones }.joinToString(prefix = " (open: ", postfix = ")") { userLabel(it) },
+                )
+            }
+            AnimatedVisibility(s.isPartlyBlocked || (all.orEmpty().values.any { it.isBlocked } && !all.orEmpty().values.all { it.isBlocked })) {
                 Text(
                     "Partly blocked: turn the switch on to finish, or off to undo.",
                     style = MaterialTheme.typography.bodySmall,

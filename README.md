@@ -28,8 +28,13 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 - **Component blocking** with the Intent Firewall (no changes to the app itself)
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
 
+### v0.4.0
+- **App clones** (ColorOS App cloner, or any extra Android user): background blocks cover
+  the main app and every clone; actions, permissions and app ops per copy;
+  clones shown in the app list and on the Running screen
+
 ### Planned
-- **v0.4.0:** Backup and restore with data, logcat viewer
+- **v0.5.0:** Backup and restore with data, logcat viewer
 
 ## Requirements
 - Android 14 (API 34) or newer

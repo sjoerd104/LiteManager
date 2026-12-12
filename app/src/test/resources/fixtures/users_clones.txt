@@ -1,0 +1,36 @@
+== users
+Users:
+	UserInfo{0:Sjoerd Wesselius:4c13} running
+	UserInfo{997:MultiApp:4001010} running
+	UserInfo{998:MultiApp:4001010} running
+	UserInfo{999:MultiApp:4001010} running
+== user 0
+597
+package:com.alibaba.intl.android.apps.poseidon
+package:com.alibaba.aliexpresshd
+RUN_ANY_IN_BACKGROUND: ignore
+45
+background_restricted
+== user 997
+12
+package:com.alibaba.intl.android.apps.poseidon
+No operations.
+Default mode: allow
+10
+restricted_bucket
+== user 998
+13
+package:com.alibaba.aliexpresshd
+package:com.alibaba.intl.android.apps.poseidon
+No operations.
+Default mode: allow
+10
+restricted_bucket
+== user 999
+17
+package:com.alibaba.aliexpresshd
+package:com.alibaba.intl.android.apps.poseidon
+No operations.
+Default mode: allow
+10
+adaptive_bucket

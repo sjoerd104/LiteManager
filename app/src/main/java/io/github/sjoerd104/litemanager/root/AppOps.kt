@@ -53,19 +53,19 @@ object AppOps {
             .sortedBy { it.name }
     }
 
-    suspend fun get(pkg: String): List<AppOp> =
-        parse(Root.exec("cmd appops get --user 0 ${Root.checkPackage(pkg)}").out)
+    suspend fun get(pkg: String, user: Int = 0): List<AppOp> =
+        parse(Root.exec("cmd appops get --user $user ${Root.checkPackage(pkg)}").out)
 
     /**
      * Sets the op on package level and uid level. The uid mode overrides the
      * package mode, so setting both makes the change actually take effect.
      */
-    suspend fun set(pkg: String, op: String, mode: String): CmdResult {
+    suspend fun set(pkg: String, op: String, mode: String, user: Int = 0): CmdResult {
         val p = Root.checkPackage(pkg)
         require(op.matches(Regex("^[A-Z][A-Z0-9_]+$"))) { "Invalid op: $op" }
         require(mode in MODES) { "Invalid mode: $mode" }
         return Root.exec(
-            "cmd appops set --user 0 $p $op $mode && cmd appops set --user 0 --uid $p $op $mode",
+            "cmd appops set --user $user $p $op $mode && cmd appops set --user $user --uid $p $op $mode",
         )
     }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.0 (unreleased)
+- App clones: ColorOS app clones are separate Android users (997-999), so a block
+  on the main app alone let the clones keep running
+  - Block background and Block background data now cover the main app and every clone,
+    also when they're set again after a reboot
+  - App details: pick Main or a clone; freeze, clear cache/data, remove, permissions
+    and app ops then act on that copy
+  - Force stop stops the main app and all clones
+  - App list and app details show how many clones an app has; Running shows clones separately
+- Fix: blocking a second component unblocked the first one when another app's
+  Intent Firewall file had no line break at the end
+- Fix: messages on the Running, Apps and Wakelocks screens were hidden behind the floating bar
+
 ## v0.3.0 (unreleased)
 - New UI, a mix of KernelPilot and App Manager: floating pill bar, grouped tiles,
   app rows with badges, app details with action buttons and swipeable tabs,

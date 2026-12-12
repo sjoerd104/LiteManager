@@ -7,7 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -53,7 +61,12 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
     val apps by vm.apps.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
+    val clones by vm.clones.collectAsStateWithLifecycle()
     val app = apps.find { it.packageName == packageName }
+    val cloneUsers = clones[packageName].orEmpty().map { it.userId }
+    // Which copy the actions, permissions and app ops apply to: 0 = main app, else a clone user.
+    var picked by rememberSaveable(packageName) { mutableIntStateOf(0) }
+    val user = if (picked in cloneUsers) picked else 0
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
 
@@ -85,7 +98,24 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
                 app,
                 isBlocked = app.packageName in blocked,
                 isRunning = running.any { it.packageName == app.packageName },
+                cloneCount = cloneUsers.size,
             )
+            if (cloneUsers.isNotEmpty() && app.isInstalled) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    (listOf(0) + cloneUsers).forEach { id ->
+                        FilterChip(
+                            selected = user == id,
+                            onClick = { picked = id },
+                            label = { Text(vm.userLabel(id)) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        )
+                    }
+                }
+            }
             if (tabs.size > 1) {
                 PrimaryScrollableTabRow(
                     selectedTabIndex = pager.currentPage,
@@ -104,9 +134,9 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
             }
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
                 when (tabs[page]) {
-                    DetailTab.Overview -> OverviewPage(vm, app)
-                    DetailTab.Permissions -> PermissionsPage(app.packageName)
-                    DetailTab.AppOps -> AppOpsPage(app.packageName)
+                    DetailTab.Overview -> OverviewPage(vm, app, user)
+                    DetailTab.Permissions -> PermissionsPage(app.packageName, user)
+                    DetailTab.AppOps -> AppOpsPage(app.packageName, user)
                     DetailTab.Components -> ComponentsPage(app.packageName)
                 }
             }
@@ -115,7 +145,7 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
 }
 
 @Composable
-private fun Header(vm: AppsViewModel, app: AppInfo, isBlocked: Boolean, isRunning: Boolean) {
+private fun Header(vm: AppsViewModel, app: AppInfo, isBlocked: Boolean, isRunning: Boolean, cloneCount: Int) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -141,6 +171,7 @@ private fun Header(vm: AppsViewModel, app: AppInfo, isBlocked: Boolean, isRunnin
                 if (!app.isInstalled) Badge("Uninstalled", BadgeTone.Danger)
                 if (isBlocked) Badge("Blocked", BadgeTone.Accent)
                 if (isRunning) Badge("Running", BadgeTone.Good)
+                if (cloneCount > 0) Badge(if (cloneCount == 1) "1 clone" else "$cloneCount clones", BadgeTone.Accent)
             }
         }
     }
