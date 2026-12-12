@@ -36,9 +36,18 @@ object Root {
         )
     }
 
-    /** Opens the shell if needed and returns true when it has root. Triggers the root prompt. */
+    /**
+     * Opens the shell if needed and returns true when it has root.
+     *
+     * libsu caches the first shell it opens. When root was not granted yet
+     * (KernelSU hides `su` until the app is allowed), that cached shell is a
+     * plain non-root one, so it is closed first and a new one is opened.
+     */
     suspend fun request(): Boolean = withContext(Dispatchers.IO) {
-        runCatching { Shell.getShell().isRoot }.getOrDefault(false)
+        runCatching {
+            Shell.getCachedShell()?.let { if (!it.isRoot) it.close() }
+            Shell.getShell().isRoot
+        }.getOrDefault(false)
     }
 
     suspend fun exec(vararg commands: String): CmdResult = withContext(Dispatchers.IO) {
