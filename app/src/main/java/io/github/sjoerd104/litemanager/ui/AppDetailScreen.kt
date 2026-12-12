@@ -78,14 +78,17 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    fun perform(doneMessage: String, action: suspend () -> CmdResult) {
+    /** Runs [action]; the snackbar shows [doneMessage], or the command's own output when null. */
+    fun perform(doneMessage: String?, action: suspend () -> CmdResult) {
         if (busy) return
         busy = true
         scope.launch {
             val result = action()
             vm.reload(packageName)
             busy = false
-            snackbar.showSnackbar(if (result.isSuccess) doneMessage else "Failed: ${result.message}")
+            snackbar.showSnackbar(
+                if (result.isSuccess) doneMessage ?: result.message else "Failed: ${result.message}",
+            )
         }
     }
 
@@ -124,7 +127,7 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
                     }
                 }
                 ActionRow(Icons.Default.Close, "Force stop") {
-                    perform("Stopped") { PackageActions.forceStop(app.packageName) }
+                    perform(null) { PackageActions.forceStop(app.packageName) }
                 }
                 ActionRow(Icons.Default.Refresh, "Clear cache") {
                     perform("Cache cleared") { PackageActions.clearCache(app.packageName) }
