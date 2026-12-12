@@ -17,7 +17,6 @@ android {
     }
 
     // Release signing comes from environment variables (GitHub Secrets in CI).
-    // Without them, release builds fall back to the debug key so they still install.
     val keystorePath = System.getenv("LM_KEYSTORE_FILE")
     signingConfigs {
         // Fixed debug key in the repo, so every CI debug build can update the
@@ -46,8 +45,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // Unsigned when the release keystore is missing; never the public debug key.
             signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
         }
         debug {
             applicationIdSuffix = ".debug"
