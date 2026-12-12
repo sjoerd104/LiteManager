@@ -31,6 +31,20 @@ object PackageActions {
         }
     }
 
+    /**
+     * Kills one process (SIGKILL). Only for app processes: the name must match the
+     * package, so a stale PID that now belongs to something else is left alone.
+     */
+    suspend fun killProcess(pkg: String, pid: Int): CmdResult {
+        val p = Root.checkPackage(pkg)
+        val name = Root.exec("cat /proc/$pid/cmdline | tr '\\0' '\\n' | head -n1").out.firstOrNull().orEmpty()
+        if (name != p && !name.startsWith("$p:")) {
+            return CmdResult(0, listOf("Process $pid already gone"), emptyList())
+        }
+        val r = Root.exec("kill -9 $pid")
+        return if (r.isSuccess) CmdResult(0, listOf("Killed $name"), emptyList()) else r
+    }
+
     /** PIDs of every process named `pkg` or `pkg:something`. */
     private suspend fun pids(pkg: String): List<String> {
         val ps = Root.exec("sleep 0.3; ps -A -o PID=,NAME=")

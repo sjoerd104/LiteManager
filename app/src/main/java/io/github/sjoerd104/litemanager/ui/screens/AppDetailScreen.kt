@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.pager.rememberPagerState
@@ -67,6 +69,8 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
     // Which copy the actions, permissions and app ops apply to: 0 = main app, else a clone user.
     var picked by rememberSaveable(packageName) { mutableIntStateOf(0) }
     val user = if (picked in cloneUsers) picked else 0
+    // True while the Overview action row is being scrolled: the pager then stays put.
+    var actionRowBusy by remember { mutableStateOf(false) }
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
 
@@ -132,9 +136,14 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
                     }
                 }
             }
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1,
+                userScrollEnabled = !actionRowBusy,
+            ) { page ->
                 when (tabs[page]) {
-                    DetailTab.Overview -> OverviewPage(vm, app, user)
+                    DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it })
                     DetailTab.Permissions -> PermissionsPage(app.packageName, user)
                     DetailTab.AppOps -> AppOpsPage(app.packageName, user)
                     DetailTab.Components -> ComponentsPage(app.packageName)

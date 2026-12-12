@@ -9,6 +9,9 @@
     and app ops then act on that copy
   - Force stop stops the main app and all clones
   - App list and app details show how many clones an app has; Running shows clones separately
+- Processes: tap an app on the Running screen to see its processes (name, PID, memory) and
+  kill a single one; app details show the same list while the app runs
+- The action buttons in app details no longer swipe to the next tab when you scroll past the end
 - Fix: blocking a second component unblocked the first one when another app's
   Intent Firewall file had no line break at the end
 - Fix: messages on the Running, Apps and Wakelocks screens were hidden behind the floating bar

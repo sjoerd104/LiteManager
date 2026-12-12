@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -64,13 +70,22 @@ internal data class Confirm(
  * cover the main app and every clone.
  */
 @Composable
-fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0) {
+fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var busy by remember { mutableStateOf(false) }
     val clones by vm.clones.collectAsStateWithLifecycle()
+    val running by vm.running.collectAsStateWithLifecycle()
+    val copies = running.filter { it.packageName == app.packageName }.sortedBy { it.userId }
+
+    // While a finger is on the action row (or it's still flinging), the pager must not take
+    // over the scroll. Then the row stops at its end with the normal overscroll effect.
+    val rowState = rememberLazyListState()
+    var touchingRow by remember { mutableStateOf(false) }
+    val rowBusy = touchingRow || rowState.isScrollInProgress
+    LaunchedEffect(rowBusy) { onActionRowBusy(rowBusy) }
     val userIds = listOf(0) + clones[app.packageName].orEmpty().map { it.userId }
     val isClone = user != 0
     val cloneLabel = vm.userLabel(user)
@@ -97,6 +112,20 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(top = 8.dp)) {
         item(key = "actions") {
             LazyRow(
+                state = rowState,
+                modifier = Modifier.pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        touchingRow = true
+                        try {
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                            } while (event.changes.any { it.pressed })
+                        } finally {
+                            touchingRow = false
+                        }
+                    }
+                },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -188,6 +217,26 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0) {
                 } else {
                     item {
                         RoundAction(Icons.Rounded.RestoreFromTrash, "Restore", { perform("Restored") { PackageActions.restore(app.packageName) } }, enabled = !busy)
+                    }
+                }
+            }
+        }
+
+        if (copies.isNotEmpty()) {
+            val count = copies.sumOf { it.processes.size }
+            item(key = "proc-label") {
+                SectionLabel("Processes", trailing = "$count running • ${formatKb(copies.sumOf { it.rssKb })}")
+            }
+            item(key = "procs") {
+                Tile {
+                    copies.forEach { copy ->
+                        ProcessRows(
+                            copy,
+                            userLabel = if (copy.userId == 0) null else vm.userLabel(copy.userId),
+                            onKill = { proc ->
+                                perform(null) { PackageActions.killProcess(app.packageName, proc.pid) }
+                            },
+                        )
                     }
                 }
             }
