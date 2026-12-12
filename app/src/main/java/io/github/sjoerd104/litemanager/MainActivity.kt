@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.sjoerd104.litemanager.ui.RootGate
 import io.github.sjoerd104.litemanager.ui.theme.LiteManagerTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,8 +20,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             LiteManagerTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("LiteManager")
+                    RootGate {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("Root granted")
+                        }
                     }
                 }
             }
