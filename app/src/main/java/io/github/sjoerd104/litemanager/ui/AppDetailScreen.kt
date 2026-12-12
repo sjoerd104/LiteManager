@@ -126,6 +126,10 @@ fun AppDetailScreen(
             Header(vm, app)
             HorizontalDivider()
 
+            if (app.isInstalled) {
+                BackgroundCard(app, onResult = { msg -> scope.launch { snackbar.showSnackbar(msg) } })
+            }
+
             // ---- Actions ----
             if (app.isInstalled) {
                 val launch = vm.repository.launchIntent(app.packageName)

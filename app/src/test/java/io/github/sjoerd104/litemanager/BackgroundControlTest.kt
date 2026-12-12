@@ -1,0 +1,48 @@
+package io.github.sjoerd104.litemanager
+
+import io.github.sjoerd104.litemanager.root.BackgroundControl
+import io.github.sjoerd104.litemanager.root.BackgroundState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackgroundControlTest {
+
+    @Test
+    fun userWhitelistOnly() {
+        val lines = listOf(
+            "system-excidle,com.android.vending,10124",
+            "system,com.google.android.gms,10123",
+            "user,com.whatsapp,10415",
+            "user,com.tailscale.ipn,10482",
+        )
+        assertTrue(BackgroundControl.isUserWhitelisted(lines, "com.whatsapp"))
+        assertFalse(BackgroundControl.isUserWhitelisted(lines, "com.google.android.gms"))
+        assertFalse(BackgroundControl.isUserWhitelisted(lines, "com.whats"))
+    }
+
+    @Test
+    fun netpolicyUids() {
+        assertEquals(setOf(10386, 10400), BackgroundControl.parseUids(listOf("Restrict background blacklisted UIDs: 10386 10400")))
+        assertTrue(BackgroundControl.parseUids(listOf("Restrict background blacklisted UIDs: none")).isEmpty())
+    }
+
+    private fun state(
+        runAny: String = "default",
+        run: String = "default",
+        wake: String = "default",
+        bucket: Int? = 10,
+        whitelisted: Boolean = false,
+    ) = BackgroundState(runAny, run, wake, bucket, "adaptive_bucket", whitelisted, false)
+
+    @Test
+    fun blockedNeedsEveryPart() {
+        assertTrue(state("ignore", "ignore", "ignore", 45).isBlocked)
+        assertFalse(state("ignore", "ignore", "ignore", 45, whitelisted = true).isBlocked)
+        assertFalse(state("ignore", "ignore", "allow", 45).isBlocked)
+        assertTrue(state("ignore", "ignore", "allow", 45).isPartlyBlocked)
+        assertFalse(state().isPartlyBlocked)
+        assertEquals("Active", state().bucketName)
+    }
+}
