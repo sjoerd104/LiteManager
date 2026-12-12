@@ -36,6 +36,20 @@ jobs:
           name: LiteManager-debug
           path: app/build/outputs/apk/debug/*.apk
 
+      # A rolling "dev" pre-release, so the newest test APK can be
+      # downloaded from the Releases page (also in the GitHub app).
+      - name: Publish dev build
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT="${GITHUB_SHA::7}"
+          cp app/build/outputs/apk/debug/*.apk "LiteManager-dev-${SHORT}.apk"
+          gh release delete dev -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create dev "LiteManager-dev-${SHORT}.apk" -R "$GITHUB_REPOSITORY" \
+            --prerelease --target "$GITHUB_SHA" --title "Dev build (${SHORT})" \
+            --notes "Newest test build from main, commit ${SHORT}. Debug build: installs next to the release version."
+
       # ---- Release (only on version tags like v0.1.0) ----
 
       - name: Decode keystore
