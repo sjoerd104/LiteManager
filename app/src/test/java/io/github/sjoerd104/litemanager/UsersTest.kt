@@ -93,4 +93,18 @@ class UsersTest {
         assertEquals(true, Permissions.parseUserGrants(dump, 0)!!["android.permission.CAMERA"])
         assertNull(Permissions.parseUserGrants(dump, 998))
     }
+
+    /** Real `dumpsys package` of an app with 3 clones. "User N:" also appears under Queries. */
+    @Test
+    fun userGrantsFromRealDump() {
+        val dump = fixture("dumpsys_package_alibaba.txt")
+        val main = Permissions.parseUserGrants(dump, 0)!!
+        val clone = Permissions.parseUserGrants(dump, 997)!!
+        assertEquals(false, main["android.permission.READ_MEDIA_VIDEO"])
+        assertEquals(true, clone["android.permission.READ_MEDIA_VIDEO"])
+        assertEquals(true, clone["android.permission.ACCESS_LOCAL_NETWORK"])
+        // Install permissions sit above the user sections and must not leak in.
+        assertNull(clone["android.permission.WAKE_LOCK"])
+        assertTrue(Permissions.parseUserGrants(dump, 999)!!.isNotEmpty())
+    }
 }

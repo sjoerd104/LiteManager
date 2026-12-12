@@ -1,0 +1,1624 @@
+Activity Resolver Table:
+  Full MIME Types:
+      application/*:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter edea5ee
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      text/plain:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter e0c0e33
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.alibaba.innerShare"
+          StaticType: "text/plain"
+        1e81014 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.imagesearch.capture.ImageSearchActivity filter a5eb6b2
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "text/plain"
+      image/*:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter 5e7c5f0
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.alibaba.innerShare"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter 99e9769
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        f389e11 com.alibaba.intl.android.apps.poseidon/com.accio.android.home.activity.ShareHandlerActivity filter d6aab76
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        1e81014 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.imagesearch.capture.ImageSearchActivity filter 82d20bd
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Base MIME Types:
+      text:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter e0c0e33
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.alibaba.innerShare"
+          StaticType: "text/plain"
+        1e81014 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.imagesearch.capture.ImageSearchActivity filter a5eb6b2
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "text/plain"
+
+  Wild MIME Types:
+      image:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter 5e7c5f0
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.alibaba.innerShare"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter 99e9769
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        f389e11 com.alibaba.intl.android.apps.poseidon/com.accio.android.home.activity.ShareHandlerActivity filter d6aab76
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        1e81014 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.imagesearch.capture.ImageSearchActivity filter 82d20bd
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      application:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter edea5ee
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Schemes:
+      com.alibaba.intl.android.apps.poseidon.payfluttertransparentactivity:
+        77cbd95 com.alibaba.intl.android.apps.poseidon/com.alibaba.android.intl.teldrassil.activity.PayFlutterTransparentActivity filter 81e4eaa
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "com.alibaba.intl.android.apps.poseidon.payfluttertransparentactivity"
+      alipaycontainerpopup:
+        f100bb9 com.alibaba.intl.android.apps.poseidon/com.alipay.plus.webview.card.view.H5TransparentActivity filter 77d8bfe
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "alipaycontainerpopup"
+          Authority: "antom.webview.com": -1
+          Path: "PatternMatcher{LITERAL: /path}"
+      alipaycontainerhalflandpopup:
+        5902f5f com.alibaba.intl.android.apps.poseidon/com.alipay.plus.webview.card.view.HalfLandPopupActivity filter f4d4dac
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "alipaycontainerhalflandpopup"
+          Authority: "antom.webview.com": -1
+          Path: "PatternMatcher{LITERAL: /path}"
+      com.alibaba.intl.android.apps.poseidon.payfluttermainactivity:
+        622057f com.alibaba.intl.android.apps.poseidon/com.alibaba.android.intl.teldrassil.activity.PayFlutterMainActivity filter 963394c
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "com.alibaba.intl.android.apps.poseidon.payfluttermainactivity"
+      phoenix:
+        9ed2577 com.alibaba.intl.android.apps.poseidon/com.accio.work.sdk.auth.AlibabaAuthCallbackActivity filter c6d65e4
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "phoenix"
+          Authority: "connectors": -1
+          Path: "PatternMatcher{LITERAL: /alibaba/callback}"
+      kakao615275c489efa5b4f27053297902f143:
+        174ea23 com.alibaba.intl.android.apps.poseidon/com.kakao.sdk.auth.AuthCodeHandlerActivity filter 8308b20
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "kakao615275c489efa5b4f27053297902f143"
+          Authority: "oauth": -1
+      enalibaba:
+        1804125 com.alibaba.intl.android.apps.poseidon/.app.activity.ach.AchRedirectActivity filter f1332fa
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "enalibaba"
+          Authority: "ach_redirect": -1
+        1cf2cd9 com.alibaba.intl.android.apps.poseidon/android.alibaba.member.activity.ActivityGuestLoginTest filter db6669e
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "enalibaba"
+          Authority: "guest-login-test": -1
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter e4e0902
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "enalibaba"
+          Authority: "sc-home": -1
+          Authority: "home": -1
+          Authority: "goApp": -1
+          Authority: "goToWebView": -1
+          Authority: "minisite": -1
+          Authority: "sc-minisite": -1
+          Authority: "sc-supplierList": -1
+          Authority: "sc-productList": -1
+          Authority: "list": -1
+          Authority: "sc-list": -1
+          Authority: "sc-category": -1
+          Authority: "freePage": -1
+          Authority: "profile": -1
+          Authority: "sc-profile": -1
+          Authority: "autoSignIn": -1
+          Authority: "sc-autoSignIn": -1
+          Authority: "detail": -1
+          Authority: "sc-detail": -1
+          Authority: "liveRoom": -1
+          Authority: "checkout_result": -1
+          Authority: "checkout_app": -1
+          Authority: "ads_transfer": -1
+          Authority: "ads_oscar_lp": -1
+          Authority: "pla": -1
+          Authority: "oneSight": -1
+          Authority: "alita": -1
+          Authority: "astra": -1
+          Authority: "metaPage": -1
+          Authority: "alibabaGuaranteed": -1
+      alipaycontainerfullpopup:
+        9caa75 com.alibaba.intl.android.apps.poseidon/com.alipay.plus.webview.card.view.FullScreenPopupActivity filter a226a0a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "alipaycontainerfullpopup"
+          Authority: "antom.webview.com": -1
+          Path: "PatternMatcher{LITERAL: /path}"
+      http:
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 784a213
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "m.alibaba.com": -1
+          Authority: "www.alibaba.com": -1
+          Path: "PatternMatcher{LITERAL: }"
+          Path: "PatternMatcher{LITERAL: /}"
+          Path: "PatternMatcher{GLOB: /x/.*}"
+          Path: "PatternMatcher{GLOB: /lp/.*}"
+          Path: "PatternMatcher{GLOB: /ads_transfer.*}"
+          Path: "PatternMatcher{GLOB: /feedback/.*}"
+          Path: "PatternMatcher{GLOB: /showroom/.*}"
+          Path: "PatternMatcher{GLOB: /amp/showroom/.*}"
+          Path: "PatternMatcher{GLOB: /countrysearch/.*}"
+          Path: "PatternMatcher{GLOB: /amp/countrysearch/.*}"
+          Path: "PatternMatcher{GLOB: /product/.*}"
+          Path: "PatternMatcher{GLOB: /amp/product/.*}"
+          Path: "PatternMatcher{GLOB: /product-detail/.*}"
+          Path: "PatternMatcher{GLOB: /messages/.*}"
+          Path: "PatternMatcher{GLOB: /.*_p.*}"
+          Path: "PatternMatcher{PREFIX: /catalogs/premium}"
+          Path: "PatternMatcher{PREFIX: /trade/search}"
+          Path: "PatternMatcher{GLOB: /premium/.*}"
+          Path: "PatternMatcher{GLOB: /pla_detail.htm.*}"
+          Path: "PatternMatcher{GLOB: /product/pageBuild.htm.*}"
+          Path: "PatternMatcher{PREFIX: /dynamiclink}"
+          Path: "PatternMatcher{PREFIX: /products-directory/}"
+          Path: "PatternMatcher{GLOB: /drm.htm.*}"
+          Path: "PatternMatcher{GLOB: /authSignIn.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter a8cfc50
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "offer.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /product/.*}"
+          Path: "PatternMatcher{GLOB: /cps/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 8c7fe49
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "click.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /apprd/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 217b34e
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "m.chinese.alibaba.com": -1
+          Authority: "m.spanish.alibaba.com": -1
+          Authority: "m.hindi.alibaba.com": -1
+          Authority: "m.japanese.alibaba.com": -1
+          Authority: "m.portuguese.alibaba.com": -1
+          Authority: "m.hebrew.alibaba.com": -1
+          Authority: "m.italian.alibaba.com": -1
+          Authority: "m.french.alibaba.com": -1
+          Authority: "m.korean.alibaba.com": -1
+          Authority: "m.arabic.alibaba.com": -1
+          Authority: "m.indonesian.alibaba.com": -1
+          Authority: "m.turkish.alibaba.com": -1
+          Authority: "m.russian.alibaba.com": -1
+          Authority: "m.dutch.alibaba.com": -1
+          Authority: "m.german.alibaba.com": -1
+          Authority: "m.thai.alibaba.com": -1
+          Authority: "chinese.alibaba.com": -1
+          Authority: "spanish.alibaba.com": -1
+          Authority: "hindi.alibaba.com": -1
+          Authority: "japanese.alibaba.com": -1
+          Authority: "portuguese.alibaba.com": -1
+          Authority: "hebrew.alibaba.com": -1
+          Authority: "italian.alibaba.com": -1
+          Authority: "french.alibaba.com": -1
+          Authority: "korean.alibaba.com": -1
+          Authority: "arabic.alibaba.com": -1
+          Authority: "indonesian.alibaba.com": -1
+          Authority: "turkish.alibaba.com": -1
+          Authority: "russian.alibaba.com": -1
+          Authority: "dutch.alibaba.com": -1
+          Authority: "german.alibaba.com": -1
+          Authority: "thai.alibaba.com": -1
+          Path: "PatternMatcher{LITERAL: }"
+          Path: "PatternMatcher{LITERAL: /}"
+          Path: "PatternMatcher{GLOB: /feedback/.*}"
+          Path: "PatternMatcher{GLOB: /goods/.*}"
+          Path: "PatternMatcher{GLOB: /amp/goods/.*}"
+          Path: "PatternMatcher{GLOB: /Favorite/.*}"
+          Path: "PatternMatcher{GLOB: /amp/Favorite/.*}"
+          Path: "PatternMatcher{GLOB: /Popular/.*}"
+          Path: "PatternMatcher{GLOB: /p-detail/.*}"
+          Path: "PatternMatcher{GLOB: /product-detail/.*}"
+          Path: "PatternMatcher{GLOB: /m/.*}"
+          Path: "PatternMatcher{GLOB: /promotion/.*}"
+          Path: "PatternMatcher{GLOB: /.*_p.*}"
+          Path: "PatternMatcher{GLOB: /premium/.*}"
+          Path: "PatternMatcher{GLOB: /pla_detail.htm.*}"
+          Path: "PatternMatcher{GLOB: /suppliers/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 90d4c6f
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "app.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /dynamiclink}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 4cd8d7c
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "message.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /message/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 6893605
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "cashier.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /checkout-app/checkout\.htm.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 3bfb65a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "sao.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 5cc408b
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "biz.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /ta/detail.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter a240568
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "m-sale.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 16c2d81
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "sale.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 3b2de26
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: ".m.en.alibaba.com": -1 WILD
+          Authority: ".en.alibaba.com": -1 WILD
+          Authority: ".trustpass.alibaba.com": -1 WILD
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter a3c5a67
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "x.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+      accio:
+        ab2627b com.alibaba.intl.android.apps.poseidon/com.accio.android.aisearch.landing.AISearchLandingActivity filter e179898
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "accio"
+          Authority: "dpaLanding": -1
+      https:
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 784a213
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "m.alibaba.com": -1
+          Authority: "www.alibaba.com": -1
+          Path: "PatternMatcher{LITERAL: }"
+          Path: "PatternMatcher{LITERAL: /}"
+          Path: "PatternMatcher{GLOB: /x/.*}"
+          Path: "PatternMatcher{GLOB: /lp/.*}"
+          Path: "PatternMatcher{GLOB: /ads_transfer.*}"
+          Path: "PatternMatcher{GLOB: /feedback/.*}"
+          Path: "PatternMatcher{GLOB: /showroom/.*}"
+          Path: "PatternMatcher{GLOB: /amp/showroom/.*}"
+          Path: "PatternMatcher{GLOB: /countrysearch/.*}"
+          Path: "PatternMatcher{GLOB: /amp/countrysearch/.*}"
+          Path: "PatternMatcher{GLOB: /product/.*}"
+          Path: "PatternMatcher{GLOB: /amp/product/.*}"
+          Path: "PatternMatcher{GLOB: /product-detail/.*}"
+          Path: "PatternMatcher{GLOB: /messages/.*}"
+          Path: "PatternMatcher{GLOB: /.*_p.*}"
+          Path: "PatternMatcher{PREFIX: /catalogs/premium}"
+          Path: "PatternMatcher{PREFIX: /trade/search}"
+          Path: "PatternMatcher{GLOB: /premium/.*}"
+          Path: "PatternMatcher{GLOB: /pla_detail.htm.*}"
+          Path: "PatternMatcher{GLOB: /product/pageBuild.htm.*}"
+          Path: "PatternMatcher{PREFIX: /dynamiclink}"
+          Path: "PatternMatcher{PREFIX: /products-directory/}"
+          Path: "PatternMatcher{GLOB: /drm.htm.*}"
+          Path: "PatternMatcher{GLOB: /authSignIn.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter a8cfc50
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "offer.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /product/.*}"
+          Path: "PatternMatcher{GLOB: /cps/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 8c7fe49
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "click.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /apprd/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 217b34e
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "m.chinese.alibaba.com": -1
+          Authority: "m.spanish.alibaba.com": -1
+          Authority: "m.hindi.alibaba.com": -1
+          Authority: "m.japanese.alibaba.com": -1
+          Authority: "m.portuguese.alibaba.com": -1
+          Authority: "m.hebrew.alibaba.com": -1
+          Authority: "m.italian.alibaba.com": -1
+          Authority: "m.french.alibaba.com": -1
+          Authority: "m.korean.alibaba.com": -1
+          Authority: "m.arabic.alibaba.com": -1
+          Authority: "m.indonesian.alibaba.com": -1
+          Authority: "m.turkish.alibaba.com": -1
+          Authority: "m.russian.alibaba.com": -1
+          Authority: "m.dutch.alibaba.com": -1
+          Authority: "m.german.alibaba.com": -1
+          Authority: "m.thai.alibaba.com": -1
+          Authority: "chinese.alibaba.com": -1
+          Authority: "spanish.alibaba.com": -1
+          Authority: "hindi.alibaba.com": -1
+          Authority: "japanese.alibaba.com": -1
+          Authority: "portuguese.alibaba.com": -1
+          Authority: "hebrew.alibaba.com": -1
+          Authority: "italian.alibaba.com": -1
+          Authority: "french.alibaba.com": -1
+          Authority: "korean.alibaba.com": -1
+          Authority: "arabic.alibaba.com": -1
+          Authority: "indonesian.alibaba.com": -1
+          Authority: "turkish.alibaba.com": -1
+          Authority: "russian.alibaba.com": -1
+          Authority: "dutch.alibaba.com": -1
+          Authority: "german.alibaba.com": -1
+          Authority: "thai.alibaba.com": -1
+          Path: "PatternMatcher{LITERAL: }"
+          Path: "PatternMatcher{LITERAL: /}"
+          Path: "PatternMatcher{GLOB: /feedback/.*}"
+          Path: "PatternMatcher{GLOB: /goods/.*}"
+          Path: "PatternMatcher{GLOB: /amp/goods/.*}"
+          Path: "PatternMatcher{GLOB: /Favorite/.*}"
+          Path: "PatternMatcher{GLOB: /amp/Favorite/.*}"
+          Path: "PatternMatcher{GLOB: /Popular/.*}"
+          Path: "PatternMatcher{GLOB: /p-detail/.*}"
+          Path: "PatternMatcher{GLOB: /product-detail/.*}"
+          Path: "PatternMatcher{GLOB: /m/.*}"
+          Path: "PatternMatcher{GLOB: /promotion/.*}"
+          Path: "PatternMatcher{GLOB: /.*_p.*}"
+          Path: "PatternMatcher{GLOB: /premium/.*}"
+          Path: "PatternMatcher{GLOB: /pla_detail.htm.*}"
+          Path: "PatternMatcher{GLOB: /suppliers/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 90d4c6f
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "app.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /dynamiclink}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 4cd8d7c
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "message.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /message/.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 6893605
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "cashier.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /checkout-app/checkout\.htm.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 3bfb65a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "sao.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 5cc408b
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "biz.alibaba.com": -1
+          Path: "PatternMatcher{GLOB: /ta/detail.*}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter a240568
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "m-sale.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 16c2d81
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "sale.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter 3b2de26
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: ".m.en.alibaba.com": -1 WILD
+          Authority: ".en.alibaba.com": -1 WILD
+          Authority: ".trustpass.alibaba.com": -1 WILD
+          AutoVerify=true
+        1f80a4d com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.tc.link.AppLinksActivity filter a3c5a67
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "x.alibaba.com": -1
+          Path: "PatternMatcher{PREFIX: /}"
+          AutoVerify=true
+      fbconnect:
+        5aa3603 com.alibaba.intl.android.apps.poseidon/com.facebook.CustomTabActivity filter f401980
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "fbconnect"
+          Authority: "cct.com.alibaba.intl.android.apps.poseidon": -1
+      UT_AUTOTEST:
+        a600f97 com.alibaba.intl.android.apps.poseidon/.app.activity.ActivityMainMaterial filter a31516d
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "UT_AUTOTEST"
+
+  Non-Data Actions:
+      com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323:
+        c1110ab com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.ContainerActivity filter 59a6308
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+        d18caa1 com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.ExtContainerActivity filter ad184c6
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+        8ce0c87 com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.Ext2ContainerActivity filter ef6a7b4
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+      com.alibaba.intl.android.apps.poseidon.app.activity.ThirdNotifyClickedActivity:
+        f6f5a8f com.alibaba.intl.android.apps.poseidon/.app.activity.ThirdNotifyClickedActivity filter 99b511c
+          Action: "com.alibaba.intl.android.apps.poseidon.app.activity.ThirdNotifyClickedActivity"
+          Category: "android.intent.category.DEFAULT"
+      android.intent.action.MAIN:
+        a600f97 com.alibaba.intl.android.apps.poseidon/.app.activity.ActivityMainMaterial filter 570d584
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+      com.alibaba.intl.android.apps.poseidon.intent.action.MeetingInvite:
+        25b7a9b com.alibaba.intl.android.apps.poseidon/com.alibaba.icbu.cloudmeeting.multimeeting.ui.InviteActivity filter f309e38
+          Action: "com.alibaba.intl.android.apps.poseidon.intent.action.MeetingInvite"
+          Category: "android.intent.category.DEFAULT"
+      com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323:
+        c1110ab com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.ContainerActivity filter 59a6308
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+        d18caa1 com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.ExtContainerActivity filter ad184c6
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+        8ce0c87 com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.Ext2ContainerActivity filter ef6a7b4
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+      com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323:
+        c1110ab com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.ContainerActivity filter 59a6308
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+        d18caa1 com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.ExtContainerActivity filter ad184c6
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+        8ce0c87 com.alibaba.intl.android.apps.poseidon/com.alibaba.wireless.security.open.middletier.fc.ui.Ext2ContainerActivity filter ef6a7b4
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentCreate4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentResult4323"
+          Action: "com.alibaba.wireless.security.open.middletier.fc.ui.BXIntentLog4323"
+          Category: "android.intent.category.DEFAULT"
+      mtopsdk.mtop.antiattack.checkcode.validate.activity_action:
+        f566fdd com.alibaba.intl.android.apps.poseidon/mtopsdk.extra.antiattack.CheckCodeValidateActivity filter fd12752
+          Action: "mtopsdk.mtop.antiattack.checkcode.validate.activity_action"
+          Category: "android.intent.category.DEFAULT"
+
+  MIME Typed Actions:
+      android.intent.action.SEND:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter e0c0e33
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.alibaba.innerShare"
+          StaticType: "text/plain"
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter 5e7c5f0
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.alibaba.innerShare"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter edea5ee
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        f389e11 com.alibaba.intl.android.apps.poseidon/com.accio.android.home.activity.ShareHandlerActivity filter d6aab76
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        1e81014 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.imagesearch.capture.ImageSearchActivity filter 82d20bd
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        1e81014 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.imagesearch.capture.ImageSearchActivity filter a5eb6b2
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "text/plain"
+      android.intent.action.SEND_MULTIPLE:
+        51d11a2 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.ShareActivity filter 99e9769
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          mPriority=0, originPriority=null, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+Receiver Resolver Table:
+  Schemes:
+      DAI_Ut_Trigger_Notify:
+        68e3062 com.alibaba.intl.android.apps.poseidon/.jarvis.PoseidonJarvisModelReceiver filter b14a5f3
+          Action: "com.tmall.android.dai.intent.action.COMPUTE_COMPLETE"
+          Scheme: "DAI_Ut_Trigger_Notify"
+
+  Non-Data Actions:
+      com.alibaba.intl.android.apps.poseidon.intent.action.COMMAND:
+        3faab57 com.alibaba.intl.android.apps.poseidon/com.taobao.agoo.AgooCommondReceiver filter e39a644
+          Action: "com.alibaba.intl.android.apps.poseidon.intent.action.COMMAND"
+      android.intent.action.BATTERY_OKAY:
+        e277612 com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter b2f1e3
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.ACTION_POWER_DISCONNECTED:
+        af52874 com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter a6dc19d
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+      android.intent.action.ACTION_SCREEN_OFF:
+        ec9ae4f com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.receiver.SystemBroadcastReceiver filter f1579dc
+          Action: "android.intent.action.ACTION_SCREEN_OFF"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        94b42f8 com.alibaba.intl.android.apps.poseidon/androidx.profileinstaller.ProfileInstallReceiver filter 180a137
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      com.facebook.sdk.ACTION_CURRENT_AUTHENTICATION_TOKEN_CHANGED:
+        16e57c8 com.alibaba.intl.android.apps.poseidon/com.facebook.AuthenticationTokenManager$CurrentAuthenticationTokenChangedBroadcastReceiver filter 76a8061
+          Action: "com.facebook.sdk.ACTION_CURRENT_AUTHENTICATION_TOKEN_CHANGED"
+      android.intent.action.DEVICE_STORAGE_LOW:
+        a7657e0 com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter a69da99
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      android.net.conn.CONNECTIVITY_CHANGE:
+        b02e15e com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy filter d98c93f
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+      com.facebook.sdk.ACTION_CURRENT_ACCESS_TOKEN_CHANGED:
+        43169ba com.alibaba.intl.android.apps.poseidon/com.facebook.CurrentAccessTokenExpirationBroadcastReceiver filter 71ce06b
+          Action: "com.facebook.sdk.ACTION_CURRENT_ACCESS_TOKEN_CHANGED"
+      android.intent.action.DEVICE_STORAGE_OK:
+        a7657e0 com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter a69da99
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      com.taobao.taobao.intent.action.COMMAND:
+        3faab57 com.alibaba.intl.android.apps.poseidon/com.taobao.agoo.AgooCommondReceiver filter bccb32d
+          Action: "com.taobao.taobao.intent.action.COMMAND"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        94b42f8 com.alibaba.intl.android.apps.poseidon/androidx.profileinstaller.ProfileInstallReceiver filter 74343d1
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      com.google.android.c2dm.intent.RECEIVE:
+        77c6786 com.alibaba.intl.android.apps.poseidon/com.google.firebase.iid.FirebaseInstanceIdReceiver filter f271847
+          Action: "com.google.android.c2dm.intent.RECEIVE"
+      android.intent.action.BATTERY_LOW:
+        e277612 com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter b2f1e3
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      androidx.profileinstaller.action.SKIP_FILE:
+        94b42f8 com.alibaba.intl.android.apps.poseidon/androidx.profileinstaller.ProfileInstallReceiver filter af3be36
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        94b42f8 com.alibaba.intl.android.apps.poseidon/androidx.profileinstaller.ProfileInstallReceiver filter c6d96a4
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.USER_PRESENT:
+        ec9ae4f com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.receiver.SystemBroadcastReceiver filter 36e1ae5
+          Action: "android.intent.action.USER_PRESENT"
+      com.taobao.accs.intent.action.START_FROM_AGOO:
+        f4ce2b0 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.ServiceReceiver filter e22f0ae
+          Action: "com.taobao.accs.intent.action.START_FROM_AGOO"
+      android.intent.action.ACTION_POWER_CONNECTED:
+        af52874 com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter a6dc19d
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+      androidx.work.diagnostics.REQUEST_DIAGNOSTICS:
+        b97b56a com.alibaba.intl.android.apps.poseidon/androidx.work.impl.diagnostics.DiagnosticsReceiver filter 2daba5b
+          Action: "androidx.work.diagnostics.REQUEST_DIAGNOSTICS"
+      com.taobao.accs.intent.action.COMMAND:
+        f4ce2b0 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.ServiceReceiver filter 4ee5529
+          Action: "com.taobao.accs.intent.action.COMMAND"
+      action_track:
+        e1a78f1 com.alibaba.intl.android.apps.poseidon/.app.modules.PoseidonModule$TrackAlarmReceiver filter d851cd6
+          Action: "action_track"
+      androidx.work.impl.background.systemalarm.UpdateProxies:
+        d19120c com.alibaba.intl.android.apps.poseidon/androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver filter 8748755
+          Action: "androidx.work.impl.background.systemalarm.UpdateProxies"
+
+Service Resolver Table:
+  Non-Data Actions:
+      org.agoo.android.intent.action.PING_V4:
+        f4bc341 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.ChannelService filter e864627
+          Action: "org.agoo.android.intent.action.PING_V4"
+          Category: "taobao"
+      android.content.SyncAdapter:
+        7770717 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.sync.AccountSyncService filter 4a13704
+          Action: "android.content.SyncAdapter"
+      com.taobao.accs.intent.action.SERVICE:
+        f4bc341 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.ChannelService filter e0620e6
+          Action: "com.taobao.accs.intent.action.SERVICE"
+        1b5f0d4 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.data.MsgDistributeService filter 8836572
+          Action: "com.taobao.accs.intent.action.SERVICE"
+      com.taobao.orange.service.OrangeBindService:
+        4e6efc5 com.alibaba.intl.android.apps.poseidon/com.taobao.orange.service.OrangeBindService filter ac04d1a
+          Action: "com.taobao.orange.service.OrangeBindService"
+      org.agoo.android.intent.action.RECEIVE:
+        5674c0d com.alibaba.intl.android.apps.poseidon/.TaobaoIntentService filter 53587c2
+          Action: "org.agoo.android.intent.action.RECEIVE"
+        73f7910 com.alibaba.intl.android.apps.poseidon/.ChannelTaobaoIntentService filter f499c09
+          Action: "org.agoo.android.intent.action.RECEIVE"
+      com.google.firebase.MESSAGING_EVENT:
+        e5afdb3 com.alibaba.intl.android.apps.poseidon/org.android.agoo.gcm.AgooFirebaseMessagingService filter 17cbf70
+          Action: "com.google.firebase.MESSAGING_EVENT"
+        511d2e9 com.alibaba.intl.android.apps.poseidon/com.google.firebase.messaging.FirebaseMessagingService filter ffb6e
+          Action: "com.google.firebase.MESSAGING_EVENT"
+          mPriority=-500, originPriority=null, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+      com.heytap.mcs.action.RECEIVE_MCS_MESSAGE:
+        a7dc20f com.alibaba.intl.android.apps.poseidon/com.heytap.msp.push.service.DataMessageCallbackService filter f46629c permission com.heytap.mcs.permission.SEND_PUSH_MESSAGE
+          Action: "com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"
+          Action: "com.heytap.msp.push.RECEIVE_MCS_MESSAGE"
+      com.alibaba.intl.android.apps.poseidon.intent.thirdPush.action.COMMAND:
+        5674c0d com.alibaba.intl.android.apps.poseidon/.TaobaoIntentService filter 93419d3
+          Action: "com.alibaba.intl.android.apps.poseidon.intent.thirdPush.action.COMMAND"
+        73f7910 com.alibaba.intl.android.apps.poseidon/.ChannelTaobaoIntentService filter 7d85e0e
+          Action: "com.alibaba.intl.android.apps.poseidon.intent.thirdPush.action.COMMAND"
+      org.android.agoo.client.MessageReceiverService:
+        c33d31f com.alibaba.intl.android.apps.poseidon/com.taobao.agoo.TaobaoMessageIntentReceiverService filter 55e866c
+          Action: "org.android.agoo.client.MessageReceiverService"
+      com.heytap.msp.push.RECEIVE_MCS_MESSAGE:
+        a7dc20f com.alibaba.intl.android.apps.poseidon/com.heytap.msp.push.service.DataMessageCallbackService filter f46629c permission com.heytap.mcs.permission.SEND_PUSH_MESSAGE
+          Action: "com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"
+          Action: "com.heytap.msp.push.RECEIVE_MCS_MESSAGE"
+      com.coloros.mcs.action.RECEIVE_MCS_MESSAGE:
+        3abb4a5 com.alibaba.intl.android.apps.poseidon/com.heytap.msp.push.service.CompatibleDataMessageCallbackService filter dc4607a permission com.coloros.mcs.permission.SEND_MCS_MESSAGE
+          Action: "com.coloros.mcs.action.RECEIVE_MCS_MESSAGE"
+      com.taobao.orange.service.OrangeApiService:
+        9c802f com.alibaba.intl.android.apps.poseidon/com.taobao.orange.service.OrangeApiService filter 50b163c
+          Action: "com.taobao.orange.service.OrangeApiService"
+      android.accounts.AccountAuthenticator:
+        87fd4ed com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.account.AccountAuthService filter d9c0f22
+          Action: "android.accounts.AccountAuthenticator"
+      mtopsdk.xstate.aidl.IXState:
+        8eafeb1 com.alibaba.intl.android.apps.poseidon/mtopsdk.xstate.XStateService filter 38e8f96
+          Action: "mtopsdk.xstate.aidl.IXState"
+      com.alibaba.action.aidl.poplayer:
+        547f621 com.alibaba.intl.android.apps.poseidon/com.alibaba.poplayer.aidlManager.PopAidlService filter b280a46
+          Action: "com.alibaba.action.aidl.poplayer"
+          Category: "android.intent.category.DEFAULT"
+      com.taobao.accs.intent.action.RECEIVE:
+        77af04b com.alibaba.intl.android.apps.poseidon/com.taobao.orange.accssupport.OrangeAccsService filter 9915a28
+          Action: "com.taobao.accs.intent.action.RECEIVE"
+        1b5f0d4 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.data.MsgDistributeService filter 1d0527d
+          Action: "com.taobao.accs.intent.action.RECEIVE"
+        1071dc3 com.alibaba.intl.android.apps.poseidon/org.android.agoo.accs.AgooService filter 2eb4640
+          Action: "com.taobao.accs.intent.action.RECEIVE"
+        3149979 com.alibaba.intl.android.apps.poseidon/android.alibaba.support.accs.AccsDispatcherService filter 31e66be
+          Action: "com.taobao.accs.intent.action.RECEIVE"
+        4c823b com.alibaba.intl.android.apps.poseidon/com.alibaba.ut.abtest.pipeline.accs.EvoAccsService filter 4e39d58
+          Action: "com.taobao.accs.intent.action.RECEIVE"
+        a5e702b com.alibaba.intl.android.apps.poseidon/com.aidc.netdetect.accs.AmdcPushHandlerService filter ca50c88
+          Action: "com.taobao.accs.intent.action.RECEIVE"
+      anetwork.channel.aidl.IRemoteNetworkGetter:
+        9bc5435 com.alibaba.intl.android.apps.poseidon/anetwork.channel.aidl.NetworkService filter cd630ca
+          Action: "anetwork.channel.aidl.IRemoteNetworkGetter"
+
+Domain verification status:
+  com.alibaba.intl.android.apps.poseidon:
+    ID: 3905799a-9f31-456c-9bd8-51650404fc5b
+    Signatures: [53:78:45:AC:26:C6:D8:A5:D1:24:84:2C:D5:01:94:F3:3C:E9:42:C8:16:0D:B5:A2:CC:1E:AD:49:91:C2:4E:A3]
+    Domain verification state:
+      sao.alibaba.com: verified
+      *.trustpass.alibaba.com: verified
+      m.chinese.alibaba.com: verified
+      chinese.alibaba.com: verified
+      m.indonesian.alibaba.com: verified
+      m.turkish.alibaba.com: verified
+      turkish.alibaba.com: verified
+      m.dutch.alibaba.com: verified
+      *.m.en.alibaba.com: verified
+      m.alibaba.com: verified
+      dutch.alibaba.com: verified
+      m.hebrew.alibaba.com: verified
+      www.alibaba.com: verified
+      m-sale.alibaba.com: verified
+      m.french.alibaba.com: verified
+      m.korean.alibaba.com: verified
+      m.portuguese.alibaba.com: verified
+      german.alibaba.com: verified
+      biz.alibaba.com: verified
+      message.alibaba.com: verified
+      m.arabic.alibaba.com: verified
+      *.en.alibaba.com: verified
+      sale.alibaba.com: verified
+      indonesian.alibaba.com: verified
+      x.alibaba.com: verified
+      m.hindi.alibaba.com: verified
+      m.japanese.alibaba.com: verified
+      m.russian.alibaba.com: verified
+      russian.alibaba.com: verified
+      hindi.alibaba.com: verified
+      offer.alibaba.com: verified
+      hebrew.alibaba.com: verified
+      portuguese.alibaba.com: verified
+      m.italian.alibaba.com: verified
+      cashier.alibaba.com: verified
+      italian.alibaba.com: verified
+      m.spanish.alibaba.com: verified
+      french.alibaba.com: verified
+      spanish.alibaba.com: verified
+      korean.alibaba.com: verified
+      thai.alibaba.com: verified
+      arabic.alibaba.com: verified
+      app.alibaba.com: verified
+      click.alibaba.com: verified
+      m.german.alibaba.com: verified
+      m.thai.alibaba.com: verified
+      japanese.alibaba.com: verified
+    User all:
+      Verification link handling allowed: true
+      Selection state:
+        Disabled:
+          sao.alibaba.com
+          *.trustpass.alibaba.com
+          m.chinese.alibaba.com
+          chinese.alibaba.com
+          m.indonesian.alibaba.com
+          m.turkish.alibaba.com
+          turkish.alibaba.com
+          m.dutch.alibaba.com
+          *.m.en.alibaba.com
+          m.alibaba.com
+          dutch.alibaba.com
+          m.hebrew.alibaba.com
+          www.alibaba.com
+          m-sale.alibaba.com
+          m.french.alibaba.com
+          m.korean.alibaba.com
+          m.portuguese.alibaba.com
+          german.alibaba.com
+          biz.alibaba.com
+          message.alibaba.com
+          m.arabic.alibaba.com
+          *.en.alibaba.com
+          sale.alibaba.com
+          indonesian.alibaba.com
+          x.alibaba.com
+          m.hindi.alibaba.com
+          m.japanese.alibaba.com
+          m.russian.alibaba.com
+          russian.alibaba.com
+          hindi.alibaba.com
+          offer.alibaba.com
+          hebrew.alibaba.com
+          portuguese.alibaba.com
+          m.italian.alibaba.com
+          cashier.alibaba.com
+          italian.alibaba.com
+          m.spanish.alibaba.com
+          french.alibaba.com
+          spanish.alibaba.com
+          korean.alibaba.com
+          thai.alibaba.com
+          arabic.alibaba.com
+          app.alibaba.com
+          click.alibaba.com
+          m.german.alibaba.com
+          m.thai.alibaba.com
+          japanese.alibaba.com
+
+Permissions:
+  Permission [com.alibaba.intl.android.apps.poseidon.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (eb79305):
+    sourcePackage=com.alibaba.intl.android.apps.poseidon
+    uid=10344 gids=[] type=0 prot=signature
+    perm=PermissionInfo{dd34f5a com.alibaba.intl.android.apps.poseidon.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+    flags=0x0
+
+Registered ContentProviders:
+  com.alibaba.intl.android.apps.poseidon/ru.noties.jlatexmath.JLatexMathInitProvider:
+    Provider{ec2658b com.alibaba.intl.android.apps.poseidon/ru.noties.jlatexmath.JLatexMathInitProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.home.utils.DeviceIdProvider:
+    Provider{837c668 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.home.utils.DeviceIdProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.provider.MessageChangeProvider:
+    Provider{aa35a81 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.provider.MessageChangeProvider}
+  com.alibaba.intl.android.apps.poseidon/com.taobao.accs.AccsIPCProvider:
+    Provider{de70726 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.AccsIPCProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.MsgBoxSetttingConfigProvider:
+    Provider{cefcf67 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.MsgBoxSetttingConfigProvider}
+  com.alibaba.intl.android.apps.poseidon/androidx.core.content.WorkaroundFileProvider:
+    Provider{3f6e114 com.alibaba.intl.android.apps.poseidon/androidx.core.content.WorkaroundFileProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.inquiry.product.editor.route.ProductInquiryRouteInitProvider:
+    Provider{22a1dbd com.alibaba.intl.android.apps.poseidon/com.alibaba.inquiry.product.editor.route.ProductInquiryRouteInitProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.PushMessageEntreProvider:
+    Provider{e2c6fb2 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.PushMessageEntreProvider}
+  com.alibaba.intl.android.apps.poseidon/com.facebook.FacebookContentProvider:
+    Provider{89ffb03 com.alibaba.intl.android.apps.poseidon/com.facebook.FacebookContentProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.sync.AccountSyncContentProvider:
+    Provider{1eafa80 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.sync.AccountSyncContentProvider}
+  com.alibaba.intl.android.apps.poseidon/com.accio.work.runtime.AccioWorkLifecycleProvider:
+    Provider{85fd8b9 com.alibaba.intl.android.apps.poseidon/com.accio.work.runtime.AccioWorkLifecycleProvider}
+  com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.PushMessageProvider:
+    Provider{cedd4fe com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.PushMessageProvider}
+  com.alibaba.intl.android.apps.poseidon/com.google.firebase.provider.CustomFirebaseInitProvider:
+    Provider{29d445f com.alibaba.intl.android.apps.poseidon/com.google.firebase.provider.CustomFirebaseInitProvider}
+
+ContentProvider Authorities:
+  [com.alibaba.intl.android.apps.poseidon.file.provider]:
+    Provider{3f6e114 com.alibaba.intl.android.apps.poseidon/androidx.core.content.WorkaroundFileProvider}
+      applicationInfo=ApplicationInfo{8453eac com.alibaba.intl.android.apps.poseidon}
+  [com.facebook.app.FacebookContentProvider124207444332529]:
+    Provider{89ffb03 com.alibaba.intl.android.apps.poseidon/com.facebook.FacebookContentProvider}
+      applicationInfo=ApplicationInfo{39c4775 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon.message_change_observer]:
+    Provider{aa35a81 com.alibaba.intl.android.apps.poseidon/com.alibaba.hermes.im.provider.MessageChangeProvider}
+      applicationInfo=ApplicationInfo{ce430a com.alibaba.intl.android.apps.poseidon}
+  [sourcing.keep_progress_alive.provider]:
+    Provider{1eafa80 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.as.sync.AccountSyncContentProvider}
+      applicationInfo=ApplicationInfo{3fbc77b com.alibaba.intl.android.apps.poseidon}
+  [push_message_observer]:
+    Provider{cedd4fe com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.PushMessageProvider}
+      applicationInfo=ApplicationInfo{d1d9998 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon.firebaseinitprovider]:
+    Provider{29d445f com.alibaba.intl.android.apps.poseidon/com.google.firebase.provider.CustomFirebaseInitProvider}
+      applicationInfo=ApplicationInfo{df6e5f1 com.alibaba.intl.android.apps.poseidon}
+  [push_message_entre_observer]:
+    Provider{e2c6fb2 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.PushMessageEntreProvider}
+      applicationInfo=ApplicationInfo{59585d6 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.poseidon.utdid]:
+    Provider{837c668 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.home.utils.DeviceIdProvider}
+      applicationInfo=ApplicationInfo{8f56057 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon.jlatexmathinitprovider]:
+    Provider{ec2658b com.alibaba.intl.android.apps.poseidon/ru.noties.jlatexmath.JLatexMathInitProvider}
+      applicationInfo=ApplicationInfo{e1eb744 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon:channel]:
+    Provider{de70726 com.alibaba.intl.android.apps.poseidon/com.taobao.accs.AccsIPCProvider}
+      applicationInfo=ApplicationInfo{182f02d com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon.provider]:
+    Provider{cefcf67 com.alibaba.intl.android.apps.poseidon/com.alibaba.intl.android.msgbox.provider.MsgBoxSetttingConfigProvider}
+      applicationInfo=ApplicationInfo{9bc2962 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon.product-inquiry-route-init]:
+    Provider{22a1dbd com.alibaba.intl.android.apps.poseidon/com.alibaba.inquiry.product.editor.route.ProductInquiryRouteInitProvider}
+      applicationInfo=ApplicationInfo{d85aaf3 com.alibaba.intl.android.apps.poseidon}
+  [com.alibaba.intl.android.apps.poseidon.aimode2.connection-lifecycle]:
+    Provider{85fd8b9 com.alibaba.intl.android.apps.poseidon/com.accio.work.runtime.AccioWorkLifecycleProvider}
+      applicationInfo=ApplicationInfo{6f203b0 com.alibaba.intl.android.apps.poseidon}
+
+Key Set Manager:
+  [com.alibaba.intl.android.apps.poseidon]
+      Signing KeySets: 103
+
+Packages:
+  Package [com.alibaba.intl.android.apps.poseidon] (4b1306e):
+    appId=10344
+    pccId=-1
+    pkg=Package{c4b6229 com.alibaba.intl.android.apps.poseidon}
+    codePath=/data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==
+    resourcePath=/data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==
+    legacyNativeLibraryDir=/data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/lib
+    extractNativeLibs=true
+    primaryCpuAbi=arm64-v8a
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=264300 minSdk=24 targetSdk=36
+    minExtensionVersions=[]
+    versionName=26.43.0
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base, AliyunPlayerModule, AliyunPlayerModule.config.arm64_v8a, AliyunPlayerModule.config.zh, EasyPayModule, Icu4jModule, OCRModule, OCRModule.config.arm64_v8a, OCRModule.config.en, OCRModule.config.zh, QrScanModule, QrScanModule.config.arm64_v8a, SearchMLModule, SearchMLModule.config.arm64_v8a, UcSoModule, UcSoModule.config.arm64_v8a, config.ar, config.arm64_v8a, config.de, config.en, config.es, config.fr, config.hi, config.in, config.it, config.iw, config.ja, config.ko, config.nl, config.pl, config.pt, config.ru, config.th, config.tr, config.vi, config.xxxhdpi, config.zh]
+    apkSigningVersion=3
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE HAS_DOMAIN_URLS PARTIALLY_DIRECT_BOOT_AWARE ]
+    forceQueryable=false
+    pageSizeCompat=0
+    queriesPackages=[com.google.android.webview, com.google.android.webview.beta, com.google.android.webview.dev, com.google.android.webview.canary, com.google.android.webview.debug, com.android.webview, com.gojek.gopay, com.tngdigital.wallet, my.com.tngdigital.ewallet, co.tamara.customer.app, co.tamara.user, com.mercadopago.wallet, com.eg.android.AlipayGphone, hk.alipay.wallet, com.macaupass.rechargeEasy, th.co.truemoney.wallet, com.globe.gcash.android, id.dana, com.kakao.talk, viva.republica.toss, com.kasikorn.retail.mbanking.wap, my.com.myboost, jp.naver.line.android, com.finaccel.android, ph.billeasev2.mobile, mn.highpaymentsolutions.hipay_wallet_v2, it.tinaba.app, mobi.inthepocket.bcmc.bancontact, io.metamask, com.wallet.crypto.trustapp, me.rainbow, org.toshi, com.okinc.okex.gp, com.okx.wallet, vip.mytokenpocket, com.bitkeep.wallet, com.tronlinkpro.wallet, app.phantom, com.solflare.mobile, com.whatsapp, org.telegram.messenger, com.facebook.orca, com.facebook.katana, com.tencent.mm, com.venmo, com.paypal.android.p2pmobile, com.kakao.talk.alpha, com.kakao.talk.sandbox, com.kakao.onetalk]
+    queriesIntents=[Intent { act=android.support.customtabs.action.CustomTabsService }, Intent { act=android.media.action.IMAGE_CAPTURE }, Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS }, Intent { act=android.intent.action.DIAL }, Intent { act=android.speech.action.RECOGNIZE_SPEECH }, Intent { act=android.speech.RecognitionService }, Intent { act=android.media.action.VIDEO_CAPTURE }, Intent { act=android.media.action.IMAGE_CAPTURE_SECURE }, Intent { act=android.intent.action.PICK }, Intent { act=android.intent.action.VIEW }, Intent { act=android.intent.action.SENDTO }, Intent { act=android.intent.action.SEND }, Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=https:/... }, Intent { act=android.intent.action.INSERT dat=content:/... }, Intent { act=com.android.vending.billing.InAppBillingService.BIND }, Intent { act=com.google.android.apps.play.billingtestcompanion.BillingOverrideService.BIND }, Intent { act=android.intent.action.MAIN }]
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      org.apache.http.legacy
+      androidx.camera.extensions.impl
+      androidx.window.extensions
+      androidx.window.sidecar
+      android.ext.adservices
+    usesLibraryFiles:
+      /system/framework/org.apache.http.legacy.jar
+      /system/system_ext/framework/androidx.camera.extensions.impl.jar
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+    timeStamp=2026-12-11 16:09:07
+    lastUpdateTime=2026-12-11 16:09:14
+    installerPackageName=com.android.vending
+    installerPackageUid=10124
+    initiatingPackageName=com.android.vending
+    originatingPackageName=null
+    packageSource=0
+    appMetadataFilePath=/data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/app.metadata
+    appMetadataSource=2
+    signatures=PackageSignatures{8b779ae version:3, signatures:[f4463b6], past signatures:[]}
+    oplusSignaturesInfoPlus=[com.alibaba.intl.android.apps.poseidon] Fingerprint:537845AC26C6D8A5D124842CD50194F33CE942C8160DB5A2CC1EAD4991C24EA3 SignatureAlgorithm:SHA1withRSA SignType:UNKNOWN
+    allowArchive=true
+    licenseHookPolicy=0
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA LARGE_HEAP ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE HAS_DOMAIN_URLS PARTIALLY_DIRECT_BOOT_AWARE ]
+    apexModuleName=null
+    declared permissions:
+      com.alibaba.intl.android.apps.poseidon.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE
+      com.taobao.taobao.permission.C2D_MESSAGE
+      android.permission.POST_NOTIFICATIONS
+      com.google.android.c2dm.permission.RECEIVE
+      android.permission.ACCESS_FINE_LOCATION
+      android.permission.MODIFY_AUDIO_SETTINGS
+      com.taobao.statistic.permission.DEVICE_STATE
+      com.google.android.providers.gsf.permission.READ_GSERVICES
+      android.permission.ACCESS_LOCAL_NETWORK
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.CHANGE_NETWORK_STATE
+      android.permission.FOREGROUND_SERVICE
+      android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+      android.permission.WRITE_SYNC_SETTINGS
+      android.permission.RECEIVE_BOOT_COMPLETED
+      com.alibaba.intl.android.apps.poseidon.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      android.permission.ACCESS_ADSERVICES_AD_ID
+      com.hihonor.security.permission.ACCESS_THREAT_DETECTION
+      android.permission.BLUETOOTH_CONNECT
+      android.permission.INTERNET
+      android.permission.REORDER_TASKS
+      com.android.vending.BILLING
+      android.permission.BLUETOOTH_ADMIN
+      android.permission.READ_EXTERNAL_STORAGE
+      android.permission.ACCESS_COARSE_LOCATION
+      android.permission.USE_FULL_SCREEN_INTENT
+      android.permission.READ_MEDIA_IMAGES
+      android.permission.CHANGE_WIFI_STATE
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.CAMERA
+      android.permission.RAISED_THREAD_PRIORITY
+      android.permission.ACCESS_ADSERVICES_ATTRIBUTION
+      android.permission.READ_MEDIA_VIDEO
+      android.permission.SCHEDULE_EXACT_ALARM
+      android.permission.WRITE_EXTERNAL_STORAGE
+      android.permission.VIBRATE
+      android.permission.ACCESS_WIFI_STATE
+      android.permission.RECORD_AUDIO
+      com.google.android.gms.permission.AD_ID
+      com.xiaomi.security.permission.ACCESS_XSOF
+      android.permission.WAKE_LOCK
+      android.permission.ACCESS_MEDIA_LOCATION
+    install permissions:
+      com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE: granted=true
+      com.google.android.c2dm.permission.RECEIVE: granted=true
+      android.permission.MODIFY_AUDIO_SETTINGS: granted=true
+      com.google.android.providers.gsf.permission.READ_GSERVICES: granted=true
+      android.permission.CHANGE_NETWORK_STATE: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.WRITE_SYNC_SETTINGS: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      com.alibaba.intl.android.apps.poseidon.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.ACCESS_ADSERVICES_AD_ID: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.REORDER_TASKS: granted=true
+      com.android.vending.BILLING: granted=true
+      android.permission.BLUETOOTH_ADMIN: granted=true
+      android.permission.USE_FULL_SCREEN_INTENT: granted=true
+      android.permission.CHANGE_WIFI_STATE: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      android.permission.ACCESS_ADSERVICES_ATTRIBUTION: granted=true
+      android.permission.VIBRATE: granted=true
+      android.permission.ACCESS_WIFI_STATE: granted=true
+      com.google.android.gms.permission.AD_ID: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=29180 deDataInode=29361 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=true notLaunched=false enabled=0 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=4
+      dataDir=/data/user/0/com.alibaba.intl.android.apps.poseidon
+      firstInstallTime=2026-05-27 16:51:44
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-DMFy.frro
+        /data/resource-cache/com.android.systemui-accent-TsSS.frro
+        /data/resource-cache/com.android.systemui-dynamic-jQbY.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      lastDisabledCaller: com.android.vending
+      gids=[3003, 3001]
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SET|USER_FIXED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_IMAGES: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.CAMERA: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VIDEO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_MEDIA_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        com.taobao.accs.ChannelService
+    User 997: ceDataInode=437020 deDataInode=418247 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=1 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=4
+      dataDir=/data/user/997/com.alibaba.intl.android.apps.poseidon
+      firstInstallTime=2026-11-18 08:10:36
+      uninstallReason=0
+      lastDisabledCaller: android
+      gids=[3003, 3001]
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SET|USER_FIXED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_IMAGES: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.CAMERA: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VIDEO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_MEDIA_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        com.taobao.accs.ChannelService
+    User 998: ceDataInode=475888 deDataInode=460961 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=1 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=4
+      dataDir=/data/user/998/com.alibaba.intl.android.apps.poseidon
+      firstInstallTime=2026-10-28 22:35:32
+      uninstallReason=0
+      lastDisabledCaller: android
+      gids=[3003, 3001]
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SET|USER_FIXED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_IMAGES: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.CAMERA: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VIDEO: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_MEDIA_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        com.taobao.accs.ChannelService
+    User 999: ceDataInode=606861 deDataInode=738119 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=false notLaunched=false enabled=1 ofs=0 pdm=false instant=false virtual=false quarantined=false
+      installReason=4
+      dataDir=/data/user/999/com.alibaba.intl.android.apps.poseidon
+      firstInstallTime=2026-10-26 10:13:17
+      uninstallReason=0
+      lastDisabledCaller: android
+      gids=[3003, 3001]
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_IMAGES: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.CAMERA: granted=false, flags=[ USER_SET|USER_FIXED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_MEDIA_VIDEO: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_MEDIA_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        com.taobao.accs.ChannelService
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+    com.alibaba.intl.android.apps.poseidon:
+      com.google.android.webview
+      com.paypal.android.p2pmobile
+      com.okinc.okex.gp
+      com.wallet.crypto.trustapp
+      com.whatsapp
+      org.telegram.messenger
+      com.tencent.mm
+    com.alibaba.aliexpresshd:
+      com.alibaba.intl.android.apps.poseidon
+  queries via component:
+    com.robinhood.global:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.youtube:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.as.oss:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.apps.messaging:
+      com.alibaba.intl.android.apps.poseidon
+    com.oneplus.account:
+      com.alibaba.intl.android.apps.poseidon
+    com.oneplus.oshare:
+      com.alibaba.intl.android.apps.poseidon
+    com.oneplus.gallery:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.contacts:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.apps.maps:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.apps.photos:
+      com.alibaba.intl.android.apps.poseidon
+    com.oplus.beaconlink:
+      com.alibaba.intl.android.apps.poseidon
+    com.oneplus.deskclock:
+      com.alibaba.intl.android.apps.poseidon
+    com.alibaba.intl.android.apps.poseidon:
+      io.github.kernelpilot
+      com.getbux.android.stocks
+      bvm.bvmapp
+      com.abnamro.nl.mobile.payments
+      ant.bms
+      app.ghdriver.android
+      org.swiftapps.swiftbackup
+      nl.homewizard.android.energy
+      com.robinhood.global
+      com.schwarz.parkside_lh
+      com.chiller3.bcr
+      com.google.android.youtube
+      com.google.android.documentsui
+      com.google.android.projection.gearhead
+      com.google.android.as
+      nl.shopbuddies.release
+      com.google.android.apps.nbu.files
+      com.google.android.apps.restore
+      com.google.android.dialer
+      com.google.android.apps.safetyhub
+      com.google.android.as.oss
+      com.google.android.apps.messaging
+      com.oplus.aiunit
+      com.coloros.systemclone
+      com.google.android.googlequicksearchbox
+      com.microsoft.appmanager
+      com.oneplus.account
+      com.oplus.metis
+      com.oneplus.membership
+      com.mediatek.omacp
+      com.oneplus.oshare
+      com.coloros.bootreg
+      com.oplus.screenrecorder
+      com.oplus.games
+      com.oplus.pantanal.ums
+      com.coloros.video
+      com.oplus.dmp
+      com.oplus.dfs
+      com.oplus.upgradeguide
+      org.chromium.webapk.ad1c7d0c57033b9a6_v2
+      com.android.cts.priv.ctsshim
+      com.google.android.setupwizard
+      com.google.android.devicelockcontroller
+      com.google.android.healthconnect.controller
+      com.android.virtualization.terminal
+      com.google.android.photopicker
+      com.google.android.cellbroadcastreceiver
+      com.google.android.apps.bard
+      com.google.android.calendar
+      com.google.ar.lens
+      com.android.chrome
+      com.google.android.contacts
+      com.google.android.apps.walletnfcrel
+      com.google.android.inputmethod.latin
+      com.google.android.apps.tachyon
+      com.google.android.gm
+      com.solaxcloud.starter
+      com.google.android.accessibility.switchaccess
+      com.google.android.apps.maps
+      com.google.android.apps.photos
+      com.google.android.apps.work.clouddpc
+      com.gitlab.mudlej.MjPdfReader
+      com.oplus.aimemory
+      com.oplus.aod
+      com.oneplus.calculator
+      com.coloros.childrenspace
+      app.morphe.manager
+      com.coloros.colordirectservice
+      com.oneplus.deskclock
+      com.heytap.browser
+      com.oneplus.filemanager
+      nl.faceworks.cashbackxl
+      com.coloros.operationManual
+      com.coloros.compass2
+      net.oneplus.weather
+      com.android.printspooler
+      org.frknkrc44.hma_oss
+      com.finalwire.aida64
+      com.google.android.apps.adm
+      com.icemobile.albertheijn
+      com.alibaba.aliexpresshd
+      com.joybuy.jdi
+      com.google.android.apps.authenticator2
+      com.spled.scenex
+      org.yoki.android.buienalarm
+      com.oneplus.soundrecorder
+      nl.ns.android.activity
+      com.anker.charging
+      nl.burgerking.app
+      com.oplus.consumerIRApp
+      com.openai.chatgpt
+      nl.rijksoverheid.digid.pub
+      com.discord
+      com.franco.kernel
+      com.paypal.android.p2pmobile
+      com.flowmosaic.calendar
+      com.mixplorer
+      org.mozilla.firefox
+      com.kieronquinn.app.utag
+      io.github.a13e300.ksuwebui
+      com.rifsxd.ksunext
+      com.dyt.wcc.neutral
+      com.highholland.app
+      com.google.android.keep
+      com.primatelabs.parkdale
+      nl.knmi.weer
+      com.kfc.nl.mobileapp
+      com.instagram.android
+      com.lumina.wallpapers
+      com.linkedin.android
+      com.lidl.eci.lidlplus
+      nl.marktplaats.android
+      nl.simyo.mijnsimyo
+      com.mcdonalds.mobileapp
+      com.nordvpn.android
+      com.google.android.apps.magazines
+      com.github.android
+      de.crysxd.octoapp
+      de.number26.android
+      com.microsoft.skydrive
+      com.akylas.documentscanner
+      com.jiabaida.little_elephant
+      com.microsoft.office.word
+      com.tippingcanoe.peppernl
+      com.heytap.health.international
+      com.okinc.okex.gp
+      nl.tpp.mobile.android
+      com.google.android.apps.paidtasks
+      com.spotify.music
+      nl.dation.rijbewijsapp
+      com.revolut.revolut
+      com.riotgames.mobile.leagueconnect
+      com.sony.songpal.mdr
+      com.valvesoftware.android.steam.community
+      com.starlink.mobile
+      com.microsoft.teams
+      com.theswitchbot.switchbot
+      com.google.android.apps.translate
+      com.termux
+      tv.twitch.android.app
+      com.nakko.vomar
+      com.tuya.smart
+      com.idtr.wallpapersidtr
+      com.wallet.crypto.trustapp
+      com.whatsapp
+      com.zengge.blev2
+      nl.rabomobiel
+      com.marchingband.overkillsolar
+      nl.droogover.app
+      com.geekbuy.tronsmart
+      org.chromium.webapk.adab9e54870bfb627_v2
+      ch.mathieubroillet.djiffchack
+      dji.go.v5
+      com.samsung.android.oneconnect
+      org.telegram.messenger
+      com.github.cvzi.wallpaperexport
+      io.github.muntashirakon.AppManager
+      com.google.android.apps.chromecast.app
+      com.reddit.frontpage
+      com.emanuelef.remote_capture
+      worthless.control
+      com.jktech.bms
+      com.azure.authenticator
+      com.daly.bms.app
+      com.jiabaida.xiaoxiangcloud
+      com.ovz.carscanner
+      com.zhiliaoapp.musically.go
+      com.ktwapps.speedometer
+      org.fdroid.fdroid
+      com.microsoft.windowsintune.companyportal
+      com.tencent.mm
+      com.FarDriver.MotorNet
+      com.i4season.desktop_charger
+      com.twitter.android
+      com.supercell.clashroyale
+      de.traderepublic.app
+      nl.plango.omw
+      com.einnovation.temu
+      io.github.sjoerd104.litemanager.debug
+      com.anthropic.claude
+      com.tailscale.ipn
+      com.hp.android.printservice
+      com.nearix.smart_bms_utility
+      com.arjanvlek.oxygenupdater
+      com.harman.ble.jbllink
+      com.google.android.apps.docs
+      com.henk.iconforge.pack
+      com.dennisk.rollerbank
+      com.oplus.themestore
+      com.oplus.matrix
+      com.oplus.aiassistant
+      com.nearme.instant.platform
+      com.android.cts.ctsshim
+      com.coloros.ocrscanner
+      com.smake.googetest.mygoocar
+      com.android.benchmark
+    com.alibaba.aliexpresshd:
+      com.alibaba.intl.android.apps.poseidon
+    com.anker.charging:
+      com.alibaba.intl.android.apps.poseidon
+    com.openai.chatgpt:
+      com.alibaba.intl.android.apps.poseidon
+    com.franco.kernel:
+      com.alibaba.intl.android.apps.poseidon
+    com.dyt.wcc.neutral:
+      com.alibaba.intl.android.apps.poseidon
+    com.instagram.android:
+      com.alibaba.intl.android.apps.poseidon
+    com.linkedin.android:
+      com.alibaba.intl.android.apps.poseidon
+    com.mcdonalds.mobileapp:
+      com.alibaba.intl.android.apps.poseidon
+    com.google.android.apps.magazines:
+      com.alibaba.intl.android.apps.poseidon
+    com.microsoft.skydrive:
+      com.alibaba.intl.android.apps.poseidon
+    com.tippingcanoe.peppernl:
+      com.alibaba.intl.android.apps.poseidon
+    com.okinc.okex.gp:
+      com.alibaba.intl.android.apps.poseidon
+    com.spotify.music:
+      com.alibaba.intl.android.apps.poseidon
+    com.sony.songpal.mdr:
+      com.alibaba.intl.android.apps.poseidon
+    com.valvesoftware.android.steam.community:
+      com.alibaba.intl.android.apps.poseidon
+    com.starlink.mobile:
+      com.alibaba.intl.android.apps.poseidon
+    com.microsoft.teams:
+      com.alibaba.intl.android.apps.poseidon
+    com.theswitchbot.switchbot:
+      com.alibaba.intl.android.apps.poseidon
+    com.wallet.crypto.trustapp:
+      com.alibaba.intl.android.apps.poseidon
+    com.whatsapp:
+      com.alibaba.intl.android.apps.poseidon
+    com.marchingband.overkillsolar:
+      com.alibaba.intl.android.apps.poseidon
+    com.geekbuy.tronsmart:
+      com.alibaba.intl.android.apps.poseidon
+    com.github.cvzi.wallpaperexport:
+      com.alibaba.intl.android.apps.poseidon
+    com.reddit.frontpage:
+      com.alibaba.intl.android.apps.poseidon
+    com.jktech.bms:
+      com.alibaba.intl.android.apps.poseidon
+    com.daly.bms.app:
+      com.alibaba.intl.android.apps.poseidon
+    com.jiabaida.xiaoxiangcloud:
+      com.alibaba.intl.android.apps.poseidon
+    com.zhiliaoapp.musically.go:
+      com.alibaba.intl.android.apps.poseidon
+    com.tencent.mm:
+      com.alibaba.intl.android.apps.poseidon
+    com.twitter.android:
+      com.alibaba.intl.android.apps.poseidon
+    com.oplus.matrix:
+      com.alibaba.intl.android.apps.poseidon
+    com.oplus.aiassistant:
+      com.alibaba.intl.android.apps.poseidon
+    com.smake.googetest.mygoocar:
+      com.alibaba.intl.android.apps.poseidon
+  queryable via interaction:
+    User 0:
+      [com.oplus.atlas,com.android.localtransport,oplus,com.oplus.athena,com.android.dynsystem,com.oplus.engineermode,com.oplus.sauhelper,com.oplus.engineernetwork,com.oplus.safecenter,vendor.qti.frameworks.utils,com.oplus.obrain,com.oplus.wirelesssettings,android,com.oplus.postmanservice,com.oplus.stdid,com.wapi.wapicertmanage,com.oplus.powermonitor,com.oplus.trafficmonitor,com.oplus.sau,com.oplus.lfeh,com.oplus.mediaturbo,com.heytap.mcs,com.oplus.owkservice,com.android.inputdevices,com.android.location.fused,com.oplus.olc,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.bttestmode,com.oplus.securitypermission,com.android.keychain,com.oplus.nearcomm,com.oplus.customize.coreapp,com.oplus.wifibackuprestore,com.oplus.audio.effectcenter,com.oplus.subsys,com.oplus.onetrace,com.android.settings,com.qualcomm.qti.xrvd.service,com.oplus.appplatform,com.oplus.battery,com.android.server.telecom,com.oplus.healthservice,com.oplus.nas,com.android.DeviceAsWebcam,com.oplus.logkit,com.oplus.voice.crs,com.oplus.notificationmanager]:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.gms:
+        com.alibaba.intl.android.apps.poseidon
+      com.alibaba.intl.android.apps.poseidon:
+        [com.oplus.atlas,com.android.localtransport,oplus,com.oplus.athena,com.android.dynsystem,com.oplus.engineermode,com.oplus.sauhelper,com.oplus.engineernetwork,com.oplus.safecenter,vendor.qti.frameworks.utils,com.oplus.obrain,com.oplus.wirelesssettings,android,com.oplus.postmanservice,com.oplus.stdid,com.wapi.wapicertmanage,com.oplus.powermonitor,com.oplus.trafficmonitor,com.oplus.sau,com.oplus.lfeh,com.oplus.mediaturbo,com.heytap.mcs,com.oplus.owkservice,com.android.inputdevices,com.android.location.fused,com.oplus.olc,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.bttestmode,com.oplus.securitypermission,com.android.keychain,com.oplus.nearcomm,com.oplus.customize.coreapp,com.oplus.wifibackuprestore,com.oplus.audio.effectcenter,com.oplus.subsys,com.oplus.onetrace,com.android.settings,com.qualcomm.qti.xrvd.service,com.oplus.appplatform,com.oplus.battery,com.android.server.telecom,com.oplus.healthservice,com.oplus.nas,com.android.DeviceAsWebcam,com.oplus.logkit,com.oplus.voice.crs,com.oplus.notificationmanager]
+        com.google.android.webview
+      com.tencent.soter.soterserver:
+        com.alibaba.intl.android.apps.poseidon
+    User 997:
+      [com.oplus.atlas,com.android.localtransport,oplus,com.oplus.athena,com.android.dynsystem,com.oplus.engineermode,com.oplus.sauhelper,com.oplus.engineernetwork,com.oplus.safecenter,vendor.qti.frameworks.utils,com.oplus.obrain,com.oplus.wirelesssettings,android,com.oplus.postmanservice,com.oplus.stdid,com.wapi.wapicertmanage,com.oplus.powermonitor,com.oplus.trafficmonitor,com.oplus.sau,com.oplus.lfeh,com.oplus.mediaturbo,com.heytap.mcs,com.oplus.owkservice,com.android.inputdevices,com.android.location.fused,com.oplus.olc,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.bttestmode,com.oplus.securitypermission,com.android.keychain,com.oplus.nearcomm,com.oplus.customize.coreapp,com.oplus.wifibackuprestore,com.oplus.audio.effectcenter,com.oplus.subsys,com.oplus.onetrace,com.android.settings,com.qualcomm.qti.xrvd.service,com.oplus.appplatform,com.oplus.battery,com.android.server.telecom,com.oplus.healthservice,com.oplus.nas,com.android.DeviceAsWebcam,com.oplus.logkit,com.oplus.voice.crs,com.oplus.notificationmanager]:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.providers.media.module:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.gms:
+        com.alibaba.intl.android.apps.poseidon
+      com.alibaba.intl.android.apps.poseidon:
+        com.google.android.webview
+    User 998:
+      [com.oplus.atlas,com.android.localtransport,oplus,com.oplus.athena,com.android.dynsystem,com.oplus.engineermode,com.oplus.sauhelper,com.oplus.engineernetwork,com.oplus.safecenter,vendor.qti.frameworks.utils,com.oplus.obrain,com.oplus.wirelesssettings,android,com.oplus.postmanservice,com.oplus.stdid,com.wapi.wapicertmanage,com.oplus.powermonitor,com.oplus.trafficmonitor,com.oplus.sau,com.oplus.lfeh,com.oplus.mediaturbo,com.heytap.mcs,com.oplus.owkservice,com.android.inputdevices,com.android.location.fused,com.oplus.olc,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.bttestmode,com.oplus.securitypermission,com.android.keychain,com.oplus.nearcomm,com.oplus.customize.coreapp,com.oplus.wifibackuprestore,com.oplus.audio.effectcenter,com.oplus.subsys,com.oplus.onetrace,com.android.settings,com.qualcomm.qti.xrvd.service,com.oplus.appplatform,com.oplus.battery,com.android.server.telecom,com.oplus.healthservice,com.oplus.nas,com.android.DeviceAsWebcam,com.oplus.logkit,com.oplus.voice.crs,com.oplus.notificationmanager]:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.providers.media.module:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.gms:
+        com.alibaba.intl.android.apps.poseidon
+      com.alibaba.intl.android.apps.poseidon:
+        com.google.android.webview
+    User 999:
+      [com.oplus.atlas,com.android.localtransport,oplus,com.oplus.athena,com.android.dynsystem,com.oplus.engineermode,com.oplus.sauhelper,com.oplus.engineernetwork,com.oplus.safecenter,vendor.qti.frameworks.utils,com.oplus.obrain,com.oplus.wirelesssettings,android,com.oplus.postmanservice,com.oplus.stdid,com.wapi.wapicertmanage,com.oplus.powermonitor,com.oplus.trafficmonitor,com.oplus.sau,com.oplus.lfeh,com.oplus.mediaturbo,com.heytap.mcs,com.oplus.owkservice,com.android.inputdevices,com.android.location.fused,com.oplus.olc,com.oplus.exsystemservice,com.android.providers.settings,com.oplus.bttestmode,com.oplus.securitypermission,com.android.keychain,com.oplus.nearcomm,com.oplus.customize.coreapp,com.oplus.wifibackuprestore,com.oplus.audio.effectcenter,com.oplus.subsys,com.oplus.onetrace,com.android.settings,com.qualcomm.qti.xrvd.service,com.oplus.appplatform,com.oplus.battery,com.android.server.telecom,com.oplus.healthservice,com.oplus.nas,com.android.DeviceAsWebcam,com.oplus.logkit,com.oplus.voice.crs,com.oplus.notificationmanager]:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.providers.media.module:
+        com.alibaba.intl.android.apps.poseidon
+      com.google.android.gms:
+        com.alibaba.intl.android.apps.poseidon
+      com.alibaba.intl.android.apps.poseidon:
+        com.google.android.webview
+      com.alibaba.intl.android.apps.poseidon:
+        com.google.android.providers.media.module
+  queryable via uses-library:
+
+Dexopt state:
+  [com.alibaba.intl.android.apps.poseidon]
+    path: /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/base.apk
+      arm64: [status=speed-profile] [reason=bg-dexopt] [primary-abi]
+        [location is /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/oat/arm64/base.odex]
+        [image location is /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/oat/arm64/base.art (required)]
+    path: /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/split_Icu4jModule.apk
+      arm64: [status=verify] [reason=vdex-dm] [primary-abi]
+        [location is primary.vdex mapped directly in memory from /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/split_Icu4jModule.dm]
+    path: /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/split_OCRModule.apk
+      arm64: [status=verify] [reason=vdex-dm] [primary-abi]
+        [location is primary.vdex mapped directly in memory from /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/split_OCRModule.dm]
+    path: /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/split_QrScanModule.apk
+      arm64: [status=verify] [reason=vdex-dm] [primary-abi]
+        [location is primary.vdex mapped directly in memory from /data/app/~~g42aS3dAszMil-dKKcIHRw==/com.alibaba.intl.android.apps.poseidon-KYONsvMSf2gRXFECUXg1EA==/split_QrScanModule.dm]
+    known secondary dex files:
+      /data/user/999/com.alibaba.intl.android.apps.poseidon/app_u4sdk/dlibs/_1089650484/core.jar
+        arm64: [status=verify] [reason=bg-dexopt] [primary-abi]
+          [location is /data/user/999/com.alibaba.intl.android.apps.poseidon/app_u4sdk/dlibs/_1089650484/oat/arm64/core.odex]
+        class loader context: =UnsupportedClassLoaderContext=
+      /data/user/999/com.alibaba.intl.android.apps.poseidon/app_u4sdk/dlibs/_1777016943/core.jar
+        arm64: [status=verify] [reason=bg-dexopt] [primary-abi]
+          [location is /data/user/999/com.alibaba.intl.android.apps.poseidon/app_u4sdk/dlibs/_1777016943/oat/arm64/core.odex]
+        class loader context: =UnsupportedClassLoaderContext=
