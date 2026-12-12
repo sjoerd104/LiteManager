@@ -43,6 +43,7 @@ fun PermissionsScreen(packageName: String, title: String, onBack: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     var perms by remember { mutableStateOf<List<PermissionState>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
 
     LaunchedEffect(packageName, reload) {
         perms = Permissions.load(context, packageName)
@@ -71,8 +72,12 @@ fun PermissionsScreen(packageName: String, title: String, onBack: () -> Unit) {
                 Text("This app requests no permissions.")
             }
         } else {
+            val shown = list.filter { matchesQuery(query, it.name, it.label) }
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                items(list, key = { it.name }) { p ->
+                item(key = "search") {
+                    SearchField(query, { query = it }, "Search permissions")
+                }
+                items(shown, key = { it.name }) { p ->
                     ListItem(
                         headlineContent = { Text(p.shortName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {

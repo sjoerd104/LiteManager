@@ -44,6 +44,7 @@ fun AppOpsScreen(packageName: String, title: String, onBack: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     var ops by remember { mutableStateOf<List<AppOp>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
 
     LaunchedEffect(packageName, reload) {
         ops = AppOps.withCommon(AppOps.get(packageName))
@@ -68,8 +69,12 @@ fun AppOpsScreen(packageName: String, title: String, onBack: () -> Unit) {
                 CircularProgressIndicator()
             }
         } else {
+            val shown = list.filter { matchesQuery(query, it.name, it.name.replace('_', ' '), it.mode) }
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                items(list, key = { it.name }) { op ->
+                item(key = "search") {
+                    SearchField(query, { query = it }, "Search ops or modes")
+                }
+                items(shown, key = { it.name }) { op ->
                     OpRow(op) { mode ->
                         scope.launch {
                             val r = AppOps.set(packageName, op.name, mode)
