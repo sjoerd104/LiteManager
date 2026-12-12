@@ -173,6 +173,9 @@ object BackgroundControl {
         }
     }
 
+    /** Packages the user turned "Block background" on for. */
+    fun blockedPackages(context: Context): Set<String> = getSet(context, KEY_BLOCKED)
+
     // ---- saved choices (package name sets in SharedPreferences) ----
 
     private fun getSet(context: Context, key: String): Set<String> =

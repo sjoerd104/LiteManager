@@ -1,0 +1,175 @@
+package io.github.sjoerd104.litemanager.ui.screens
+
+import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Timeline
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.sjoerd104.litemanager.BuildConfig
+import io.github.sjoerd104.litemanager.data.AppSettings
+import io.github.sjoerd104.litemanager.data.ThemeMode
+import io.github.sjoerd104.litemanager.ui.AppsViewModel
+import io.github.sjoerd104.litemanager.ui.components.GroupTile
+import io.github.sjoerd104.litemanager.ui.components.ScreenScaffold
+import io.github.sjoerd104.litemanager.ui.components.SectionLabel
+import io.github.sjoerd104.litemanager.ui.components.SwitchTileRow
+import io.github.sjoerd104.litemanager.ui.components.TileRow
+import io.github.sjoerd104.litemanager.ui.components.listPadding
+import io.github.sjoerd104.litemanager.ui.theme.Accents
+import io.github.sjoerd104.litemanager.wakelocks.WakelockTracker
+import kotlinx.coroutines.launch
+
+private const val REPO_URL = "https://github.com/sjoerd104/LiteManager"
+
+@Composable
+fun SettingsScreen(vm: AppsViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val s by vm.settings.settings.collectAsStateWithLifecycle(AppSettings())
+    val store = vm.settings
+
+    ScreenScaffold(title = "Settings") { padding ->
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
+            item(key = "look") { SectionLabel("Appearance") }
+            item(key = "theme") {
+                GroupTile(0, 4) {
+                    TileRow("Theme", icon = Icons.Rounded.DarkMode)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        ThemeMode.entries.forEachIndexed { i, mode ->
+                            SegmentedButton(
+                                selected = s.themeMode == mode,
+                                onClick = { scope.launch { store.setThemeMode(mode) } },
+                                shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
+                            ) { Text(mode.title) }
+                        }
+                    }
+                }
+            }
+            item(key = "amoled") {
+                GroupTile(1, 4) {
+                    SwitchTileRow("AMOLED black", "Pure black backgrounds in dark mode", s.amoled, icon = Icons.Rounded.Contrast) {
+                        scope.launch { store.setAmoled(it) }
+                    }
+                }
+            }
+            item(key = "dynamic") {
+                GroupTile(2, 4) {
+                    SwitchTileRow("Dynamic colour", "Colours from your wallpaper", s.dynamicColor, icon = Icons.Rounded.Palette) {
+                        scope.launch { store.setDynamicColor(it) }
+                    }
+                }
+            }
+            item(key = "accent") {
+                GroupTile(3, 4) {
+                    TileRow(
+                        "Accent colour",
+                        subtitle = if (s.dynamicColor) "Turn off dynamic colour to pick one" else Accents.getOrNull(s.accent)?.name,
+                        icon = Icons.Rounded.Palette,
+                    )
+                    AnimatedVisibility(!s.dynamicColor) {
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(top = 12.dp).animateContentSize(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Accents.forEachIndexed { i, accent ->
+                                val selected = s.accent == i
+                                val ring by animateDpAsState(if (selected) 3.dp else 0.dp, spring(Spring.DampingRatioMediumBouncy), label = "ring")
+                                Box(
+                                    Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(accent.onDark)
+                                        .border(BorderStroke(ring, MaterialTheme.colorScheme.onSurface), CircleShape)
+                                        .clickable { scope.launch { store.setAccent(i) } },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (selected) Icon(Icons.Rounded.Check, contentDescription = accent.name, tint = MaterialTheme.colorScheme.surface)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "wl") { SectionLabel("Wakelocks") }
+            item(key = "track") {
+                GroupTile(0, 1) {
+                    SwitchTileRow(
+                        "Track in background",
+                        "Saves wakelock stats every 15 minutes. Needed for \"since last full charge\" and \"since reset\". Uses very little battery.",
+                        s.trackWakelocks,
+                        icon = Icons.Rounded.Timeline,
+                    ) { on ->
+                        scope.launch {
+                            store.setTrackWakelocks(on)
+                            if (on) WakelockTracker.schedule(context) else WakelockTracker.cancel(context)
+                        }
+                    }
+                }
+            }
+
+            item(key = "about") { SectionLabel("About") }
+            item(key = "version") {
+                GroupTile(0, 3) {
+                    TileRow("LiteManager ${BuildConfig.VERSION_NAME}", subtitle = "by @Sjoerd104", icon = Icons.Rounded.Verified)
+                }
+            }
+            item(key = "source") {
+                GroupTile(1, 3, onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, REPO_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }) {
+                    TileRow("Source code", subtitle = "github.com/sjoerd104/LiteManager", icon = Icons.Rounded.Code)
+                }
+            }
+            item(key = "license") {
+                GroupTile(2, 3) {
+                    TileRow(
+                        "License",
+                        subtitle = "GPL-3.0-or-later. Inspired by App Manager and KernelPilot. Root via libsu.",
+                        icon = Icons.Rounded.Gavel,
+                    )
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,286 @@
+package io.github.sjoerd104.litemanager.ui.screens
+
+import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.sjoerd104.litemanager.data.AppInfo
+import io.github.sjoerd104.litemanager.ui.AppIcon
+import io.github.sjoerd104.litemanager.ui.AppsViewModel
+import io.github.sjoerd104.litemanager.ui.components.GroupTile
+import io.github.sjoerd104.litemanager.ui.components.InfoRow
+import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
+import io.github.sjoerd104.litemanager.ui.components.ScreenScaffold
+import io.github.sjoerd104.litemanager.ui.components.SectionLabel
+import io.github.sjoerd104.litemanager.ui.components.Tile
+import io.github.sjoerd104.litemanager.ui.components.listPadding
+import io.github.sjoerd104.litemanager.wakelocks.Ledger
+import io.github.sjoerd104.litemanager.wakelocks.LedgerMath
+import io.github.sjoerd104.litemanager.wakelocks.Snapshot
+import io.github.sjoerd104.litemanager.wakelocks.WakeMap
+import io.github.sjoerd104.litemanager.wakelocks.WakeStat
+import io.github.sjoerd104.litemanager.wakelocks.WakelockStore
+import io.github.sjoerd104.litemanager.wakelocks.keyTag
+import io.github.sjoerd104.litemanager.wakelocks.keyUid
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+
+enum class WakeRange(val title: String) { Unplug("Since unplug"), FullCharge("Full charge"), Reset("Since reset") }
+
+/** Wakelocks of one uid (an app, or a system component). */
+data class WakeGroup(val uid: Int, val packageName: String?, val name: String, val total: WakeStat, val tags: List<Pair<String, WakeStat>>)
+
+fun formatMs(ms: Long): String {
+    val s = ms / 1000
+    return when {
+        s >= 3600 -> "${s / 3600}h ${(s % 3600) / 60}m"
+        s >= 60 -> "${s / 60}m ${s % 60}s"
+        s >= 1 -> "${s}s"
+        else -> "${ms}ms"
+    }
+}
+
+private val SYSTEM_UIDS = mapOf(
+    0 to "Kernel / root", 1000 to "Android system", 1001 to "Phone", 1002 to "Bluetooth", 1013 to "Media",
+    1027 to "NFC", 1041 to "Audio server", 1047 to "Camera server", 1068 to "Secure element",
+    1073 to "Network stack", 2000 to "Shell",
+)
+
+private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>): List<WakeGroup> {
+    val pm = context.packageManager
+    return stats.entries.groupBy { keyUid(it.key) }.map { (uid, entries) ->
+        val pkg = runCatching { pm.getPackagesForUid(uid)?.firstOrNull() }.getOrNull()
+        val name = pkg?.let { apps[it]?.label } ?: SYSTEM_UIDS[uid] ?: pkg ?: "UID $uid"
+        val tags = entries.map { keyTag(it.key) to it.value }.sortedByDescending { it.second.ms }
+        WakeGroup(uid, pkg, name, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
+    }.filter { it.total.ms > 0 }.sortedByDescending { it.total.ms }
+}
+
+@Composable
+fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettings: () -> Unit) {
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val apps by vm.apps.collectAsStateWithLifecycle()
+    val byPkg = remember(apps) { apps.associateBy { it.packageName } }
+
+    var range by remember { mutableStateOf(WakeRange.Unplug) }
+    var ledger by remember { mutableStateOf<Ledger?>(null) }
+    var snap by remember { mutableStateOf<Snapshot?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var reload by remember { mutableIntStateOf(0) }
+    var expanded by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(reload) {
+        loading = true
+        val r = WakelockStore.tick(context)
+        if (r != null) {
+            ledger = r.first
+            snap = r.second
+        } else if (snap == null) {
+            snackbar.showSnackbar("Couldn't read battery stats")
+        }
+        loading = false
+    }
+
+    ScreenScaffold(
+        title = "Wakelocks",
+        actions = {
+            IconButton(onClick = {
+                scope.launch {
+                    val r = WakelockStore.reset(context)
+                    if (r != null) {
+                        ledger = r.first
+                        snap = r.second
+                        range = WakeRange.Reset
+                        snackbar.showSnackbar("Counting from now")
+                    }
+                }
+            }) { Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset") }
+            IconButton(onClick = { reload++ }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh") }
+        },
+    ) { padding ->
+        val l = ledger
+        val s = snap
+        if (s == null || l == null) {
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (loading) LoadingIndicator() else Text("No data", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            return@ScreenScaffold
+        }
+
+        val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        val fullAt = LedgerMath.lastFullCharge(l)
+        val (stats, note) = when (range) {
+            WakeRange.Unplug -> s.stats to "Android's own counter: ${formatMs(s.timeOnBatteryMs)} on battery. It resets when you unplug after charging."
+            WakeRange.FullCharge -> if (fullAt == null) {
+                null to "No full charge seen yet. LiteManager checks every 15 minutes, so charge to 100% once with tracking on."
+            } else {
+                LedgerMath.since(l, fullAt, s) to "Since ${date.format(Date(fullAt))} (accurate to about 15 minutes)."
+            }
+            WakeRange.Reset -> if (l.resetAt == 0L) {
+                null to "Tap the reset button at the top to start counting from now."
+            } else {
+                LedgerMath.since(l, l.resetAt, s) to "Since ${date.format(Date(l.resetAt))}."
+            }
+        }
+        val groups = remember(stats, apps) { stats?.let { group(context, it, byPkg) }.orEmpty() }
+        val maxMs = groups.maxOfOrNull { it.total.ms } ?: 1L
+
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
+            item(key = "range") {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    WakeRange.entries.forEachIndexed { i, r ->
+                        SegmentedButton(
+                            selected = range == r,
+                            onClick = { range = r; expanded = null },
+                            shape = SegmentedButtonDefaults.itemShape(i, WakeRange.entries.size),
+                        ) { Text(r.title, maxLines = 1) }
+                    }
+                }
+            }
+            item(key = "summary") {
+                AnimatedContent(range, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "summary") { _ ->
+                    Column {
+                        SectionLabel("Summary")
+                        Tile {
+                            InfoRow("Awake time held", formatMs(groups.sumOf { it.total.ms }))
+                            InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
+                            InfoRow("Apps", groups.size.toString())
+                            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                }
+            }
+            if (stats != null) {
+                item(key = "list-label") { SectionLabel("By app", trailing = "tap for details") }
+                itemsIndexed(groups, key = { _, g -> "${range.name}-${g.uid}" }) { i, g ->
+                    WakeGroupTile(
+                        vm = vm,
+                        g = g,
+                        index = i,
+                        count = groups.size,
+                        fraction = g.total.ms.toFloat() / maxMs,
+                        expanded = expanded == g.uid,
+                        onToggle = { expanded = if (expanded == g.uid) null else g.uid },
+                        onOpenApp = onOpenApp,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            } else if (range == WakeRange.FullCharge) {
+                item(key = "settings") {
+                    GroupTile(0, 1, onClick = onOpenSettings, modifier = Modifier.padding(top = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Settings, contentDescription = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text("Tracking settings")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WakeGroupTile(
+    vm: AppsViewModel,
+    g: WakeGroup,
+    index: Int,
+    count: Int,
+    fraction: Float,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenApp: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val arrow by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
+    val bar by animateFloatAsState(fraction, label = "bar")
+    GroupTile(index, count, modifier, onClick = onToggle) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (g.packageName != null) {
+                AppIcon(vm.repository, g.packageName, 36.dp)
+            } else {
+                Box(Modifier.size(36.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(g.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${formatMs(g.total.ms)} • ${g.total.count}× • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(progress = { bar }, modifier = Modifier.fillMaxWidth().height(4.dp), drawStopIndicator = {})
+            }
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.rotate(arrow))
+        }
+        AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            Column(Modifier.padding(top = 10.dp)) {
+                g.tags.take(30).forEach { (tag, stat) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(tag, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.width(8.dp))
+                        Text("${formatMs(stat.ms)} • ${stat.count}×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (g.tags.size > 30) Text("+${g.tags.size - 30} more", style = MaterialTheme.typography.labelSmall)
+                if (g.packageName != null) {
+                    TextButton(onClick = { onOpenApp(g.packageName) }, modifier = Modifier.padding(top = 4.dp)) {
+                        Text("Open details & block")
+                    }
+                }
+            }
+        }
+    }
+}

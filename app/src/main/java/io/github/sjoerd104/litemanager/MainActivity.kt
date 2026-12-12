@@ -4,68 +4,177 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import io.github.sjoerd104.litemanager.ui.AppDetailScreen
-import io.github.sjoerd104.litemanager.ui.AppListScreen
-import io.github.sjoerd104.litemanager.ui.AppOpsScreen
+import io.github.sjoerd104.litemanager.data.AppSettings
+import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
-import io.github.sjoerd104.litemanager.ui.PermissionsScreen
 import io.github.sjoerd104.litemanager.ui.RootGate
+import io.github.sjoerd104.litemanager.ui.components.BarItem
+import io.github.sjoerd104.litemanager.ui.components.FloatingBar
+import io.github.sjoerd104.litemanager.ui.components.FloatingBarHeight
+import io.github.sjoerd104.litemanager.ui.components.LocalBottomBarClearance
+import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
+import io.github.sjoerd104.litemanager.ui.screens.AppDetailScreen
+import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
+import io.github.sjoerd104.litemanager.ui.screens.RunningScreen
+import io.github.sjoerd104.litemanager.ui.screens.SettingsScreen
+import io.github.sjoerd104.litemanager.ui.screens.WakelocksScreen
 import io.github.sjoerd104.litemanager.ui.theme.LiteManagerTheme
+import io.github.sjoerd104.litemanager.ui.theme.Motion
+import io.github.sjoerd104.litemanager.wakelocks.WakelockTracker
+import kotlinx.coroutines.launch
 
-/** Screens in the back stack. */
+/** Screens in the back stack. The first entry is always one of the four top-level tabs. */
 sealed interface Route {
     data object Apps : Route
+    data object Running : Route
+    data object Wakelocks : Route
+    data object Settings : Route
     data class App(val pkg: String) : Route
-    data class Permissions(val pkg: String) : Route
-    data class AppOps(val pkg: String) : Route
 }
+
+private val TopLevel = listOf(Route.Apps, Route.Running, Route.Wakelocks, Route.Settings)
+
+private val BarItems = listOf(
+    BarItem("Apps", Icons.Outlined.Apps, Icons.Rounded.Apps),
+    BarItem("Running", Icons.Outlined.Memory, Icons.Rounded.Memory),
+    BarItem("Wakelocks", Icons.Outlined.BatteryChargingFull, Icons.Rounded.BatteryChargingFull),
+    BarItem("Settings", Icons.Outlined.Settings, Icons.Rounded.Settings),
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val store = SettingsStore(applicationContext)
         setContent {
-            LiteManagerTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    RootGate {
-                        val vm: AppsViewModel = viewModel()
-                        val backStack = remember { mutableStateListOf<Route>(Route.Apps) }
-                        val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+            val settings by store.settings.collectAsStateWithLifecycle(AppSettings())
+            LiteManagerTheme(settings) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    RootGate { AppShell(settings) }
+                }
+            }
+        }
+    }
+}
 
-                        NavDisplay(
-                            backStack = backStack,
-                            onBack = goBack,
-                            entryProvider = entryProvider {
-                                entry<Route.Apps> {
-                                    AppListScreen(vm, onOpenApp = { backStack.add(Route.App(it)) })
-                                }
-                                entry<Route.App> { r ->
-                                    AppDetailScreen(
-                                        vm,
-                                        r.pkg,
-                                        onBack = goBack,
-                                        onOpenPermissions = { backStack.add(Route.Permissions(r.pkg)) },
-                                        onOpenAppOps = { backStack.add(Route.AppOps(r.pkg)) },
-                                    )
-                                }
-                                entry<Route.Permissions> { r ->
-                                    PermissionsScreen(r.pkg, vm.label(r.pkg), onBack = goBack)
-                                }
-                                entry<Route.AppOps> { r ->
-                                    AppOpsScreen(r.pkg, vm.label(r.pkg), onBack = goBack)
-                                }
-                            },
+@Composable
+private fun AppShell(settings: AppSettings) {
+    val context = LocalContext.current
+    val vm: AppsViewModel = viewModel()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val backStack = remember { mutableStateListOf<Route>(Route.Apps) }
+    // Set right before a top-level switch, so the transition can tell it apart from "open deeper".
+    var tabSwitch by remember { mutableStateOf(false) }
+
+    LaunchedEffect(settings.trackWakelocks) {
+        if (settings.trackWakelocks) WakelockTracker.schedule(context) else WakelockTracker.cancel(context)
+    }
+
+    val goBack: () -> Unit = {
+        tabSwitch = false
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+    val open: (Route) -> Unit = { r ->
+        tabSwitch = false
+        backStack.add(r)
+    }
+    val selectTab: (Int) -> Unit = { i ->
+        val target = TopLevel[i]
+        if (backStack.first() != target) {
+            tabSwitch = true
+            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+            backStack[0] = target
+        }
+    }
+
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val atTop = backStack.size == 1
+
+    CompositionLocalProvider(
+        LocalSnackbar provides snackbar,
+        LocalBottomBarClearance provides if (atTop) FloatingBarHeight + 12.dp + navBottom else navBottom,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            NavDisplay(
+                backStack = backStack,
+                onBack = goBack,
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                transitionSpec = { if (tabSwitch) Motion.fadeThrough() else Motion.forward() },
+                popTransitionSpec = { Motion.back() },
+                predictivePopTransitionSpec = { _ -> Motion.predictiveBack() },
+                entryProvider = entryProvider {
+                    entry<Route.Apps> {
+                        AppsScreen(
+                            vm,
+                            onOpenApp = { open(Route.App(it)) },
+                            onInstallApk = { scope.launch { snackbar.showSnackbar("APK install is coming in the next build") } },
                         )
                     }
-                }
+                    entry<Route.Running> { RunningScreen(vm, onOpenApp = { open(Route.App(it)) }) }
+                    entry<Route.Wakelocks> {
+                        WakelocksScreen(vm, onOpenApp = { open(Route.App(it)) }, onOpenSettings = { selectTab(3) })
+                    }
+                    entry<Route.Settings> { SettingsScreen(vm) }
+                    entry<Route.App> { r -> AppDetailScreen(vm, r.pkg, onBack = goBack) }
+                },
+            )
+
+            AnimatedVisibility(
+                visible = atTop,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp),
+                enter = slideInVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) { it * 2 } + fadeIn(),
+                exit = slideOutVertically(spring(stiffness = Spring.StiffnessMedium)) { it * 2 } + fadeOut(),
+            ) {
+                FloatingBar(BarItems, TopLevel.indexOf(backStack.first()), selectTab)
             }
         }
     }

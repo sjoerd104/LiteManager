@@ -1,0 +1,260 @@
+  Time on battery: 4h 46m 49s 416ms (100.0%) realtime, 3h 54m 39s 796ms (81.8%) uptime
+  Wake lock u0a399 AudioMix: 5m 57s 358ms (1 times) max=467510 actual=542934 (running for 75424ms) realtime
+  Wake lock u0a480 *job*e/#SseKeepaliveWorker#@androidx.work.systemjobscheduler@com.anthropic.claude/androidx.work.impl.background.systemjob.SystemJobService: 2m 28s 377ms (0 times) max=296320 actual=312741 realtime
+  Wake lock u0a178 AODDisplayUtil: 1m 58s 980ms (81 times) max=6002 actual=178294 realtime
+  Wake lock 1002 bluetooth_timer: 30s 123ms (30 times) max=2001 actual=43863 realtime
+  Wake lock u0a415 *sync*/com.android.contacts/com.whatsapp: 28s 795ms (1 times) max=60028 actual=60028 (running for 0ms) realtime
+  Wake lock u0a415 *job*r/@SyncManager@com.android.contacts/com.whatsapp:android: 28s 794ms (1 times) max=60030 actual=60030 (running for 0ms) realtime
+  Wake lock u0a178 OplusBlackScreenGestureControllExImpl: sensorWakeLock: 18s 782ms (74 times) max=609 actual=42161 realtime
+  Wake lock 1001 RILJ_ACK_WL: 12s 853ms (82 times) max=482 actual=17584 realtime
+  Wake lock u0a123 CollectionLib-SigCollector: 12s 657ms (5 times) max=3460 actual=18324 realtime
+  Wake lock u0a394 connect:auto: 10s 121ms (0 times) max=14711 actual=14711 realtime
+  Wake lock u0a123 NetworkLocationScanner: 9s 432ms (7 times) max=5002 actual=17541 realtime
+  Wake lock u0a123 WearableBluetooth: 8s 176ms (28 times) max=1006 actual=14088 realtime
+  Wake lock u0a128 AudioIn: 7s 871ms (8 times) max=1042 realtime
+  Wake lock 1073 IpReachabilityMonitor.wlan0: 6s 499ms (1 times) max=6499 realtime
+  Wake lock 1000 AnyMotionDetector: 6s 92ms (1 times) max=7600 actual=7600 realtime
+  Wake lock 1000 OplusScreenOffTorchHelper: 5s 857ms (4 times) max=3734 actual=7801 realtime
+  Wake lock u0a57 NotificationManagerService:post:io.github.kernelpilot: 5s 668ms (39 times) max=247 actual=8585 realtime
+  Wake lock 1000 deviceidle_maint: 5s 255ms (3 times) max=5116 actual=15169 realtime
+  Wake lock 1000 deepSleep:Net: 5s 42ms (9 times) max=1872 actual=12479 realtime
+  Wake lock 1041 AudioMix: 4s 601ms (12 times) max=1342 actual=11524 realtime
+  Wake lock 1000 NetworkStats: 3s 405ms (208 times) max=796 actual=8249 realtime
+  Wake lock u0a377 *job*r/com.instagram.android/com.instagram.jobscheduler.bgfetch.scheduler.IgBgFetchSchedulerService: 3s 211ms (4 times) max=4738 actual=11308 realtime
+  Wake lock u0a123 GCM_CONN_ALARM: 2s 957ms (9 times) max=1782 actual=5304 realtime
+  Wake lock u0a435 NotificationManagerService:post:worthless.control: 2s 381ms (23 times) max=226 actual=4981 realtime
+  Wake lock 1000 PowerMonior:3: 2s 105ms (9 times) max=554 actual=4020 realtime
+  Wake lock u0a480 *job*r/#UploadWorker#@androidx.work.systemjobscheduler@com.anthropic.claude/androidx.work.impl.background.systemjob.SystemJobService: 2s 98ms (2 times) max=4365 actual=4376 realtime
+  Wake lock 1000 mAnimCpuLock: 1s 763ms (61 times) max=1003 actual=2804 realtime
+  Wake lock u0a178 media: 1s 742ms (3 times) max=2005 actual=2971 realtime
+  Wake lock 1041 AudioSpatial: 1s 712ms (5 times) max=1009 actual=5032 realtime
+  Wake lock 1000 alarmCheckReport: 1s 655ms (7 times) max=502 actual=3504 realtime
+  Wake lock u0a234 *job*r/com.facebook.appmanager/com.facebook.oxygen.appmanager.scheduler.schedulers.jobscheduler.JobSchedulerService: 1s 578ms (1 times) max=3429 actual=3429 realtime
+  Wake lock u0a344 GOOGLE_C2DM: 1s 145ms (1 times) max=1156 actual=1156 realtime
+  Wake lock u0a399 NotificationManagerService:post:com.spotify.music: 1s 87ms (13 times) max=400 actual=3247 realtime
+  Wake lock u0a123 *gms_scheduler*/com.google.android.gms/.clearcut.uploader.QosUploaderService: 973ms (4 times) max=3894 actual=4047 realtime
+  Wake lock u0a377 *alarm*: 891ms (53 times) max=985 actual=3201 realtime
+  Wake lock u0a500 wake:com.google.firebase.messaging: 788ms (1 times) max=792 actual=792 realtime
+  Wake lock u0a185 NotifyRegistrantLock: 780ms (6 times) max=375 actual=1449 realtime
+  Wake lock u0a251 *job*r/com.google.android.apps.photos/.metasync.async.DeltaSyncJobService: 767ms (1 times) max=825 actual=825 realtime
+  Wake lock 1000 *alarm*: 683ms (59 times) max=210 actual=1464 realtime
+  Wake lock u0a406 *job*r/com.microsoft.teams/androidx.work.impl.background.systemjob.SystemJobService: 661ms (0 times) max=1007 actual=1007 realtime
+  Wake lock u0a123 CloudNodeSyncWakeLock: 658ms (10 times) max=424 actual=971 realtime
+  Wake lock u0a447 GOOGLE_C2DM: 650ms (2 times) max=487 actual=904 realtime
+  Wake lock u0a398 *job*r/#Worker#@androidx.work.systemjobscheduler@com.google.android.apps.paidtasks/androidx.work.impl.background.systemjob.SystemJobService: 633ms (2 times) max=2372 actual=3059 realtime
+  Wake lock u0a246 *sync*/gmail-ls/com.google: 598ms (1 times) max=1103 actual=2175 realtime
+  Wake lock u0a246 *job*r/@SyncManager@gmail-ls/com.google:android: 596ms (1 times) max=1103 actual=2168 realtime
+  Wake lock 1001 *telephony-radio*: 561ms (283 times) max=183 actual=1780 realtime
+  Wake lock u0a372 *job*r/@SyncManager@com.google.android.keep/com.google:android: 506ms (2 times) max=890 actual=1507 realtime
+  Wake lock u0a372 *sync*/com.google.android.keep/com.google: 504ms (2 times) max=885 actual=1502 realtime
+  Wake lock u0a178 RingtonePlayer: 443ms (3 times) max=749 actual=1466 realtime
+  Wake lock u0a359 NotificationManagerService:post:com.discord: 436ms (2 times) max=231 actual=445 realtime
+  Wake lock u0a104 *alarm*: 433ms (24 times) max=734 actual=1386 realtime
+  Wake lock u0a399 *job*r/com.spotify.music/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService: 422ms (0 times) max=1889 actual=1889 realtime
+  Wake lock u0a236 *job*r/@SyncManager@com.android.calendar/com.google:android: 417ms (3 times) max=1587 actual=2696 realtime
+  Wake lock u0a83 *job*r/#offline_library_browse_fetch#@androidx.work.systemjobscheduler@com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService: 416ms (1 times) max=535 actual=535 realtime
+  Wake lock u0a236 *sync*/com.android.calendar/com.google: 415ms (3 times) max=1585 actual=2682 realtime
+  Wake lock u0a398 *job*r/#at#@androidx.work.systemjobscheduler@com.google.android.apps.paidtasks/androidx.work.impl.background.systemjob.SystemJobService: 387ms (2 times) max=2384 actual=2437 realtime
+  Wake lock u0a220 IWLAN_PROXY_RESP_WL: 385ms (9 times) max=202 actual=1802 realtime
+  Wake lock u0a364 *alarm*: 352ms (53 times) max=987 actual=1351 realtime
+  Wake lock u0a178 AudioMix: 345ms (2 times) max=694 actual=1386 realtime
+  Wake lock u0a415 *alarm*: 333ms (11 times) max=422 actual=1060 realtime
+  Wake lock u0a359 *job*r/com.discord/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService: 325ms (1 times) max=325 realtime
+  Wake lock u0a178 Trigger:check: 312ms (2 times) max=540 actual=1042 realtime
+  Wake lock u0a359 *job*e/com.discord/.nativeapp.modules.BackgroundTaskService: 305ms (0 times) max=619 actual=619 realtime
+  Wake lock u0a124 *job*r/com.android.vending/com.google.android.finsky.scheduler.process.mainimpl.PhoneskyJobServiceMain: 253ms (1 times) max=680 actual=680 realtime
+  Wake lock 1000 ActivityManager-Sleep: 249ms (0 times) max=114 actual=873 realtime
+  Wake lock u0a123 GCM_WORK: 248ms (88 times) max=19 actual=463 realtime
+  Wake lock u0a123 *gms_scheduler*:internal: 244ms (94 times) max=100 actual=902 realtime
+  Wake lock u0a468 *job*r/#ScribesWorker#@androidx.work.systemjobscheduler@com.twitter.android/androidx.work.impl.background.systemjob.SystemJobService: 211ms (4 times) max=680 actual=1086 realtime
+  Wake lock u0a122 StartupHandlerImpl App Interactive Delay Timer Fired -> StartupHandlerImpl#onAppInteractiveInternal -> WearableSyncStartupTask -> WorkQueueBatchingImpl#queueWorkItem -> WorkQueueBatchingImpl#queueWorkItems -> WorkQueueBatchingImpl#queueWorkItemAndReturnFuture -> WorkQueueBatchingImpl#maybeSchedulingDeferred: 203ms (1 times) max=204 actual=204 realtime
+  Wake lock u0a251 GOOGLE_C2DM: 193ms (3 times) max=271 actual=277 realtime
+  Wake lock u0a251 *job*r/com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService: 172ms (3 times) max=513 actual=530 realtime
+  Wake lock u0a83 AudioMix: 156ms (0 times) max=288 actual=519 realtime
+  Wake lock 1000 dream:dream: 153ms (3 times) max=248 actual=568 realtime
+  Wake lock u0a380 *job*r/com.lidl.eci.lidlplus/com.salesforce.marketingcloud.MCService: 150ms (2 times) max=217 actual=253 realtime
+  Wake lock u0a122 CloudNodeSyncWakeLock: 138ms (1 times) max=306 actual=306 realtime
+  Wake lock u0a435 *job*r/worthless.control/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService: 135ms (1 times) max=408 actual=408 realtime
+  Wake lock u0a480 *job*r/#EventFlushWorker#@androidx.work.systemjobscheduler@com.anthropic.claude/androidx.work.impl.background.systemjob.SystemJobService: 133ms (1 times) max=369 actual=369 realtime
+  Wake lock u0a359 wake:com.google.firebase.iid.WakeLockHolder: 133ms (2 times) max=116 actual=145 realtime
+  Wake lock u0a65 *job*r/#LogFileCleanerWorker#@androidx.work.systemjobscheduler@com.robinhood.global/androidx.work.impl.background.systemjob.SystemJobService: 130ms (1 times) max=936 actual=936 realtime
+  Wake lock u0a124 *job*r/com.android.vending/com.google.android.finsky.scheduler.process.backgroundimpl.PhoneskyJobServiceBackground: 129ms (2 times) max=404 actual=446 realtime
+  Wake lock u0a65 *job*r/#PeriodicLoggingWorker#@androidx.work.systemjobscheduler@com.robinhood.global/androidx.work.impl.background.systemjob.SystemJobService: 129ms (1 times) max=934 actual=934 realtime
+  Wake lock u0a399 *job*r/#EventSenderWorker#@androidx.work.systemjobscheduler@com.spotify.music/androidx.work.impl.background.systemjob.SystemJobService: 128ms (1 times) max=386 actual=386 realtime
+  Wake lock 1000 *job*r/@com.android.server.appwidget.AppWidgetServiceImpl.ReportWidgetEventsJob@android/com.android.server.appwidget.ReportWidgetEventsJob: 115ms (2 times) max=686 actual=696 realtime
+  Wake lock 1000 deviceidle_going_idle: 109ms (8 times) max=45 actual=253 realtime
+  Wake lock u0a234 *job*r/com.facebook.appmanager/com.facebook.oxygen.common.jobqueue.JobQueueService: 101ms (4 times) max=234 actual=382 realtime
+  Wake lock u0a234 *job*r/com.facebook.appmanager/com.facebook.oxygen.appmanager.update.core.UpdateService: 95ms (3 times) max=441 actual=561 realtime
+  Wake lock u0a246 *job*r/#TikTokWorker#com.google.apps.dynamite.workers.UploadRecordsCleanupWorker#@androidx.work.systemjobscheduler@com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService: 95ms (2 times) max=714 actual=737 realtime
+  Wake lock u0a241 *job*r/#GSuitePaymentBitCheckWorker#@androidx.work.systemjobscheduler@com.google.android.apps.walletnfcrel/androidx.work.impl.background.systemjob.SystemJobService: 91ms (1 times) max=199 actual=199 realtime
+  Wake lock u0a407 *job*r/#WidgetWorker#@androidx.work.systemjobscheduler@com.theswitchbot.switchbot/androidx.work.impl.background.systemjob.SystemJobService: 90ms (2 times) max=450 actual=559 realtime
+  Wake lock u0a178 *alarm*: 86ms (38 times) max=17 actual=227 realtime
+  Wake lock 1000 *vibrator*: 85ms (4 times) max=56 actual=203 realtime
+  Wake lock 1073 *alarm*: 85ms (89 times) max=15 actual=240 realtime
+  Wake lock u998a344 *alarm*: 84ms (13 times) max=210 actual=359 realtime
+  Wake lock u0a234 *job*r/com.facebook.appmanager/com.facebook.analytics2.logger.legacy.uploader.LollipopUploadService: 70ms (1 times) max=521 actual=521 realtime
+  Wake lock 1000 com.heytap.mcs: 68ms (36 times) max=39 actual=233 realtime
+  Wake lock 1000 PhoneWindowManager.mPowerKeyWakeLock: 64ms (9 times) max=20 actual=118 realtime
+  Wake lock u0a123 CallbackRunner: 64ms (35 times) max=21 actual=113 realtime
+  Wake lock u0a220 IWLAN_PROXY_WL: 63ms (104 times) max=34 actual=287 realtime
+  Wake lock 1000 guardelf:forcestop: 62ms (9 times) max=52 actual=202 realtime
+  Wake lock 1000 alarmCheck: 60ms (7 times) max=210 actual=254 realtime
+  Wake lock 1000 curve:save_stats: 55ms (2 times) max=187 actual=281 realtime
+  Wake lock 1000 SyncLoopWakeLock: 52ms (24 times) max=41 actual=180 realtime
+  Wake lock u0a249 *job*r/#GmmWorkerWrapper#@androidx.work.systemjobscheduler@com.google.android.apps.maps/androidx.work.impl.background.systemjob.SystemJobService: 50ms (2 times) max=363 actual=371 realtime
+  Wake lock u0a122 *job*r/#TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker#@androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService: 50ms (1 times) max=487 actual=487 realtime
+  Wake lock u0a123 NetworkLocationLocator: 44ms (7 times) max=20 actual=78 realtime
+  Wake lock u0a246 Icing: 43ms (3 times) max=34 actual=46 realtime
+  Wake lock u0a385 *job*r/com.google.android.apps.magazines/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: 39ms (1 times) max=230 actual=230 realtime
+  Wake lock u0a124 *alarm*: 35ms (4 times) max=88 actual=109 realtime
+  Wake lock 1027 NfcService:mRoutingWakeLock: 35ms (3 times) max=89 actual=180 realtime
+  Wake lock 1041 AudioIn: 35ms (13 times) max=5 realtime
+  Wake lock u0a359 GOOGLE_C2DM: 35ms (2 times) max=34 actual=44 realtime
+  Wake lock u0a123 *gms_scheduler*/com.google.android.gms/.chimera.container.ConfigService: 33ms (1 times) max=316 actual=316 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.chimera.container.ConfigService: 33ms (1 times) max=304 actual=304 realtime
+  Wake lock u0a122 bugle_datamodel_executor_wakelock: 31ms (2 times) max=25 realtime
+  Wake lock 1000 *job*r/@com.oplus.securitypermission@com.oplus.securitypermission/com.oplusos.securitypermission.statistics.StatisticJobUtils$ReportJobService: 29ms (1 times) max=129 actual=129 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.chimera.container.ConfigService: 26ms (1 times) max=275 actual=275 realtime
+  Wake lock u0a399 *alarm*: 26ms (7 times) max=49 actual=112 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.chimera.container.ConfigService: 25ms (1 times) max=263 actual=263 realtime
+  Wake lock u0a447 wake:com.google.firebase.iid.WakeLockHolder: 24ms (2 times) max=21 actual=40 realtime
+  Wake lock u0a241 *job*r/#SupervisedChildWorker#@androidx.work.systemjobscheduler@com.google.android.apps.walletnfcrel/androidx.work.impl.background.systemjob.SystemJobService: 22ms (1 times) max=139 actual=139 realtime
+  Wake lock u0a251 *job*r/#OptimisticActionWorker#@androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService: 22ms (2 times) max=50 actual=59 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.clearcut.uploader.QosUploaderService: 21ms (2 times) max=60 actual=82 realtime
+  Wake lock u0a113 *job*r/com.google.android.partnersetup/.ClientIdJobService: 21ms (1 times) max=195 actual=195 realtime
+  Wake lock u0a246 GOOGLE_C2DM: 21ms (1 times) max=67 actual=67 realtime
+  Wake lock u0a415 *job*r/com.whatsapp/.alarmservice.AlarmService: 20ms (2 times) max=65 actual=110 realtime
+  Wake lock u0a123 GOOGLE_C2DM: 20ms (2 times) max=20 actual=32 realtime
+  Wake lock u0a344 *job*r/com.alibaba.intl.android.apps.poseidon/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService: 20ms (0 times) max=113 actual=113 realtime
+  Wake lock u0a246 Application creation -> Application.onCreate -> Startup Listeners -> CrashStartupListener: 20ms (1 times) max=175 actual=175 realtime
+  Wake lock u0a364 *job*r/com.flowmosaic.calendar/androidx.work.impl.background.systemjob.SystemJobService: 20ms (3 times) max=94 actual=143 realtime
+  Wake lock u0a394 *job*r/#TimeSyncWorker#@androidx.work.systemjobscheduler@com.heytap.health.international/androidx.work.impl.background.systemjob.SystemJobService: 19ms (2 times) max=39 actual=47 realtime
+  Wake lock u0a401 *job*r/#ProfileLocationWorker#@androidx.work.systemjobscheduler@com.revolut.revolut/androidx.work.impl.background.systemjob.SystemJobService: 19ms (1 times) max=186 actual=186 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService: 19ms (2 times) max=86 actual=144 realtime
+  Wake lock u0a500 GOOGLE_C2DM: 19ms (1 times) max=22 actual=22 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.clearcut.uploader.QosUploaderService: 18ms (2 times) max=102 actual=132 realtime
+  Wake lock u0a123 GCM_READ: 17ms (21 times) max=3 actual=29 realtime
+  Wake lock u0a123 GCoreFlp: 17ms (10 times) max=13 actual=49 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService: 17ms (3 times) max=42 actual=60 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.instantapps.routing.DomainFilterUpdateService: 17ms (1 times) max=179 actual=179 realtime
+  Wake lock 1000 deep:sleep: 17ms (16 times) max=27 actual=81 realtime
+  Wake lock u0a178 show keyguard: 16ms (0 times) max=47 actual=69 realtime
+  Wake lock u0a117 *alarm*: 15ms (5 times) max=8 actual=33 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.federated.BrellaFrequentInvocationService: 15ms (1 times) max=170 actual=170 realtime
+  Wake lock u0a123 Icing: 14ms (4 times) max=17 actual=40 realtime
+  Wake lock u0a241 *job*r/#ChimeRegistrationWorker#@androidx.work.systemjobscheduler@com.google.android.apps.walletnfcrel/androidx.work.impl.background.systemjob.SystemJobService: 14ms (2 times) max=33 actual=64 realtime
+  Wake lock u0a238 GOOGLE_C2DM: 14ms (1 times) max=31 actual=31 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.clearcut.uploader.QosUploaderService: 13ms (2 times) max=47 actual=65 realtime
+  Wake lock u999a207 *alarm*: 13ms (2 times) max=32 actual=37 realtime
+  Wake lock u0a83 *job*r/#notification_registration_task#@androidx.work.systemjobscheduler@com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService: 13ms (2 times) max=83 actual=149 realtime
+  Wake lock u0a104 NetworkLocationLocator: 13ms (4 times) max=14 actual=17 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService: 13ms (2 times) max=56 actual=106 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.instantapps.routing.DomainFilterUpdateService: 12ms (1 times) max=126 actual=126 realtime
+  Wake lock u0a83 *job*r/#des_dispatch_all_task#@androidx.work.systemjobscheduler@com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService: 12ms (2 times) max=102 actual=132 realtime
+  Wake lock u0a241 *job*r/#GeofenceWorker#@androidx.work.systemjobscheduler@com.google.android.apps.walletnfcrel/androidx.work.impl.background.systemjob.SystemJobService: 12ms (2 times) max=33 actual=58 realtime
+  Wake lock u0a359 *alarm*: 12ms (4 times) max=15 actual=28 realtime
+  Wake lock u0a113 *job*r/com.google.android.partnersetup/.InstalledAppJobService: 12ms (1 times) max=134 actual=134 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.federated.BrellaFrequentInvocationService: 12ms (1 times) max=138 actual=138 realtime
+  Wake lock u0a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.federated.BrellaFrequentInvocationService: 12ms (1 times) max=137 actual=137 realtime
+  Wake lock u998a344 *job*r/com.alibaba.intl.android.apps.poseidon/com.taobao.accs.internal.AccsJobService: 11ms (4 times) max=12 actual=40 realtime
+  Wake lock u0a122 StartupHandlerImpl App Interactive Delay Timer Fired -> StartupHandlerImpl#onAppInteractiveInternal -> PhenotypeRestoreStartupTask -> PhenotypeHelper#registerPhenotype -> PhenotypeHelper#onBuglePhenotypeChanged -> WorkQueueBatchingImpl#queueWorkItem -> WorkQueueBatchingImpl#queueWorkItems -> WorkQueueBatchingImpl#schedulingDeferred: 11ms (1 times) max=11 realtime
+  Wake lock u0a124 *job*e/com.android.vending/com.google.android.finsky.scheduler.process.backgroundimpl.PhoneskyJobServiceBackground: 11ms (1 times) max=44 actual=44 realtime
+  Wake lock u0a128 *job*r/#TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker#@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService: 11ms (1 times) max=121 actual=121 realtime
+  Wake lock u0a123 PendingIntentClient: 11ms (17 times) max=2 actual=23 realtime
+  Wake lock 1000 *job*r/android/com.android.server.people.data.DataMaintenanceService: 11ms (1 times) max=74 actual=74 realtime
+  Wake lock 1000 *job*r/com.oplus.powermonitor/.standbymonitor.oidt.OidtParserBatteryStatsJob: 10ms (1 times) max=70 actual=70 realtime
+  Wake lock u998a123 *location*: 10ms (17 times) max=5 actual=29 realtime
+  Wake lock 1000 *job*r/android/com.android.server.notification.NotificationHistoryJobService: 10ms (4 times) max=21 actual=40 realtime
+  Wake lock u0a128 SyncManager: Scheduling inline: 9ms (1 times) max=107 actual=107 realtime
+  Wake lock u0a123 *gms_scheduler*/com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService: 9ms (2 times) max=42 actual=78 realtime
+  Wake lock u0a123 *alarm*: 9ms (3 times) max=11 actual=22 realtime
+  Wake lock u0a123 *telephony-radio*: 8ms (6 times) max=4 actual=22 realtime
+  Wake lock u0a123 CMWakeLock: 8ms (8 times) max=14 actual=30 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.deidentifieddata.storevisits.StoreVisitsProcessingService: 8ms (1 times) max=45 actual=45 realtime
+  Wake lock u0a83 *job*r/#device_context_task#@androidx.work.systemjobscheduler@com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService: 8ms (1 times) max=36 actual=36 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.deidentifieddata.storevisits.StoreVisitsProcessingService: 8ms (1 times) max=47 actual=47 realtime
+  Wake lock u0a131 *job*r/com.heytap.accessory/com.oplus.pantaconnect.service.EventTrackTimerService: 8ms (1 times) max=30 actual=30 realtime
+  Wake lock u0a238 *job*r/com.android.chrome/org.chromium.components.background_task_scheduler.internal.BackgroundTaskJobService: 8ms (1 times) max=16 actual=16 realtime
+  Wake lock u0a251 *job*r/#MediaRowMutationProcessorWorker#@androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService: 8ms (1 times) max=27 actual=27 realtime
+  Wake lock u0a128 *job*r/#TikTokWorker#com.google.android.apps.search.googleapp.notifications.accountsettings.LocationReportWorker#@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService: 8ms (0 times) max=28 actual=28 realtime
+  Wake lock u0a246 NotificationManagerService:post:com.google.android.gm: 7ms (20 times) max=4 actual=37 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.federated.BrellaFrequentInvocationService: 7ms (1 times) max=80 actual=80 realtime
+  Wake lock u999a123 *location*: 7ms (15 times) max=4 actual=27 realtime
+  Wake lock u0a104 PendingIntentClient: 7ms (7 times) max=3 actual=16 realtime
+  Wake lock u0a251 *job*r/#MarkAsExpiredAndReconcileWorker#@androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService: 7ms (1 times) max=24 actual=24 realtime
+  Wake lock u0a123 *gms_scheduler*/com.google.android.gms/com.google.android.contextmanager.service.ContextManagerLogsUploadBoundService: 7ms (1 times) max=30 actual=30 realtime
+  Wake lock u0a344 *job*r/com.alibaba.intl.android.apps.poseidon/com.taobao.accs.internal.AccsJobService: 7ms (2 times) max=14 actual=20 realtime
+  Wake lock u0a251 *job*r/#ReevaluateFullQueueWorker#@androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService: 6ms (1 times) max=16 actual=16 realtime
+  Wake lock u997a123 *location*: 6ms (14 times) max=5 actual=22 realtime
+  Wake lock u0a251 *job*r/com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService: 6ms (1 times) max=23 actual=23 realtime
+  Wake lock u0a122 SyncManager: Scheduling in parallel: 6ms (1 times) max=32 actual=32 realtime
+  Wake lock 1000 *telephony-radio*: 6ms (4 times) max=5 actual=13 realtime
+  Wake lock u0a234 *alarm*: 6ms (3 times) max=9 actual=17 realtime
+  Wake lock u0a123 *gms_scheduler*/com.google.android.gms/.auth.account.be.accountstate.GcmTaskService: 6ms (2 times) max=44 actual=64 realtime
+  Wake lock u0a394 *alarm*: 6ms (4 times) max=8 actual=19 realtime
+  Wake lock u998a123 *gms_scheduler*/com.google.android.gms/.auth.account.be.accountstate.GcmTaskService: 5ms (2 times) max=32 actual=57 realtime
+  Wake lock 1000 *job*r/android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService: 5ms (1 times) max=26 actual=26 realtime
+  Wake lock 1000 *job*r/android/com.android.server.SmartStorageMaintIdler: 5ms (1 times) max=42 actual=42 realtime
+  Wake lock 1000 *job*r/android/com.android.server.PruneInstantAppsJobService: 5ms (1 times) max=35 actual=35 realtime
+  Wake lock u0a122 StartupHandlerImpl App Interactive Delay Timer Fired -> StartupHandlerImpl#onAppInteractiveInternal -> E2eeStartupTask -> WorkQueueBatchingImpl#queueWorkItems -> WorkQueueBatchingImpl#schedulingDeferred: 5ms (1 times) max=5 realtime
+  Wake lock u0a251 *job*r/com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService: 5ms (1 times) max=19 actual=19 realtime
+  Wake lock u0a123 *location*: 5ms (11 times) max=3 actual=16 realtime
+  Wake lock 1000 *job*r/android/com.android.server.ZramWriteback: 5ms (1 times) max=35 actual=35 realtime
+  Wake lock u0a122 BuglePhoneApplicationBase#attatchBaseContext -> Application creation -> Application.onCreate -> StartupHandlerImpl#onApplicationCreated -> StartupHandlerImpl#onApplicationCreatedInternal -> PhoneAsyncAppCreateStartupTask -> PhenotypeHelper#registerPhenotype -> PhenotypeHelper#onBuglePhenotypeChanged -> WorkQueueBatchingImpl#queueWorkItem -> WorkQueueBatchingImpl#queueWorkItems -> WorkQueueBatchingImpl#schedulingDeferred: 5ms (1 times) max=31 actual=31 realtime
+  Wake lock u0a113 *alarm*: 5ms (2 times) max=5 actual=9 realtime
+  Wake lock u0a500 wake:com.google.firebase.iid.WakeLockHolder: 5ms (1 times) max=9 actual=9 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.measurement.PackageMeasurementTaskService: 5ms (1 times) max=6 actual=6 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.semanticlocationhistory.deidentifieddata.storevisits.StoreVisitsProcessingService: 4ms (1 times) max=31 actual=31 realtime
+  Wake lock u0a113 *job*r/com.google.android.partnersetup/.PhenotypeJobService: 4ms (2 times) max=22 actual=34 realtime
+  Wake lock 1000 *job*r/android/com.android.server.stability.OplusMemoryLeakMonitor: 4ms (1 times) max=28 actual=28 realtime
+  Wake lock 1000 WifiSuspend: 4ms (2 times) max=10 actual=18 realtime
+  Wake lock u0a133 *job*r/com.oplus.framework.network.drs/com.oplus.drs.selfcollect.scheduler.SelfCollectJobService: 4ms (1 times) max=31 actual=31 realtime
+  Wake lock u0a123 IntentOp:com.google.android.gms/.chimera.PersistentIntentOperationService: 4ms (2 times) max=7 actual=11 realtime
+  Wake lock u997a344 *alarm*: 3ms (2 times) max=9 actual=13 realtime
+  Wake lock u997a123 *gms_scheduler*/com.google.android.gms/.auth.account.be.accountstate.GcmTaskService: 3ms (2 times) max=27 actual=37 realtime
+  Wake lock 1000 DeviceIdleHelper: 3ms (4 times) max=3 actual=6 realtime
+  Wake lock u0a123 IntentOp:.common.broadcast.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation: 3ms (3 times) max=5 actual=10 realtime
+  Wake lock 1000 *job*r/android/com.android.server.net.watchlist.ReportWatchlistJobService: 3ms (1 times) max=22 actual=22 realtime
+  Wake lock u0a415 *job*r/com.whatsapp/.infra.push.RegistrationIntentService: 3ms (1 times) max=11 actual=11 realtime
+  Wake lock u997a344 *job*r/com.alibaba.intl.android.apps.poseidon/com.taobao.accs.internal.AccsJobService: 3ms (2 times) max=9 actual=15 realtime
+  Wake lock u0a138 *job*r/com.oppo.quicksearchbox/io.branch.search.internal.services.stub.android.AndroidPingService: 3ms (1 times) max=29 actual=29 realtime
+  Wake lock u0a128 SyncManager: Syncing: 3ms (1 times) max=33 actual=33 realtime
+  Wake lock u0a87 *job*r/com.android.providers.contacts/.picker.ContactsPickerJobService: 3ms (1 times) max=18 actual=18 realtime
+  Wake lock u0a377 *job*r/#IGFamilyAppLastUsedStatesLogWorker#@androidx.work.systemjobscheduler@com.instagram.android/androidx.work.impl.background.systemjob.SystemJobService: 2ms (1 times) max=20 actual=20 realtime
+  Wake lock u997a123 IntentOp:com.google.android.gms/.chimera.GmsIntentOperationService: 2ms (1 times) max=19 actual=19 realtime
+  Wake lock u999a123 *gms_scheduler*/com.google.android.gms/.auth.account.be.accountstate.GcmTaskService: 2ms (2 times) max=23 actual=27 realtime
+  Wake lock u998a123 IntentOp:com.google.android.gms/.chimera.GmsIntentOperationService: 2ms (1 times) max=17 actual=17 realtime
+  Wake lock u999a344 *job*r/com.alibaba.intl.android.apps.poseidon/com.taobao.accs.internal.AccsJobService: 2ms (1 times) max=6 actual=6 realtime
+  Wake lock u0a123 IntentOp:.gcm.GcmInternalReceiverIntentOperation: 2ms (2 times) max=3 actual=5 realtime
+  Wake lock u0a123 GCM_HB_ALARM: 2ms (1 times) max=9 actual=9 realtime
+  Wake lock u0a185 ImsHal: 1ms (2 times) max=3 actual=4 realtime
+  Wake lock u0a236 *job*r/com.google.android.calendar/.jobservices.CalendarProviderObserverForNotificationsJobService: 1ms (1 times) max=10 actual=10 realtime
+  Wake lock u0a236 *alarm*: 1ms (1 times) max=4 actual=4 realtime
+  Wake lock u0a236 *job*r/com.google.android.calendar/.jobservices.CalendarProviderObserverJobService: 1ms (1 times) max=9 actual=9 realtime
+  Wake lock u997a123 IntentOp:.common.broadcast.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation: 1ms (1 times) max=9 actual=9 realtime
+  Wake lock u997a123 CallbackRunner: 1ms (5 times) max=2 actual=6 realtime
+  Wake lock 1000 *location*: 1ms (1 times) max=7 actual=7 realtime
+  Wake lock u0a447 *job*r/com.zhiliaoapp.musically.go/com.ss.android.ugc.aweme.lite.app_widget.AppWidgetSchedulerService: 1ms (1 times) max=11 actual=11 realtime
+  Wake lock u997a123 IntentOp:com.google.android.gms/.chimera.PersistentIntentOperationService: 1ms (1 times) max=10 actual=10 realtime
+  Wake lock 1001 NetworkLocationLocator: 1ms (1 times) max=1 realtime
+  Wake lock u998a123 IntentOp:.common.broadcast.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock 1001 *soc-telephony-radio*: 1ms (3 times) max=2 actual=4 realtime
+  Wake lock 1002 ContextHubClientBroker: 1ms (2 times) max=3 actual=4 realtime
+  Wake lock u0a372 Icing: 1ms (2 times) max=2 actual=4 realtime
+  Wake lock u998a123 IntentOp:com.google.android.gms/.chimera.PersistentIntentOperationService: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock u998a123 CallbackRunner: 1ms (4 times) max=3 actual=6 realtime
+  Wake lock u999a123 CallbackRunner: 1ms (4 times) max=1 actual=4 realtime
+  Wake lock u0a123 NetworkLocationPassiveCollector: 1ms (2 times) max=1 actual=2 realtime
+  Wake lock u0a398 NotificationManagerService:post:com.google.android.apps.paidtasks: 1ms (1 times) max=2 actual=2 realtime
+  Wake lock u998a123 *alarm*: 1ms (1 times) max=2 actual=2 realtime
+  Wake lock u0a123 GmsAlarm:NetworkLocationActivityDetection: 1ms (1 times) max=1 realtime
+  Wake lock u998a344 NotificationManagerService:post:com.alibaba.intl.android.apps.poseidon: 1ms (1 times) max=1 realtime
+  Wake lock u0a122 SyncManager: Syncing realtime
+  Wake lock u0a500 NetworkLocationLocator realtime
+  Wake lock u997a123 *alarm* realtime
+  Wake lock u997a123 IntentOp:.personalsafety.psa.UserPresentIntentOperation realtime
+  Wake lock 1001 NitzSignalInputFilterPredicateFactory realtime
+  Wake lock u999a123 *alarm* realtime
+  Wake lock u0a185 QcrilOemhookMsgTunnel realtime
+  Wake lock u998a123 IntentOp:.esim.multidevice.MultiDeviceSwitchIntentOperation realtime
+  Wake lock u998a123 IntentOp:.personalsafety.psa.UserPresentIntentOperation realtime

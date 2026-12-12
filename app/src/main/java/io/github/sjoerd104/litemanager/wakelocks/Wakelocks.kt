@@ -1,0 +1,129 @@
+package io.github.sjoerd104.litemanager.wakelocks
+
+/** Total time and count for one (uid, tag) wakelock. */
+data class WakeStat(val ms: Long, val count: Int) {
+    operator fun plus(o: WakeStat) = WakeStat(ms + o.ms, count + o.count)
+    operator fun minus(o: WakeStat) = WakeStat((ms - o.ms).coerceAtLeast(0), (count - o.count).coerceAtLeast(0))
+    val isZero get() = ms == 0L && count == 0
+}
+
+/** Key "uid|tag". */
+typealias WakeMap = Map<String, WakeStat>
+
+fun wakeKey(uid: Int, tag: String) = "$uid|$tag"
+fun keyUid(key: String): Int = key.substringBefore('|').toIntOrNull() ?: -1
+fun keyTag(key: String): String = key.substringAfter('|')
+
+/** What `dumpsys batterystats --charged` says right now. */
+data class Snapshot(
+    val time: Long,
+    /** "Time on battery" since Android's counter last reset; goes down when Android resets its stats. */
+    val timeOnBatteryMs: Long,
+    val stats: WakeMap,
+)
+
+object WakelockParser {
+
+    // "  Wake lock u0a399 AudioMix: 5m 57s 358ms (1 times) max=467510 actual=542934 realtime"
+    // The tag may itself contain ": ", so the tag is matched lazily up to the last ": <duration> (".
+    private val LINE = Regex("""^ {2}Wake lock (\S+) (.+?): ((?:\d+d )?(?:\d+h )?(?:\d+m )?(?:\d+s )?\d+ms) \((\d+) times\)""")
+    private val TIME_ON_BATTERY = Regex("""^\s*Time on battery: (.+?) \(""")
+    private val PART = Regex("""(\d+)(ms|d|h|m|s)""")
+
+    /** "4h 46m 49s 416ms" → milliseconds. */
+    fun parseDuration(s: String): Long = PART.findAll(s).sumOf { m ->
+        val n = m.groupValues[1].toLong()
+        when (m.groupValues[2]) {
+            "d" -> n * 86_400_000
+            "h" -> n * 3_600_000
+            "m" -> n * 60_000
+            "s" -> n * 1_000
+            else -> n
+        }
+    }
+
+    /** "u0a399" → 10399, "u0i36" (isolated) → 99036, "1002" → 1002, "u10a5" → 1010005. */
+    fun parseUid(s: String): Int? {
+        s.toIntOrNull()?.let { return it }
+        val m = Regex("""^u(\d+)([ai])(\d+)$""").find(s) ?: return null
+        val user = m.groupValues[1].toInt()
+        val n = m.groupValues[3].toInt()
+        val app = if (m.groupValues[2] == "a") 10_000 + n else 99_000 + n
+        return user * 100_000 + app
+    }
+
+    /**
+     * Parses the "All partial wake locks:" lines (exactly two leading spaces) and
+     * "Time on battery". Works on the full dump or on a grep of those lines.
+     */
+    fun parse(lines: List<String>, time: Long): Snapshot {
+        var tob = 0L
+        val stats = HashMap<String, WakeStat>()
+        for (line in lines) {
+            if (tob == 0L) TIME_ON_BATTERY.find(line)?.let { tob = parseDuration(it.groupValues[1]) }
+            val m = LINE.find(line) ?: continue
+            val uid = parseUid(m.groupValues[1]) ?: continue
+            val key = wakeKey(uid, m.groupValues[2])
+            val stat = WakeStat(parseDuration(m.groupValues[3]), m.groupValues[4].toInt())
+            stats[key] = stats[key]?.plus(stat) ?: stat
+        }
+        return Snapshot(time, tob, stats)
+    }
+}
+
+/** One step in the history: what changed between two snapshots. */
+data class LedgerEntry(
+    val time: Long,
+    val batteryLevel: Int,
+    val plugged: Boolean,
+    /** Battery was full (100% or "full" status) at this snapshot. */
+    val full: Boolean,
+    val delta: WakeMap,
+)
+
+/** Everything LiteManager remembers about wakelocks between app runs. */
+data class Ledger(
+    val last: Snapshot? = null,
+    val entries: List<LedgerEntry> = emptyList(),
+    /** When the user tapped Reset, 0 = never. */
+    val resetAt: Long = 0,
+) {
+    companion object {
+        const val KEEP_MS = 10L * 24 * 3600 * 1000
+    }
+}
+
+object LedgerMath {
+
+    /** Change from [old] to [new]. If Android reset its counters in between, everything in [new] is new. */
+    fun delta(old: Snapshot?, new: Snapshot): WakeMap {
+        if (old == null) return emptyMap()
+        if (new.timeOnBatteryMs < old.timeOnBatteryMs) return new.stats.filterValues { !it.isZero }
+        val out = HashMap<String, WakeStat>()
+        for ((k, v) in new.stats) {
+            val d = v - (old.stats[k] ?: WakeStat(0, 0))
+            if (!d.isZero) out[k] = d
+        }
+        return out
+    }
+
+    fun sum(maps: Sequence<WakeMap>): WakeMap {
+        val out = HashMap<String, WakeStat>()
+        for (m in maps) for ((k, v) in m) out[k] = out[k]?.plus(v) ?: v
+        return out
+    }
+
+    /** Adds a snapshot to the ledger and drops entries older than [Ledger.KEEP_MS]. */
+    fun tick(ledger: Ledger, snap: Snapshot, level: Int, plugged: Boolean, full: Boolean): Ledger {
+        val entry = LedgerEntry(snap.time, level, plugged, full, delta(ledger.last, snap))
+        val cutoff = snap.time - Ledger.KEEP_MS
+        return ledger.copy(last = snap, entries = (ledger.entries + entry).filter { it.time >= cutoff })
+    }
+
+    /** Totals since [from]: saved steps after it plus the live change since the last snapshot. */
+    fun since(ledger: Ledger, from: Long, now: Snapshot): WakeMap =
+        sum(ledger.entries.asSequence().filter { it.time > from }.map { it.delta } + sequenceOf(delta(ledger.last, now)))
+
+    /** Time of the last snapshot where the battery was full, or null when none is known. */
+    fun lastFullCharge(ledger: Ledger): Long? = ledger.entries.lastOrNull { it.full }?.time
+}

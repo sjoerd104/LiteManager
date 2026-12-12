@@ -1,0 +1,247 @@
+package io.github.sjoerd104.litemanager.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** Extra bottom space every scrolling screen adds so content clears the floating bar. */
+val LocalBottomBarClearance = compositionLocalOf { 0.dp }
+
+// ---------------------------------------------------------------------------
+// Grouped tiles: items in one group share a card look; corners are round only
+// at the top of the first and the bottom of the last item, with small gaps.
+// ---------------------------------------------------------------------------
+
+private val Outer = 22.dp
+private val Inner = 6.dp
+
+fun groupShape(index: Int, count: Int): Shape {
+    val top = if (index == 0) Outer else Inner
+    val bottom = if (index == count - 1) Outer else Inner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+/** Small accent-coloured heading above a group. */
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier, trailing: String? = null) {
+    Row(
+        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Text(trailing, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** One tile in a group. Pass [onClick] to make it tappable. */
+@Composable
+fun GroupTile(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = groupShape(index, count)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = if (index == count - 1) 0.dp else 2.dp),
+        shape = shape,
+        color = color,
+    ) {
+        Column(
+            Modifier
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .animateContentSize()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            content = content,
+        )
+    }
+}
+
+/** A standalone card (a group of one). */
+@Composable
+fun Tile(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) = GroupTile(0, 1, modifier, onClick, color, content)
+
+/** Row with optional icon, title, subtitle and trailing content. */
+@Composable
+fun TileRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    trailing: @Composable (RowScope.() -> Unit)? = null,
+) {
+    Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(12.dp))
+            trailing()
+        }
+    }
+}
+
+/** Label on the left, value on the right, KernelPilot style. */
+@Composable
+fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.42f),
+        )
+        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.58f))
+    }
+}
+
+/** A switch inside a tile, with title and subtitle. */
+@Composable
+fun SwitchTileRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    onChange: (Boolean) -> Unit,
+) {
+    TileRow(title, subtitle = subtitle, icon = icon) {
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
+enum class BadgeTone { Neutral, Accent, Warning, Danger, Good }
+
+/** Small rounded tag like App Manager's (System, Frozen, Running, ...). */
+@Composable
+fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral) {
+    val cs = MaterialTheme.colorScheme
+    val (bg, fg) = when (tone) {
+        BadgeTone.Neutral -> cs.surfaceContainerHighest to cs.onSurfaceVariant
+        BadgeTone.Accent -> cs.primaryContainer to cs.onPrimaryContainer
+        BadgeTone.Warning -> Color(0x33FFB300) to Color(0xFFFFC14D)
+        BadgeTone.Danger -> cs.errorContainer to cs.onErrorContainer
+        BadgeTone.Good -> Color(0x3347C26A) to Color(0xFF7FD99A)
+    }
+    val animatedBg by animateColorAsState(bg, label = "badge")
+    Surface(color = animatedBg, shape = RoundedCornerShape(6.dp)) {
+        Text(
+            text,
+            color = fg,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+fun BadgeRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+/** Round tonal button with a label under it (App Manager's action row). */
+@Composable
+fun RoundAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        modifier.width(72.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            shape = CircleShape,
+            color = if (danger) cs.errorContainer else cs.secondaryContainer,
+            contentColor = if (danger) cs.onErrorContainer else cs.onSecondaryContainer,
+            modifier = Modifier.size(52.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label) }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (enabled) cs.onSurface else cs.onSurface.copy(alpha = 0.38f),
+        )
+    }
+}
+
+/** Bottom padding for lists: the floating bar plus a little air. */
+@Composable
+fun listPadding(top: Dp = 0.dp): PaddingValues =
+    PaddingValues(top = top, bottom = LocalBottomBarClearance.current + 24.dp)

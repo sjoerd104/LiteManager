@@ -4,8 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.root.BackgroundControl
 import io.github.sjoerd104.litemanager.root.Root
+import io.github.sjoerd104.litemanager.wakelocks.WakelockTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 // Give the system's own battery manager time to finish its boot setup first.
                 delay(15_000)
+                if (SettingsStore(appContext).current().trackWakelocks) WakelockTracker.schedule(appContext)
                 if (Root.request()) {
                     BackgroundControl.reapplyAll(appContext)
                 } else {
