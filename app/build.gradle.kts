@@ -20,6 +20,14 @@ android {
     // Without them, release builds fall back to the debug key so they still install.
     val keystorePath = System.getenv("LM_KEYSTORE_FILE")
     signingConfigs {
+        // Fixed debug key in the repo, so every CI debug build can update the
+        // previous one. Debug-only and public on purpose: never use it for releases.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)
