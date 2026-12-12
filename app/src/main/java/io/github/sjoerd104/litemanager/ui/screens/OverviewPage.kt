@@ -12,9 +12,11 @@ import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import io.github.sjoerd104.litemanager.data.ApkTools
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.root.CmdResult
 import io.github.sjoerd104.litemanager.root.PackageActions
@@ -132,6 +135,23 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo) {
                                 "Uninstalled",
                             ) { PackageActions.uninstall(app.packageName, app.isSystem) }
                         }, enabled = !busy, danger = true)
+                    }
+                    item {
+                        RoundAction(Icons.Rounded.Download, "Extract", {
+                            scope.launch {
+                                val msg = runCatching { "Saved to Downloads/LiteManager/" + ApkTools.extract(context, app) }
+                                    .getOrElse { "Extract failed: ${it.message}" }
+                                snackbar.showSnackbar(msg)
+                            }
+                        })
+                    }
+                    item {
+                        RoundAction(Icons.Rounded.Share, "Share", {
+                            scope.launch {
+                                runCatching { context.startActivity(ApkTools.shareIntent(context, app)) }
+                                    .onFailure { snackbar.showSnackbar("Share failed: ${it.message}") }
+                            }
+                        })
                     }
                     item {
                         RoundAction(Icons.Rounded.Info, "System", {

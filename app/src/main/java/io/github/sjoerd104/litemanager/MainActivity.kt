@@ -63,6 +63,7 @@ import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
 import io.github.sjoerd104.litemanager.ui.screens.RunningScreen
 import io.github.sjoerd104.litemanager.ui.screens.SettingsScreen
 import io.github.sjoerd104.litemanager.ui.screens.WakelocksScreen
+import io.github.sjoerd104.litemanager.ui.screens.rememberApkInstaller
 import io.github.sjoerd104.litemanager.ui.theme.LiteManagerTheme
 import io.github.sjoerd104.litemanager.ui.theme.Motion
 import io.github.sjoerd104.litemanager.wakelocks.WakelockTracker
@@ -133,6 +134,13 @@ private fun AppShell(settings: AppSettings) {
         }
     }
 
+    val installApk = rememberApkInstaller(onInstalled = { pkg ->
+        scope.launch {
+            vm.reload(pkg)
+            open(Route.App(pkg))
+        }
+    })
+
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val atTop = backStack.size == 1
 
@@ -156,7 +164,7 @@ private fun AppShell(settings: AppSettings) {
                         AppsScreen(
                             vm,
                             onOpenApp = { open(Route.App(it)) },
-                            onInstallApk = { scope.launch { snackbar.showSnackbar("APK install is coming in the next build") } },
+                            onInstallApk = installApk,
                         )
                     }
                     entry<Route.Running> { RunningScreen(vm, onOpenApp = { open(Route.App(it)) }) }
