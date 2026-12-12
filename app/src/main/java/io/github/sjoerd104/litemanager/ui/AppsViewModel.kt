@@ -21,6 +21,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val allApps = MutableStateFlow<List<AppInfo>>(emptyList())
 
+    /** Every package, unfiltered. */
+    val apps: StateFlow<List<AppInfo>> = allApps.asStateFlow()
+
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
@@ -62,8 +65,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun setFilter(value: AppFilter) {
         _filter.value = value
     }
-
-    fun app(packageName: String): AppInfo? = allApps.value.find { it.packageName == packageName }
 
     /** Re-reads one package after an action changed it (or removes it when it's gone). */
     suspend fun reload(packageName: String) {

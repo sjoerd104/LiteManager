@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import io.github.sjoerd104.litemanager.ui.AppDetailScreen
 import io.github.sjoerd104.litemanager.ui.AppListScreen
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.RootGate
@@ -28,7 +29,11 @@ class MainActivity : ComponentActivity() {
                         val nav = rememberNavController()
                         NavHost(nav, startDestination = "apps") {
                             composable("apps") {
-                                AppListScreen(vm, onOpenApp = { /* detail screen comes next */ })
+                                AppListScreen(vm, onOpenApp = { pkg -> nav.navigate("app/$pkg") })
+                            }
+                            composable("app/{pkg}") { entry ->
+                                val pkg = entry.arguments?.getString("pkg").orEmpty()
+                                AppDetailScreen(vm, pkg, onBack = { nav.popBackStack() })
                             }
                         }
                     }
