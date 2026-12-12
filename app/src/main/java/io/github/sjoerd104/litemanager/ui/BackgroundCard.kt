@@ -75,7 +75,7 @@ fun BackgroundCard(app: AppInfo, onResult: (String) -> Unit) {
                 enabled = s != null && !busy,
             ) { block ->
                 change(if (block) "Background data blocked" else "Background data allowed") {
-                    BackgroundControl.setBackgroundData(app.uid, block)
+                    BackgroundControl.setBackgroundData(context, app.packageName, app.uid, block)
                 }
             }
             if (s != null) {
@@ -86,6 +86,7 @@ fun BackgroundCard(app: AppInfo, onResult: (String) -> Unit) {
                         if (s.restrictionLevel.isNotEmpty()) append(" • Level: ${s.restrictionLevel.lowercase()}")
                         append("\nBackground: ${s.runAnyInBackground} • Wakelock: ${s.wakeLock}")
                         if (s.dozeWhitelisted) append("\nOn battery whitelist")
+                        append("\nBoth switches are set again after every reboot.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,6 +1,7 @@
 package io.github.sjoerd104.litemanager.root
 
 import android.content.Context
+import android.content.pm.PackageManager
 
 /** What Android currently allows an app to do in the background. */
 data class BackgroundState(
@@ -62,11 +63,16 @@ data class BackgroundState(
  *
  * Background data is a separate switch, because blocking it also stops
  * push messages for chat apps.
+ *
+ * Both choices are saved and set again after every boot ([reapplyAll]),
+ * because the phone can reset some of them (background data did on ColorOS).
  */
 object BackgroundControl {
 
     private const val PREFS = "background_control"
     private const val KEY_WAS_WHITELISTED = "was_whitelisted"
+    private const val KEY_BLOCKED = "blocked"
+    private const val KEY_DATA_BLOCKED = "data_blocked"
 
     suspend fun state(pkg: String, uid: Int): BackgroundState {
         val p = Root.checkPackage(pkg)
@@ -88,7 +94,8 @@ object BackgroundControl {
 
     suspend fun block(context: Context, pkg: String, current: BackgroundState): CmdResult {
         val p = Root.checkPackage(pkg)
-        if (current.dozeWhitelisted) remember(context, p, true)
+        if (current.dozeWhitelisted) editSet(context, KEY_WAS_WHITELISTED, p, true)
+        editSet(context, KEY_BLOCKED, p, true)
         return runAll(
             "cmd appops set --user 0 $p RUN_ANY_IN_BACKGROUND ignore",
             "cmd appops set --user 0 $p RUN_IN_BACKGROUND ignore",
@@ -104,7 +111,8 @@ object BackgroundControl {
 
     suspend fun unblock(context: Context, pkg: String): CmdResult {
         val p = Root.checkPackage(pkg)
-        val wasWhitelisted = remembered(context, p)
+        val wasWhitelisted = p in getSet(context, KEY_WAS_WHITELISTED)
+        editSet(context, KEY_BLOCKED, p, false)
         val result = runAll(
             "am set-bg-restriction-level --user 0 $p adaptive_bucket",
             "cmd appops set --user 0 $p RUN_ANY_IN_BACKGROUND default",
@@ -114,13 +122,41 @@ object BackgroundControl {
             "am set-standby-bucket --user 0 $p active",
             if (wasWhitelisted) "dumpsys deviceidle whitelist +$p" else null,
         )
-        if (result.isSuccess) remember(context, p, false)
+        if (result.isSuccess) editSet(context, KEY_WAS_WHITELISTED, p, false)
         return result
     }
 
-    suspend fun setBackgroundData(uid: Int, blocked: Boolean): CmdResult {
+    suspend fun setBackgroundData(context: Context, pkg: String, uid: Int, blocked: Boolean): CmdResult {
+        editSet(context, KEY_DATA_BLOCKED, Root.checkPackage(pkg), blocked)
         val verb = if (blocked) "add" else "remove"
         return Root.exec("cmd netpolicy $verb restrict-background-blacklist $uid")
+    }
+
+    /**
+     * Sets every saved block again. Called after boot. Apps that were
+     * uninstalled in the meantime are dropped from the lists.
+     */
+    suspend fun reapplyAll(context: Context) {
+        val pm = context.packageManager
+        fun uidOf(pkg: String): Int? = runCatching { pm.getPackageUid(pkg, PackageManager.PackageInfoFlags.of(0)) }.getOrNull()
+
+        for (pkg in getSet(context, KEY_BLOCKED)) {
+            val uid = uidOf(pkg)
+            if (uid == null) {
+                editSet(context, KEY_BLOCKED, pkg, false)
+                continue
+            }
+            val current = state(pkg, uid)
+            if (!current.isBlocked) block(context, pkg, current)
+        }
+        for (pkg in getSet(context, KEY_DATA_BLOCKED)) {
+            val uid = uidOf(pkg)
+            if (uid == null) {
+                editSet(context, KEY_DATA_BLOCKED, pkg, false)
+                continue
+            }
+            Root.exec("cmd netpolicy add restrict-background-blacklist $uid")
+        }
     }
 
     /** Runs every command, keeps going on errors, and reports the first failure. */
@@ -137,18 +173,17 @@ object BackgroundControl {
         }
     }
 
-    // ---- remember whether we took an app off the Doze whitelist, to put it back on undo ----
+    // ---- saved choices (package name sets in SharedPreferences) ----
 
-    private fun remember(context: Context, pkg: String, wasWhitelisted: Boolean) {
+    private fun getSet(context: Context, key: String): Set<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(key, emptySet()).orEmpty().toSet()
+
+    private fun editSet(context: Context, key: String, pkg: String, present: Boolean) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val set = prefs.getStringSet(KEY_WAS_WHITELISTED, emptySet()).orEmpty().toMutableSet()
-        if (wasWhitelisted) set += pkg else set -= pkg
-        prefs.edit().putStringSet(KEY_WAS_WHITELISTED, set).apply()
+        val set = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+        if (present) set += pkg else set -= pkg
+        prefs.edit().putStringSet(key, set).apply()
     }
-
-    private fun remembered(context: Context, pkg: String): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getStringSet(KEY_WAS_WHITELISTED, emptySet()).orEmpty().contains(pkg)
 
     // ---- parsers (pure, unit tested) ----
 
