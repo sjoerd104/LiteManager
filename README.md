@@ -8,15 +8,20 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 ## Features
 
 ### v0.1.0
-- App list with search and filters (user / system / frozen)
+- App list with search and filters (user / system / frozen / uninstalled)
 - App details: version, package, UID, install paths
 - Force stop, clear cache, clear data
 - Freeze and unfreeze
 - Uninstall, including system apps for the current user (can be restored)
 
+### v0.2.0
+- **Block background**: one switch that stops background running, wakelocks
+  and background syncing (app ops, restricted standby bucket, battery whitelist)
+- **Block background data**: no internet in the background
+- Permissions: grant or revoke runtime permissions
+- App ops: set any op to allow / ignore / deny / default
+
 ### Planned
-- **v0.2.0:** Permissions and app ops, one-tap "Block background"
-  (background running, wakelocks, standby bucket, battery whitelist)
 - **v0.3.0:** Running apps, wakelock overview, component blocking,
   APK install / extract / share
 - **v0.4.0:** Backup and restore with data, logcat viewer
