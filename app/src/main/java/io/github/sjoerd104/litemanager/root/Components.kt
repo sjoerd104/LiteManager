@@ -65,6 +65,42 @@ object IfwRules {
     }
 
     fun fileFor(pkg: String) = "/data/system/ifw/litemanager_$pkg.xml"
+
+    private const val MARKER = "##FILE "
+
+    /** Splits the combined `cat` output into (file path → content). Tolerates files without a final newline. */
+    fun splitFiles(lines: List<String>): Map<String, String> {
+        val out = LinkedHashMap<String, StringBuilder>()
+        var current: StringBuilder? = null
+        for (line in lines) {
+            val at = line.indexOf(MARKER)
+            if (at >= 0) {
+                if (at > 0) current?.append(line, 0, at)?.append('\n')
+                current = StringBuilder().also { out[line.substring(at + MARKER.length).trim()] = it }
+            } else {
+                current?.append(line)?.append('\n')
+            }
+        }
+        return out.mapValues { it.value.toString() }
+    }
+
+    /**
+     * Our own rules for [pkg] (IFW tag → class names) from [ownFile], and the class
+     * names of [pkg] that any other file blocks.
+     */
+    fun ownAndOthers(lines: List<String>, pkg: String, ownFile: String): Pair<Map<String, Set<String>>, Set<String>> {
+        val mine = HashMap<String, Set<String>>()
+        val others = HashSet<String>()
+        for ((file, xml) in splitFiles(lines)) {
+            val rules = parse(xml)
+            if (file == ownFile) {
+                rules.forEach { (tag, names) -> mine[tag] = names.filter { it.startsWith("$pkg/") }.map { it.substringAfter('/') }.toSet() }
+            } else {
+                rules.values.flatten().filter { it.startsWith("$pkg/") }.forEach { others += it.substringAfter('/') }
+            }
+        }
+        return mine to others
+    }
 }
 
 object Components {
@@ -75,32 +111,9 @@ object Components {
 
     /** Reads every IFW file: our own rules for [pkg], and rules for [pkg] from anyone else. */
     private suspend fun readIfw(pkg: String): Pair<Map<String, Set<String>>, Set<String>> {
-        val ours = IfwRules.fileFor(pkg)
-        val r = Root.exec("""for f in /data/system/ifw/*.xml; do [ -f "${'$'}f" ] && echo "##FILE ${'$'}f" && cat "${'$'}f"; done""")
-        val mine = HashMap<String, Set<String>>()
-        val others = HashSet<String>()
-        var current: String? = null
-        val buf = StringBuilder()
-        fun flush() {
-            val f = current ?: return
-            val rules = IfwRules.parse(buf.toString())
-            if (f == ours) {
-                rules.forEach { (tag, names) -> mine[tag] = names.filter { it.startsWith("$pkg/") }.map { it.substringAfter('/') }.toSet() }
-            } else {
-                rules.values.flatten().filter { it.startsWith("$pkg/") }.forEach { others += it.substringAfter('/') }
-            }
-        }
-        for (line in r.out) {
-            if (line.startsWith("##FILE ")) {
-                flush()
-                current = line.removePrefix("##FILE ").trim()
-                buf.clear()
-            } else {
-                buf.append(line).append('\n')
-            }
-        }
-        flush()
-        return mine to others
+        // printf puts the marker on its own line even when the previous file has no trailing newline.
+        val r = Root.exec("""for f in /data/system/ifw/*.xml; do [ -f "${'$'}f" ] && printf '\n##FILE %s\n' "${'$'}f" && cat "${'$'}f"; done""")
+        return IfwRules.ownAndOthers(r.out, pkg, IfwRules.fileFor(pkg))
     }
 
     suspend fun load(context: Context, pkg: String): List<AppComponent> = withContext(Dispatchers.IO) {

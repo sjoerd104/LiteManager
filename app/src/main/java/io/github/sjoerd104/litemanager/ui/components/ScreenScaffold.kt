@@ -21,6 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 /** One snackbar host for the whole app, so messages survive screen changes. */
 val LocalSnackbar = compositionLocalOf { SnackbarHostState() }
@@ -60,7 +65,12 @@ fun ScreenScaffold(
                 ),
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            // Keep messages above the floating bar (Scaffold already clears the system nav bar).
+            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val lift = (LocalBottomBarClearance.current - navBottom).coerceAtLeast(0.dp)
+            SnackbarHost(snackbar, Modifier.padding(bottom = lift))
+        },
         content = content,
     )
 }

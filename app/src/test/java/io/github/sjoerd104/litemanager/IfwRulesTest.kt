@@ -42,4 +42,21 @@ class IfwRulesTest {
         assertEquals(setOf("com.tencent.mm/com.tencent.mm.S1", "com.tencent.mm/com.tencent.mm.S2"), parsed["service"])
         assertTrue(parsed["broadcast"] == null)
     }
+
+    /** Bug from the first test: a foreign file without a final newline swallowed our marker. */
+    @Test
+    fun foreignFileWithoutTrailingNewline() {
+        val pkg = "com.github.android"
+        val own = IfwRules.fileFor(pkg)
+        val ownXml = IfwRules.build(pkg, mapOf("broadcast" to setOf("a.One", "a.Two")))
+        val lines = buildList {
+            add("")
+            add("##FILE /data/system/ifw/com.tencent.mm.xml")
+            add("<rules><service block=\"true\"><component-filter name=\"$pkg/x.Other\"/></service></rules>##FILE $own")
+            addAll(ownXml.trimEnd().lines())
+        }
+        val (mine, others) = IfwRules.ownAndOthers(lines, pkg, own)
+        assertEquals(setOf("a.One", "a.Two"), mine["broadcast"])
+        assertEquals(setOf("x.Other"), others)
+    }
 }
