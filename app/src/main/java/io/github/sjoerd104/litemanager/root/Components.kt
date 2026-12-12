@@ -1,0 +1,165 @@
+package io.github.sjoerd104.litemanager.root
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ComponentInfo
+import android.content.pm.PackageManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Base64
+
+enum class ComponentType(val title: String, val ifwTag: String?) {
+    Activity("Activities", "activity"),
+    Service("Services", "service"),
+    Receiver("Receivers", "broadcast"),
+    /** The Intent Firewall can't block providers; they are disabled with `pm disable` instead. */
+    Provider("Providers", null),
+}
+
+data class AppComponent(
+    val type: ComponentType,
+    /** Full class name. */
+    val className: String,
+    val exported: Boolean,
+    /** False when disabled with `pm disable` (or in the manifest). */
+    val enabled: Boolean,
+    /** Blocked by LiteManager's own Intent Firewall rules. */
+    val blockedByUs: Boolean,
+    /** Blocked by a rule file from another app (e.g. App Manager). */
+    val blockedByOther: Boolean,
+) {
+    val shortName get() = className.substringAfterLast('.')
+    val isBlocked get() = blockedByUs || blockedByOther || !enabled
+}
+
+/**
+ * Intent Firewall (IFW) rule files in /data/system/ifw. Android reloads them
+ * as soon as a file changes, no reboot needed.
+ */
+object IfwRules {
+
+    private val TAG_BLOCK = Regex("""<(activity|service|broadcast)\b[^>]*>(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
+    private val FILTER = Regex("""<component-filter\s+name\s*=\s*"([^"]+)"""")
+
+    /** All blocked components per IFW tag, from one rule file. Names are "pkg/full.Class". */
+    fun parse(xml: String): Map<String, Set<String>> {
+        val out = HashMap<String, MutableSet<String>>()
+        for (block in TAG_BLOCK.findAll(xml)) {
+            if (!block.value.contains("block=\"true\"")) continue
+            val set = out.getOrPut(block.groupValues[1]) { mutableSetOf() }
+            FILTER.findAll(block.groupValues[2]).forEach { set += it.groupValues[1] }
+        }
+        return out
+    }
+
+    /** Rule file blocking [blocked] (IFW tag → full class names) of [pkg]. Empty map = no rules. */
+    fun build(pkg: String, blocked: Map<String, Set<String>>): String = buildString {
+        append("<rules>\n")
+        for ((tag, classes) in blocked.toSortedMap()) {
+            if (classes.isEmpty()) continue
+            append("  <").append(tag).append(" block=\"true\" log=\"false\">\n")
+            for (cls in classes.sorted()) append("    <component-filter name=\"").append(pkg).append('/').append(cls).append("\" />\n")
+            append("  </").append(tag).append(">\n")
+        }
+        append("</rules>\n")
+    }
+
+    fun fileFor(pkg: String) = "/data/system/ifw/litemanager_$pkg.xml"
+}
+
+object Components {
+
+    private val FLAGS = PackageManager.GET_ACTIVITIES.toLong() or PackageManager.GET_SERVICES.toLong() or
+        PackageManager.GET_RECEIVERS.toLong() or PackageManager.GET_PROVIDERS.toLong() or
+        PackageManager.MATCH_DISABLED_COMPONENTS.toLong()
+
+    /** Reads every IFW file: our own rules for [pkg], and rules for [pkg] from anyone else. */
+    private suspend fun readIfw(pkg: String): Pair<Map<String, Set<String>>, Set<String>> {
+        val ours = IfwRules.fileFor(pkg)
+        val r = Root.exec("""for f in /data/system/ifw/*.xml; do [ -f "${'$'}f" ] && echo "##FILE ${'$'}f" && cat "${'$'}f"; done""")
+        val mine = HashMap<String, Set<String>>()
+        val others = HashSet<String>()
+        var current: String? = null
+        val buf = StringBuilder()
+        fun flush() {
+            val f = current ?: return
+            val rules = IfwRules.parse(buf.toString())
+            if (f == ours) {
+                rules.forEach { (tag, names) -> mine[tag] = names.filter { it.startsWith("$pkg/") }.map { it.substringAfter('/') }.toSet() }
+            } else {
+                rules.values.flatten().filter { it.startsWith("$pkg/") }.forEach { others += it.substringAfter('/') }
+            }
+        }
+        for (line in r.out) {
+            if (line.startsWith("##FILE ")) {
+                flush()
+                current = line.removePrefix("##FILE ").trim()
+                buf.clear()
+            } else {
+                buf.append(line).append('\n')
+            }
+        }
+        flush()
+        return mine to others
+    }
+
+    suspend fun load(context: Context, pkg: String): List<AppComponent> = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val info = runCatching { pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(FLAGS)) }.getOrNull()
+            ?: return@withContext emptyList()
+        val (mine, others) = readIfw(Root.checkPackage(pkg))
+
+        fun make(type: ComponentType, ci: ComponentInfo, exported: Boolean): AppComponent {
+            val state = runCatching { pm.getComponentEnabledSetting(ComponentName(pkg, ci.name)) }
+                .getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            val enabled = when (state) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> ci.enabled
+                else -> false
+            }
+            val ours = type.ifwTag?.let { mine[it]?.contains(ci.name) } == true
+            return AppComponent(type, ci.name, exported, enabled, ours, ci.name in others)
+        }
+
+        buildList {
+            info.activities?.forEach { add(make(ComponentType.Activity, it, it.exported)) }
+            info.services?.forEach { add(make(ComponentType.Service, it, it.exported)) }
+            info.receivers?.forEach { add(make(ComponentType.Receiver, it, it.exported)) }
+            info.providers?.forEach { add(make(ComponentType.Provider, it, it.exported)) }
+        }.sortedWith(compareBy<AppComponent> { it.type.ordinal }.thenBy { it.shortName.lowercase() })
+    }
+
+    private fun checkClass(name: String): String {
+        require(name.matches(Regex("^[A-Za-z0-9_.$]+$"))) { "Invalid class name: $name" }
+        return name
+    }
+
+    /**
+     * Blocks or allows one component. Activities, services and receivers go through
+     * our IFW rule file; providers (and anything disabled with pm) use pm enable/disable.
+     */
+    suspend fun setBlocked(context: Context, pkg: String, c: AppComponent, block: Boolean): CmdResult {
+        val p = Root.checkPackage(pkg)
+        val cls = checkClass(c.className)
+        // Re-enable something that was turned off with pm.
+        // Single quotes: inner class names contain '$', which the shell would expand.
+        if (!block && !c.enabled) return Root.exec("pm enable --user 0 '$p/$cls'")
+        val tag = c.type.ifwTag ?: return Root.exec("pm ${if (block) "disable" else "enable"} --user 0 '$p/$cls'")
+
+        val (mine, _) = readIfw(p)
+        val updated = mine.toMutableMap()
+        val set = updated[tag].orEmpty().toMutableSet()
+        if (block) set += cls else set -= cls
+        updated[tag] = set
+        return writeRules(p, updated)
+    }
+
+    private suspend fun writeRules(pkg: String, rules: Map<String, Set<String>>): CmdResult {
+        val file = IfwRules.fileFor(pkg)
+        if (rules.values.all { it.isEmpty() }) return Root.exec("rm -f $file")
+        val b64 = Base64.getEncoder().encodeToString(IfwRules.build(pkg, rules).toByteArray())
+        return Root.exec(
+            "echo $b64 | base64 -d > $file && chmod 644 $file && chown system:system $file && (restorecon $file 2>/dev/null; true)",
+        )
+    }
+}
