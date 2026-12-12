@@ -101,7 +101,9 @@ class UsersTest {
         val main = Permissions.parseUserGrants(dump, 0)!!
         val clone = Permissions.parseUserGrants(dump, 997)!!
         assertEquals(false, main["android.permission.READ_MEDIA_VIDEO"])
-        assertEquals(true, clone["android.permission.READ_MEDIA_VIDEO"])
+        assertEquals(false, clone["android.permission.READ_MEDIA_VIDEO"])
+        // Clone 998 has video access while the main app doesn't.
+        assertEquals(true, Permissions.parseUserGrants(dump, 998)!!["android.permission.READ_MEDIA_VIDEO"])
         assertEquals(true, clone["android.permission.ACCESS_LOCAL_NETWORK"])
         // Install permissions sit above the user sections and must not leak in.
         assertNull(clone["android.permission.WAKE_LOCK"])
