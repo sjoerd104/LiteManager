@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.0 (unreleased)
+- New UI, a mix of KernelPilot and App Manager: floating pill bar, grouped tiles,
+  app rows with badges, app details with action buttons and swipeable tabs,
+  smoother animations and predictive back
+- Settings: System / Light / Dark theme, AMOLED black, dynamic colour or accent colour
+- Running apps: processes and memory per app, force stop from the list
+- Wakelocks: time and count per app, since unplug, since last full charge or since reset
+- Components: block activities, services and receivers with the Intent Firewall,
+  providers with pm disable
+- APK tools: install .apk / .apks / .xapk / .apkm, extract to Downloads, share
+- Background blocks are set again after every reboot
+- Search in permissions and app ops
+- Newer build tools (AGP 9.5, Kotlin 2.4, Material 3 1.5)
+
 ## v0.2.0 (unreleased)
 - Block background: one switch for no background running, no wakelocks,
   restricted standby bucket and off the battery whitelist; turning it off undoes everything

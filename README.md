@@ -21,9 +21,14 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 - Permissions: grant or revoke runtime permissions
 - App ops: set any op to allow / ignore / deny / default
 
+### v0.3.0
+- New UI (floating bar, grouped tiles, tabs, animations), themes and accent colours
+- **Running apps** with memory per app and force stop
+- **Wakelocks** per app: since unplug, since last full charge, or since reset
+- **Component blocking** with the Intent Firewall (no changes to the app itself)
+- **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
+
 ### Planned
-- **v0.3.0:** Running apps, wakelock overview, component blocking,
-  APK install / extract / share
 - **v0.4.0:** Backup and restore with data, logcat viewer
 
 ## Requirements
