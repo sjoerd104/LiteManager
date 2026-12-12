@@ -66,6 +66,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _filter.value = value
     }
 
+    fun label(packageName: String): String =
+        allApps.value.find { it.packageName == packageName }?.label ?: packageName
+
     /** Re-reads one package after an action changed it (or removes it when it's gone). */
     suspend fun reload(packageName: String) {
         val fresh = repository.load(packageName)

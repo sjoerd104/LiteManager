@@ -13,6 +13,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.sjoerd104.litemanager.ui.AppDetailScreen
 import io.github.sjoerd104.litemanager.ui.AppListScreen
+import io.github.sjoerd104.litemanager.ui.AppOpsScreen
+import io.github.sjoerd104.litemanager.ui.PermissionsScreen
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.RootGate
 import io.github.sjoerd104.litemanager.ui.theme.LiteManagerTheme
@@ -33,7 +35,21 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("app/{pkg}") { entry ->
                                 val pkg = entry.arguments?.getString("pkg").orEmpty()
-                                AppDetailScreen(vm, pkg, onBack = { nav.popBackStack() })
+                                AppDetailScreen(
+                                    vm,
+                                    pkg,
+                                    onBack = { nav.popBackStack() },
+                                    onOpenPermissions = { nav.navigate("app/$pkg/permissions") },
+                                    onOpenAppOps = { nav.navigate("app/$pkg/appops") },
+                                )
+                            }
+                            composable("app/{pkg}/permissions") { entry ->
+                                val pkg = entry.arguments?.getString("pkg").orEmpty()
+                                PermissionsScreen(pkg, vm.label(pkg), onBack = { nav.popBackStack() })
+                            }
+                            composable("app/{pkg}/appops") { entry ->
+                                val pkg = entry.arguments?.getString("pkg").orEmpty()
+                                AppOpsScreen(pkg, vm.label(pkg), onBack = { nav.popBackStack() })
                             }
                         }
                     }

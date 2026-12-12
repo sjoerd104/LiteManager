@@ -19,7 +19,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -67,7 +69,13 @@ private data class Confirm(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) {
+fun AppDetailScreen(
+    vm: AppsViewModel,
+    packageName: String,
+    onBack: () -> Unit,
+    onOpenPermissions: () -> Unit,
+    onOpenAppOps: () -> Unit,
+) {
     // Read from the full list so the screen updates after every action.
     val apps by vm.apps.collectAsStateWithLifecycle()
     val app = apps.find { it.packageName == packageName }
@@ -174,7 +182,10 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
                         doneMessage = "Uninstalled",
                     )
                 }
-                ActionRow(Icons.Default.Settings, "System app info") {
+                HorizontalDivider()
+                ActionRow(Icons.Default.Person, "Permissions", onClick = onOpenPermissions)
+                ActionRow(Icons.Default.Settings, "App ops", onClick = onOpenAppOps)
+                ActionRow(Icons.Default.Info, "System app info") {
                     context.startActivity(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                             .setData(Uri.parse("package:${app.packageName}"))
