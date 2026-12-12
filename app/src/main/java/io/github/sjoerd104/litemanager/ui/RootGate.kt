@@ -47,8 +47,10 @@ fun RootGate(content: @Composable () -> Unit) {
         ) {
             Text("Root access needed", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "LiteManager only works with root. Grant root in your root manager " +
-                    "(KernelSU, Magisk or APatch), then try again.",
+                "LiteManager only works with root.\n\n" +
+                    "KernelSU / KernelSU-Next / APatch: there is no pop-up. Open the manager, " +
+                    "go to Superuser and switch LiteManager on.\n\n" +
+                    "Magisk: allow the root request when it appears.",
                 textAlign = TextAlign.Center,
             )
             Button(onClick = { attempt++ }) { Text("Try again") }
