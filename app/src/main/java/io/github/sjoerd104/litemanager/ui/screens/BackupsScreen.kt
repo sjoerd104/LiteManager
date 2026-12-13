@@ -62,6 +62,7 @@ import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.SearchField
 import io.github.sjoerd104.litemanager.ui.StickySearch
+import io.github.sjoerd104.litemanager.ui.components.PullRefresh
 import io.github.sjoerd104.litemanager.ui.components.Badge
 import io.github.sjoerd104.litemanager.ui.components.BadgeRow
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
@@ -124,46 +125,48 @@ fun BackupsScreen(vm: AppsViewModel) {
                 Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
                 return@ScreenScaffold
             }
-            LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
-                stickyHeader(key = "search") {
-                    StickySearch(query, { query = it }, "Search backups")
-                }
-                item(key = "where") {
-                    Text(
-                        "${list.size} backup${if (list.size == 1) "" else "s"} • ${formatBytes(list.sumOf { it.sizeBytes })} • ${Backups.displayPath(settings.backupDir)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                    )
-                }
-                if (list.isEmpty()) {
-                    item(key = "empty") {
+            PullRefresh(onRefresh = { vm.refreshBackups() }, Modifier.padding(padding).fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
+                    stickyHeader(key = "search") {
+                        StickySearch(query, { query = it }, "Search backups")
+                    }
+                    item(key = "where") {
                         Text(
-                            "No backups yet.\n\nIn the Apps tab, long-press an app (and tap more to add them), then tap Back up. " +
-                                "Or open an app and tap Back up there.",
+                            "${list.size} backup${if (list.size == 1) "" else "s"} • ${formatBytes(list.sumOf { it.sizeBytes })} • ${Backups.displayPath(settings.backupDir)}",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                         )
                     }
-                }
-                itemsIndexed(shown, key = { _, m -> m.dir }) { i, m ->
-                    BackupRow(
-                        vm = vm,
-                        meta = m,
-                        index = i,
-                        count = shown.size,
-                        installedVersion = installed[m.packageName]?.versionCode,
-                        selected = m.dir in selected,
-                        onClick = {
-                            when {
-                                batch != null -> Unit
-                                selecting -> vm.toggleBackup(m.dir)
-                                else -> open = m
-                            }
-                        },
-                        onLongClick = { if (batch == null) vm.toggleBackup(m.dir) },
-                        modifier = Modifier.animateItem(),
-                    )
+                    if (list.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                "No backups yet.\n\nIn the Apps tab, long-press an app (and tap more to add them), then tap Back up. " +
+                                    "Or open an app and tap Back up there.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            )
+                        }
+                    }
+                    itemsIndexed(shown, key = { _, m -> m.dir }) { i, m ->
+                        BackupRow(
+                            vm = vm,
+                            meta = m,
+                            index = i,
+                            count = shown.size,
+                            installedVersion = installed[m.packageName]?.versionCode,
+                            selected = m.dir in selected,
+                            onClick = {
+                                when {
+                                    batch != null -> Unit
+                                    selecting -> vm.toggleBackup(m.dir)
+                                    else -> open = m
+                                }
+                            },
+                            onLongClick = { if (batch == null) vm.toggleBackup(m.dir) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
             }
         }

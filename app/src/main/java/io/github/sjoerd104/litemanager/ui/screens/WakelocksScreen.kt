@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
+import io.github.sjoerd104.litemanager.ui.components.PullRefresh
 import io.github.sjoerd104.litemanager.ui.components.GroupTile
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
@@ -130,13 +131,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     var reload by remember { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(reload) {
-        // A reading from the last two minutes is shown as is (the refresh button reads again).
-        val cached = vm.wakelockCache
-        if (reload == 0 && cached != null && System.currentTimeMillis() - cached.third < 2 * 60_000) {
-            loading = false
-            return@LaunchedEffect
-        }
+    suspend fun read() {
         loading = true
         val r = WakelockStore.tick(context)
         if (r != null) {
@@ -147,6 +142,16 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
             snackbar.showSnackbar("Couldn't read battery stats")
         }
         loading = false
+    }
+
+    LaunchedEffect(reload) {
+        // A reading from the last two minutes is shown as is (refresh and pulling down read again).
+        val cached = vm.wakelockCache
+        if (reload == 0 && cached != null && System.currentTimeMillis() - cached.third < 2 * 60_000) {
+            loading = false
+            return@LaunchedEffect
+        }
+        read()
     }
 
     ScreenScaffold(
@@ -199,53 +204,55 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         val groups = remember(stats, apps) { stats?.let { group(context, it, byPkg, vm::userLabel) }.orEmpty() }
         val maxMs = groups.maxOfOrNull { it.total.ms } ?: 1L
 
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
-            item(key = "range") {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    WakeRange.entries.forEachIndexed { i, r ->
-                        SegmentedButton(
-                            selected = range == r,
-                            onClick = { range = r; expanded = null },
-                            shape = SegmentedButtonDefaults.itemShape(i, WakeRange.entries.size),
-                        ) { Text(r.title, maxLines = 1) }
-                    }
-                }
-            }
-            item(key = "summary") {
-                AnimatedContent(range, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "summary") { _ ->
-                    Column {
-                        SectionLabel("Summary")
-                        Tile {
-                            InfoRow("Awake time held", formatMs(groups.sumOf { it.total.ms }))
-                            InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
-                            InfoRow("Apps", groups.size.toString())
-                            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        PullRefresh(onRefresh = { read() }, Modifier.padding(padding).fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
+                item(key = "range") {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        WakeRange.entries.forEachIndexed { i, r ->
+                            SegmentedButton(
+                                selected = range == r,
+                                onClick = { range = r; expanded = null },
+                                shape = SegmentedButtonDefaults.itemShape(i, WakeRange.entries.size),
+                            ) { Text(r.title, maxLines = 1) }
                         }
                     }
                 }
-            }
-            if (stats != null) {
-                item(key = "list-label") { SectionLabel("By app", trailing = "tap for details") }
-                itemsIndexed(groups, key = { _, g -> "${range.name}-${g.uid}" }) { i, g ->
-                    WakeGroupTile(
-                        vm = vm,
-                        g = g,
-                        index = i,
-                        count = groups.size,
-                        fraction = g.total.ms.toFloat() / maxMs,
-                        expanded = expanded == g.uid,
-                        onToggle = { expanded = if (expanded == g.uid) null else g.uid },
-                        onOpenApp = onOpenApp,
-                        modifier = Modifier.animateItem(),
-                    )
+                item(key = "summary") {
+                    AnimatedContent(range, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "summary") { _ ->
+                        Column {
+                            SectionLabel("Summary")
+                            Tile {
+                                InfoRow("Awake time held", formatMs(groups.sumOf { it.total.ms }))
+                                InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
+                                InfoRow("Apps", groups.size.toString())
+                                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                            }
+                        }
+                    }
                 }
-            } else if (range == WakeRange.FullCharge) {
-                item(key = "settings") {
-                    GroupTile(0, 1, onClick = onOpenSettings, modifier = Modifier.padding(top = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Settings, contentDescription = null)
-                            Spacer(Modifier.width(12.dp))
-                            Text("Tracking settings")
+                if (stats != null) {
+                    item(key = "list-label") { SectionLabel("By app", trailing = "tap for details") }
+                    itemsIndexed(groups, key = { _, g -> "${range.name}-${g.uid}" }) { i, g ->
+                        WakeGroupTile(
+                            vm = vm,
+                            g = g,
+                            index = i,
+                            count = groups.size,
+                            fraction = g.total.ms.toFloat() / maxMs,
+                            expanded = expanded == g.uid,
+                            onToggle = { expanded = if (expanded == g.uid) null else g.uid },
+                            onOpenApp = onOpenApp,
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                } else if (range == WakeRange.FullCharge) {
+                    item(key = "settings") {
+                        GroupTile(0, 1, onClick = onOpenSettings, modifier = Modifier.padding(top = 12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Settings, contentDescription = null)
+                                Spacer(Modifier.width(12.dp))
+                                Text("Tracking settings")
+                            }
                         }
                     }
                 }

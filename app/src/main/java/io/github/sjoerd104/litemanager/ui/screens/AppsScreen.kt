@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.sjoerd104.litemanager.ui.BatchAction
 import io.github.sjoerd104.litemanager.data.BatchProgress
+import io.github.sjoerd104.litemanager.ui.components.PullRefresh
 import io.github.sjoerd104.litemanager.ui.components.RoundAction
 import io.github.sjoerd104.litemanager.ui.components.SelectableIcon
 import io.github.sjoerd104.litemanager.ui.components.SelectionActionBar
@@ -160,84 +161,86 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
           }
         },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
-            // Sticky: the search box stays at the top while scrolling through the list.
-            stickyHeader(key = "search") {
-                StickySearch(query, vm::setQuery, "Search apps or packages")
-            }
-            item(key = "filters") {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AppFilter.entries.forEach { f ->
-                        FilterChip(
-                            selected = f == filter,
-                            onClick = { vm.setFilter(f) },
-                            label = { Text(f.title) },
-                            leadingIcon = if (f == filter) {
-                                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.padding(0.dp)) }
-                            } else null,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            ),
-                        )
+        PullRefresh(onRefresh = { vm.reloadApps() }, Modifier.padding(padding).fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
+                // Sticky: the search box stays at the top while scrolling through the list.
+                stickyHeader(key = "search") {
+                    StickySearch(query, vm::setQuery, "Search apps or packages")
+                }
+                item(key = "filters") {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AppFilter.entries.forEach { f ->
+                            FilterChip(
+                                selected = f == filter,
+                                onClick = { vm.setFilter(f) },
+                                label = { Text(f.title) },
+                                leadingIcon = if (f == filter) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.padding(0.dp)) }
+                                } else null,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
+                            )
+                        }
                     }
                 }
-            }
-            item(key = "count") {
-                AnimatedContent(
-                    targetState = if (loading && apps.isEmpty()) null else apps.size,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "count",
-                ) { count ->
-                    if (count == null) {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                    } else {
-                        Text(
-                            buildString {
-                                append("$count apps • ")
-                                append(if (filter == AppFilter.Unused && sort == AppSort.Name) "longest unused first" else sort.title)
-                                if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
-                                if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
-                                if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                        )
+                item(key = "count") {
+                    AnimatedContent(
+                        targetState = if (loading && apps.isEmpty()) null else apps.size,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "count",
+                    ) { count ->
+                        if (count == null) {
+                            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                        } else {
+                            Text(
+                                buildString {
+                                    append("$count apps • ")
+                                    append(if (filter == AppFilter.Unused && sort == AppSort.Name) "longest unused first" else sort.title)
+                                    if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
+                                    if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
+                                    if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                 }
-            }
-            itemsIndexed(apps, key = { _, a -> a.packageName }, contentType = { _, _ -> "app" }) { i, app ->
-                AppRow(
-                    vm = vm,
-                    app = app,
-                    index = i,
-                    count = apps.size,
-                    running = app.packageName in runningSet,
-                    blocked = app.packageName in blocked,
-                    cloneCount = clones[app.packageName]?.size ?: 0,
-                    selected = app.packageName in selected,
-                    extra = when {
-                        sort == AppSort.Size -> sizes[app.packageName]?.let { formatBytes(it) }
-                        filter == AppFilter.Unused -> usage?.let { u ->
-                            val days = (System.currentTimeMillis() - AppsViewModel.idleSince(app, u)) / (24L * 60 * 60 * 1000)
-                            if (app.packageName in u.lastUsed) "$days days" else "$days+ days"
-                        }
-                        else -> null
-                    },
-                    onClick = {
-                        when {
-                            batch != null -> Unit
-                            selecting -> vm.toggleSelected(app.packageName)
-                            else -> onOpenApp(app.packageName)
-                        }
-                    },
-                    onLongClick = { if (batch == null) vm.toggleSelected(app.packageName) },
-                    modifier = Modifier.animateItem(),
-                )
+                itemsIndexed(apps, key = { _, a -> a.packageName }, contentType = { _, _ -> "app" }) { i, app ->
+                    AppRow(
+                        vm = vm,
+                        app = app,
+                        index = i,
+                        count = apps.size,
+                        running = app.packageName in runningSet,
+                        blocked = app.packageName in blocked,
+                        cloneCount = clones[app.packageName]?.size ?: 0,
+                        selected = app.packageName in selected,
+                        extra = when {
+                            sort == AppSort.Size -> sizes[app.packageName]?.let { formatBytes(it) }
+                            filter == AppFilter.Unused -> usage?.let { u ->
+                                val days = (System.currentTimeMillis() - AppsViewModel.idleSince(app, u)) / (24L * 60 * 60 * 1000)
+                                if (app.packageName in u.lastUsed) "$days days" else "$days+ days"
+                            }
+                            else -> null
+                        },
+                        onClick = {
+                            when {
+                                batch != null -> Unit
+                                selecting -> vm.toggleSelected(app.packageName)
+                                else -> onOpenApp(app.packageName)
+                            }
+                        },
+                        onLongClick = { if (batch == null) vm.toggleSelected(app.packageName) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
     }

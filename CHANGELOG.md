@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.5.4
+- Pull down to refresh in Apps, Running, Wakelocks and Backups
 - Fixes: tidier What's new and update notes
 
 ## v0.5.3

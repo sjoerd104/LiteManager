@@ -41,6 +41,7 @@ import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.SearchField
+import io.github.sjoerd104.litemanager.ui.components.PullRefresh
 import io.github.sjoerd104.litemanager.ui.components.Badge
 import io.github.sjoerd104.litemanager.ui.components.BadgeRow
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
@@ -65,6 +66,7 @@ fun formatKb(kb: Long): String = when {
 fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val running by vm.running.collectAsStateWithLifecycle()
     val loading by vm.runningLoading.collectAsStateWithLifecycle()
+    var pulling by remember { mutableStateOf(false) }
     val apps by vm.apps.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val byPkg = remember(apps) { apps.associateBy { it.packageName } }
@@ -88,42 +90,55 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            AnimatedVisibility(loading && running.isNotEmpty()) {
+            // While pulled down, the pull spinner already shows progress.
+            AnimatedVisibility(loading && running.isNotEmpty() && !pulling) {
                 LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
             }
             if (loading && running.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
                 return@Column
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
-                item(key = "search") { SearchField(query, { query = it }, "Search running apps") }
-                item(key = "chips") {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = showSystem,
-                            onClick = { showSystem = !showSystem },
-                            label = { Text("Show system apps") },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer),
-                        )
+            PullRefresh(
+                onRefresh = {
+                    pulling = true
+                    try {
+                        vm.reloadRunning()
+                    } finally {
+                        pulling = false
                     }
-                }
-                item(key = "label") { SectionLabel("${shown.size} apps", trailing = "${formatKb(total)} in use") }
-                itemsIndexed(shown, key = { _, r -> r.key }) { i, r ->
-                    val app = byPkg[r.packageName]
-                    GroupTile(i, shown.size, Modifier.animateItem(), onClick = { onOpenApp(r.packageName) }) {
-                        RunningRow(
-                            vm = vm,
-                            r = r,
-                            label = app?.label ?: r.packageName,
-                            isSystem = app?.isSystem == true,
-                            isBlocked = r.packageName in blocked,
-                            userLabel = if (r.userId == 0) null else vm.userLabel(r.userId),
-                        ) {
-                            scope.launch {
-                                val res = PackageActions.forceStop(r.packageName)
-                                vm.refreshRunning()
-                                snackbar.showSnackbar(if (res.isSuccess) "${app?.label ?: r.packageName}: ${res.message}" else "Failed: ${res.message}")
+                },
+                Modifier.fillMaxSize(),
+            ) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
+                    item(key = "search") { SearchField(query, { query = it }, "Search running apps") }
+                    item(key = "chips") {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = showSystem,
+                                onClick = { showSystem = !showSystem },
+                                label = { Text("Show system apps") },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer),
+                            )
+                        }
+                    }
+                    item(key = "label") { SectionLabel("${shown.size} apps", trailing = "${formatKb(total)} in use") }
+                    itemsIndexed(shown, key = { _, r -> r.key }) { i, r ->
+                        val app = byPkg[r.packageName]
+                        GroupTile(i, shown.size, Modifier.animateItem(), onClick = { onOpenApp(r.packageName) }) {
+                            RunningRow(
+                                vm = vm,
+                                r = r,
+                                label = app?.label ?: r.packageName,
+                                isSystem = app?.isSystem == true,
+                                isBlocked = r.packageName in blocked,
+                                userLabel = if (r.userId == 0) null else vm.userLabel(r.userId),
+                            ) {
+                                scope.launch {
+                                    val res = PackageActions.forceStop(r.packageName)
+                                    vm.refreshRunning()
+                                    snackbar.showSnackbar(if (res.isSuccess) "${app?.label ?: r.packageName}: ${res.message}" else "Failed: ${res.message}")
+                                }
                             }
                         }
                     }

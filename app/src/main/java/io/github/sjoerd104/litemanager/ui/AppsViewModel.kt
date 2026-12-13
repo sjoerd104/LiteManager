@@ -235,17 +235,20 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            _loading.value = true
-            allApps.value = repository.loadAll()
-            _blocked.value = BackgroundControl.blockedPackages(getApplication())
-            _loading.value = false
-            // Read the bundled bloatware list now, so opening an app doesn't parse 1 MB of
-            // JSON in the middle of the screen animation.
-            launch { Debloat.all(getApplication()) }
-            refreshUsers()
-            refreshRunning()
-        }
+        viewModelScope.launch { reloadApps() }
+    }
+
+    /** Reloads the app list; returns when done (for pull to refresh). */
+    suspend fun reloadApps() {
+        _loading.value = true
+        allApps.value = repository.loadAll()
+        _blocked.value = BackgroundControl.blockedPackages(getApplication())
+        _loading.value = false
+        // Read the bundled bloatware list now, so opening an app doesn't parse 1 MB of
+        // JSON in the middle of the screen animation.
+        viewModelScope.launch { Debloat.all(getApplication()) }
+        refreshUsers()
+        refreshRunning()
     }
 
     /** Reads the users and which apps are cloned into them. Needs root; stays empty without it. */
@@ -263,11 +266,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _users.value.find { it.id == userId }?.label ?: if (userId == AndroidUser.MAIN) "Main" else "User $userId"
 
     fun refreshRunning() {
-        viewModelScope.launch {
-            _runningLoading.value = true
-            _running.value = RunningApps.load(getApplication(), allApps.value.map { it.packageName }.toSet())
-            _runningLoading.value = false
-        }
+        viewModelScope.launch { reloadRunning() }
+    }
+
+    suspend fun reloadRunning() {
+        _runningLoading.value = true
+        _running.value = RunningApps.load(getApplication(), allApps.value.map { it.packageName }.toSet())
+        _runningLoading.value = false
     }
 
     fun refreshBlocked() {
