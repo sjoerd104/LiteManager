@@ -1,6 +1,9 @@
 # Changelog
 
 ## v0.5.0 (unreleased)
+- New app ID: `io.github.litemanager` (test builds: `io.github.litemanager.debug`). This
+  installs as a new app next to the old one; on first start it copies the old app's
+  settings, blocked-apps list and wakelock history over, then the old app can be removed
 - Backup & restore (Swift Backup style), new Backups tab:
   - APK (with splits) and app data by default; optional external data (Android/data) and OBB
   - App clones: their data is backed up too and restored into the same clone

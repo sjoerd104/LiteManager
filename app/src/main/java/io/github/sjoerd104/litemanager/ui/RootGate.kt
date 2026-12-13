@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.sjoerd104.litemanager.root.Migration
 import io.github.sjoerd104.litemanager.root.Root
 
 private enum class RootState { Checking, Granted, Denied }
@@ -29,10 +33,15 @@ private enum class RootState { Checking, Granted, Denied }
 fun RootGate(content: @Composable () -> Unit) {
     var state by remember { mutableStateOf(RootState.Checking) }
     var attempt by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
 
     LaunchedEffect(attempt) {
         state = RootState.Checking
-        state = if (Root.request()) RootState.Granted else RootState.Denied
+        val granted = Root.request()
+        // Settings from the old app ID were copied in. They may already be loaded in
+        // memory, so start fresh once to pick them up.
+        if (granted && Migration.runOnce(context) && restartApp(context)) return@LaunchedEffect
+        state = if (granted) RootState.Granted else RootState.Denied
     }
 
     when (state) {
@@ -56,4 +65,12 @@ fun RootGate(content: @Composable () -> Unit) {
             Button(onClick = { attempt++ }) { Text("Try again") }
         }
     }
+}
+
+private fun restartApp(context: Context): Boolean {
+    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return false
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    context.startActivity(intent)
+    Runtime.getRuntime().exit(0)
+    return true
 }

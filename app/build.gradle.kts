@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.sjoerd104.litemanager"
+        applicationId = "io.github.litemanager"
         minSdk = 34
         targetSdk = 35
         versionCode = 5
