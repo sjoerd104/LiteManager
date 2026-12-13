@@ -12,6 +12,10 @@
 - Block wake-ups from other apps: new switch in Background. Other apps can't start or bind
   the app's services or send broadcasts straight to it; Android and the app itself still can.
   Set again after every reboot, so components added by an update are covered
+- Batch selection: long-press an app in the list to start selecting, tap more apps, or select
+  everything shown (handy with a filter or search). Then force stop, freeze, unfreeze, clear
+  cache, block/allow background, background data or wake-ups, or uninstall them all at once.
+  Uninstalling, and risky actions on system apps, ask first; LiteManager never acts on itself
 - Bloatware: app details show a "Bloatware" badge for apps on android-debloat-list (the list
   App Manager uses); tap it for the rating (safe / replace / caution / unsafe), warnings,
   description, dependencies and links

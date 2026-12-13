@@ -113,6 +113,9 @@ sealed interface Route {
     }
 }
 
+/** Height of the Apps screen's batch action bar (round buttons with labels plus padding). */
+private val BatchBarHeight = 104.dp
+
 private val TopLevel = listOf(Route.Apps, Route.Running, Route.Wakelocks, Route.Settings)
 
 private val BarItems = listOf(
@@ -163,6 +166,7 @@ private fun AppShell(settings: AppSettings) {
     val selectTab: (Int) -> Unit = { i ->
         val target = TopLevel[i]
         if (backStack.first() != target) {
+            if (vm.batch.value == null) vm.clearSelection()
             tabSwitch = true
             while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             backStack[0] = target
@@ -178,10 +182,16 @@ private fun AppShell(settings: AppSettings) {
 
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val atTop = backStack.size == 1
+    // While apps are selected, the Apps screen shows its batch bar instead of the tab bar.
+    val selecting = vm.selected.collectAsStateWithLifecycle().value.isNotEmpty() && backStack.last() == Route.Apps
 
     CompositionLocalProvider(
         LocalSnackbar provides snackbar,
-        LocalBottomBarClearance provides if (atTop) FloatingBarHeight + 12.dp + navBottom else navBottom,
+        LocalBottomBarClearance provides when {
+            selecting -> BatchBarHeight + 12.dp + navBottom
+            atTop -> FloatingBarHeight + 12.dp + navBottom
+            else -> navBottom
+        },
     ) {
         Box(Modifier.fillMaxSize()) {
             NavDisplay(
@@ -212,7 +222,7 @@ private fun AppShell(settings: AppSettings) {
             )
 
             AnimatedVisibility(
-                visible = atTop,
+                visible = atTop && !selecting,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp),
                 enter = slideInVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) { it * 2 } + fadeIn(),
                 exit = slideOutVertically(spring(stiffness = Spring.StiffnessMedium)) { it * 2 } + fadeOut(),
