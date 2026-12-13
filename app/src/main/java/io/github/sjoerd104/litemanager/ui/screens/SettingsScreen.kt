@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
@@ -86,7 +87,7 @@ import kotlinx.coroutines.launch
 private const val REPO_URL = "https://github.com/sjoerd104/LiteManager"
 
 @Composable
-fun SettingsScreen(vm: AppsViewModel) {
+fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s by vm.settings.settings.collectAsStateWithLifecycle(AppSettings())
@@ -252,6 +253,13 @@ fun SettingsScreen(vm: AppsViewModel) {
                         else "Not set. Needed to back up logins, so they also come back after a clean flash",
                         icon = Icons.Rounded.Key,
                     )
+                }
+            }
+
+            item(key = "tools") { SectionLabel("Tools") }
+            item(key = "logcat") {
+                GroupTile(0, 1, onClick = onOpenLogs) {
+                    TileRow("Logcat", subtitle = "Live system log, with filters and search. Each app also has its own Logs button", icon = Icons.AutoMirrored.Rounded.Subject)
                 }
             }
 

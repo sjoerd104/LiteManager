@@ -42,9 +42,8 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
   clones included, own folder or a picked one;
   plus logins (Android accounts) encrypted with a backup password, which also come back after a clean flash
 - **Batch selection** in the app list
-
-### Planned
-- Logcat viewer
+- **Logcat viewer**: live log with pause, level filter, search, tap a line to copy, share;
+  each app has a Logs button that shows only its lines
 
 ## Requirements
 - Android 14 (API 34) or newer

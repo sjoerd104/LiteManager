@@ -71,6 +71,7 @@ import io.github.sjoerd104.litemanager.ui.components.FloatingBarHeight
 import io.github.sjoerd104.litemanager.ui.components.LocalBottomBarClearance
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import io.github.sjoerd104.litemanager.ui.screens.AppDetailScreen
+import io.github.sjoerd104.litemanager.ui.screens.LogsScreen
 import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
 import io.github.sjoerd104.litemanager.ui.screens.BackupsScreen
 import io.github.sjoerd104.litemanager.ui.screens.RunningScreen
@@ -90,6 +91,8 @@ sealed interface Route {
     data object Backups : Route
     data object Settings : Route
     data class App(val pkg: String) : Route
+    /** Logcat; [pkg] limits it to one app (as [user]'s copy). */
+    data class Logs(val pkg: String? = null, val user: Int = 0) : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
@@ -99,6 +102,7 @@ sealed interface Route {
             Backups -> "backups"
             Settings -> "settings"
             is App -> "app:${r.pkg}"
+            is Logs -> if (r.pkg == null) "logs" else "logs:${r.user}:${r.pkg}"
         }
 
         fun decode(s: String): Route? = when {
@@ -108,6 +112,10 @@ sealed interface Route {
             s == "backups" -> Backups
             s == "settings" -> Settings
             s.startsWith("app:") -> App(s.removePrefix("app:"))
+            s == "logs" -> Logs()
+            s.startsWith("logs:") -> s.removePrefix("logs:").split(":", limit = 2).let { p ->
+                if (p.size == 2) p[0].toIntOrNull()?.let { Logs(p[1], it) } else null
+            }
             else -> null
         }
 
@@ -256,8 +264,11 @@ private fun AppShell(settings: AppSettings) {
                         }
                     }
                     entry<Route.Backups> { PassThroughWhenLeaving { BackupsScreen(vm) } }
-                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm) } }
-                    entry<Route.App> { r -> PassThroughWhenLeaving { AppDetailScreen(vm, r.pkg, onBack = goBack) } }
+                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm, onOpenLogs = { open(Route.Logs()) }) } }
+                    entry<Route.App> { r ->
+                        PassThroughWhenLeaving { AppDetailScreen(vm, r.pkg, onBack = goBack, onOpenLogs = { user -> open(Route.Logs(r.pkg, user)) }) }
+                    }
+                    entry<Route.Logs> { r -> PassThroughWhenLeaving { LogsScreen(r.pkg, r.user, onBack = goBack) } }
                 },
             )
 

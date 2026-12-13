@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Restore
@@ -87,7 +88,7 @@ internal data class Confirm(
  * cover the main app and every clone.
  */
 @Composable
-fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy: (Boolean) -> Unit = {}) {
+fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy: (Boolean) -> Unit = {}, onOpenLogs: () -> Unit = {}) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -240,6 +241,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             }
                         })
                     }
+                    item { RoundAction(Icons.AutoMirrored.Rounded.Subject, "Logs", onOpenLogs) }
                     item {
                         RoundAction(Icons.Rounded.Info, "System", {
                             context.startActivity(

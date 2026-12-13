@@ -65,7 +65,7 @@ enum class DetailTab(val title: String) {
 
 /** App Manager-style details: header, tabs, and swipeable pages. */
 @Composable
-fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) {
+fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit, onOpenLogs: (user: Int) -> Unit = {}) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
@@ -165,7 +165,7 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
                     return@HorizontalPager
                 }
                 when (tabs[page]) {
-                    DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it })
+                    DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it }, onOpenLogs = { onOpenLogs(user) })
                     DetailTab.Permissions -> PermissionsPage(app.packageName, user)
                     DetailTab.AppOps -> AppOpsPage(app.packageName, user)
                     DetailTab.Components -> ComponentsPage(app.packageName)

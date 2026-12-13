@@ -26,6 +26,10 @@
 - Device ID (SSAID) per app, like Swift Backup: saved with the app data and written back when
   it differs (only after a clean flash; on the same phone Android gives the same one back).
   Needs a reboot before opening the app; the result has a Reboot button
+- Logcat viewer (Settings > Tools > Logcat): live log with pause, level filter (All, Debug+,
+  Info+, Warning+, Error+), search on tag or text, events and radio buffers on request; tap a
+  line to copy it, share what's shown as a text file. App details have a Logs button that shows
+  only that app's lines (clones too). Says so when no lines arrive (logging turned off)
 - Batch results show per-app notes (logins restored, wrong password, device ID, …)
 - After switching app ID or reinstalling LiteManager, apps that are still blocked are added to
   the saved lists again once, so their blocks keep being re-applied after reboots
