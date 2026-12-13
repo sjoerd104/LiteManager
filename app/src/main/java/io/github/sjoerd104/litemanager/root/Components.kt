@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
+import io.github.sjoerd104.litemanager.data.Trackers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Base64
@@ -32,6 +33,8 @@ data class AppComponent(
     val blockedByUs: Boolean,
     /** Blocked by a rule file from another app (e.g. App Manager). */
     val blockedByOther: Boolean,
+    /** Name of the tracker this component belongs to (e.g. "Firebase Analytics"), if any. */
+    val tracker: String? = null,
 ) {
     val shortName get() = className.substringAfterLast('.')
     val isBlocked get() = blockedByUs || blockedByOther || disabled
@@ -154,6 +157,7 @@ object Components {
 
     suspend fun load(context: Context, pkg: String): List<AppComponent> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
+        val trackers = Trackers.signatures(context)
         val info = packageInfo(pm, pkg) ?: return@withContext emptyList()
         val (mine, others) = readIfw(Root.checkPackage(pkg))
 
@@ -164,7 +168,7 @@ object Components {
                 state != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
             val offByApp = state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && !ci.enabled
             val ours = type.ifwTag?.let { mine[it]?.contains(ci.name) } == true
-            return AppComponent(type, ci.name, exported, disabled, offByApp, ours, ci.name in others)
+            return AppComponent(type, ci.name, exported, disabled, offByApp, ours, ci.name in others, trackers.match(ci.name))
         }
 
         buildList {
@@ -235,6 +239,56 @@ object Components {
         if (block) set += cls else set -= cls
         updated[tag] = set
         return writeRules(p, updated)
+    }
+
+    /**
+     * Blocks (or allows) several components at once, e.g. all tracker components: one rule file
+     * write for activities, services and receivers, pm disable/enable for providers.
+     */
+    suspend fun setBlockedMany(pkg: String, comps: List<AppComponent>, block: Boolean): CmdResult {
+        val p = Root.checkPackage(pkg)
+        val errors = mutableListOf<String>()
+        for (c in comps) {
+            val cls = checkClass(c.className)
+            when {
+                block && c.type.ifwTag == null && !c.disabled -> Root.exec("pm disable --user 0 '$p/$cls'")
+                !block && c.disabled -> Root.exec("pm enable --user 0 '$p/$cls'")
+                else -> null
+            }?.let { if (!it.isSuccess) errors += it.message }
+        }
+        val (mine, _) = readIfw(p)
+        val updated = mine.toMutableMap()
+        for (c in comps) {
+            val tag = c.type.ifwTag ?: continue
+            val set = updated[tag].orEmpty().toMutableSet()
+            if (block) set += c.className else set -= c.className
+            updated[tag] = set
+        }
+        val w = writeRules(p, updated)
+        if (!w.isSuccess) errors += w.message
+        return if (errors.isEmpty()) CmdResult(0, emptyList(), emptyList()) else CmdResult(1, emptyList(), errors.take(3))
+    }
+
+    /** Our own component rules for every app (package → IFW tag → class names), for exporting. */
+    suspend fun allOwnRules(): Map<String, Map<String, Set<String>>> {
+        val r = Root.exec("for f in /data/system/ifw/litemanager_*.xml; do [ -f \"${'$'}f\" ] && printf '\\n##FILE %s\\n' \"${'$'}f\" && cat \"${'$'}f\"; done")
+        return IfwRules.splitFiles(r.out)
+            .filterKeys { !it.substringAfterLast('/').startsWith("litemanager_wakeups_") }
+            .mapNotNull { (file, xml) ->
+                val pkg = file.substringAfterLast("/litemanager_").removeSuffix(".xml")
+                val rules = IfwRules.parse(xml).mapValues { (_, names) -> names.map { it.substringAfter('/') }.toSet() }
+                if (rules.values.all { it.isEmpty() }) null else pkg to rules
+            }.toMap()
+    }
+
+    /** Adds [rules] (IFW tag → class names) to our own rule file for [pkg], keeping what's there. */
+    suspend fun addRules(pkg: String, rules: Map<String, Set<String>>): CmdResult {
+        val p = Root.checkPackage(pkg)
+        val (mine, _) = readIfw(p)
+        val merged = (mine.keys + rules.keys).associateWith { tag ->
+            (mine[tag].orEmpty() + rules[tag].orEmpty()).filter { it.matches(Regex("^[A-Za-z0-9_.$]+$")) }.toSet()
+        }
+        return writeRules(p, merged)
     }
 
     private suspend fun writeRules(pkg: String, rules: Map<String, Set<String>>): CmdResult =

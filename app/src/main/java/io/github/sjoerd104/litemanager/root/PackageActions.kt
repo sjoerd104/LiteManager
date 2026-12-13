@@ -90,6 +90,18 @@ object PackageActions {
     }
 
     /** Re-installs a system app that was uninstalled for user 0. */
+    /**
+     * Removes the updates of a system app, so the version that came with the phone is used
+     * again (like Settings > Uninstall updates; its data is cleared). Falls back to a plain
+     * `pm uninstall`, which does the same for an updated system app.
+     */
+    suspend fun uninstallUpdates(pkg: String): CmdResult {
+        val p = Root.checkPackage(pkg)
+        val r = Root.exec("pm uninstall-system-updates $p 2>&1")
+        val failed = !r.isSuccess || r.out.any { it.contains("Failure") || it.contains("Error") || it.contains("Unknown") }
+        return if (failed) Root.exec("pm uninstall $p") else r
+    }
+
     suspend fun restore(pkg: String) =
         Root.exec("cmd package install-existing --user 0 ${Root.checkPackage(pkg)}")
 }

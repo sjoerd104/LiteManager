@@ -100,6 +100,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     val query by vm.query.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
+    val sizes by vm.sizes.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val runningSet = remember(running) { running.map { it.packageName }.toSet() }
@@ -192,7 +193,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                         Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
                     } else {
                         Text(
-                            "$count apps • ${sort.title}",
+                            "$count apps • ${sort.title}" + if (sort == AppSort.Size && sizes.isEmpty()) " (reading sizes…)" else "",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -210,6 +211,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                     blocked = app.packageName in blocked,
                     cloneCount = clones[app.packageName]?.size ?: 0,
                     selected = app.packageName in selected,
+                    size = if (sort == AppSort.Size) sizes[app.packageName] else null,
                     onClick = {
                         when {
                             batch != null -> Unit
@@ -356,6 +358,8 @@ private fun AppRow(
     blocked: Boolean,
     cloneCount: Int,
     selected: Boolean,
+    /** Shown instead of the version when sorting by size. */
+    size: Long? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -390,7 +394,7 @@ private fun AppRow(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            app.versionName,
+                            size?.let { formatBytes(it) } ?: app.versionName,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -82,6 +84,10 @@ import io.github.sjoerd104.litemanager.ui.components.ScreenScaffold
 import io.github.sjoerd104.litemanager.ui.components.SectionLabel
 import io.github.sjoerd104.litemanager.ui.components.SwitchTileRow
 import io.github.sjoerd104.litemanager.data.Updater
+import androidx.compose.material3.SnackbarDuration
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import io.github.sjoerd104.litemanager.data.SetupExport
 import io.github.sjoerd104.litemanager.ui.components.TileRow
 import io.github.sjoerd104.litemanager.ui.components.listPadding
 import io.github.sjoerd104.litemanager.ui.theme.Accents
@@ -104,6 +110,35 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
     var crash by remember { mutableStateOf(runCatching { crashFile.takeIf { it.exists() }?.readText() }.getOrNull()) }
     var crashDialog by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
+    var setupBusy by remember { mutableStateOf(false) }
+    val exportSetup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val msg = runCatching {
+                val json = SetupExport.toJson(SetupExport.collect(context))
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray()) } ?: error("can't write the file")
+                }
+                "Setup exported"
+            }.getOrElse { "Export failed: ${it.message}" }
+            snackbar.showSnackbar(msg)
+        }
+    }
+    val importSetup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        setupBusy = true
+        scope.launch {
+            val msg = runCatching {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: error("can't read the file")
+                }
+                val setup = SetupExport.fromJson(text) ?: error("not a LiteManager setup file")
+                SetupExport.apply(context, setup).also { vm.refreshBlocked() }
+            }.getOrElse { "Import failed: ${it.message}" }
+            setupBusy = false
+            snackbar.showSnackbar(msg, withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+    }
     val aboutCount = if (crash != null) 5 else 4
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
     // Android's folder picker; the folder is turned into a path root can write to.
@@ -276,8 +311,26 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
 
             item(key = "tools") { SectionLabel("Tools") }
             item(key = "logcat") {
-                GroupTile(0, 1, onClick = onOpenLogs) {
+                GroupTile(0, 3, onClick = onOpenLogs) {
                     TileRow("Logcat", subtitle = "Live system log, with filters and search. Each app also has its own Logs button", icon = Icons.AutoMirrored.Rounded.Subject)
+                }
+            }
+            item(key = "setup-export") {
+                GroupTile(1, 3, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
+                    TileRow(
+                        "Export setup",
+                        subtitle = "Settings and all blocks (background, data, wake-ups, components) to a file. The backup password isn't included",
+                        icon = Icons.Rounded.Upload,
+                    )
+                }
+            }
+            item(key = "setup-import") {
+                GroupTile(2, 3, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
+                    TileRow(
+                        "Import setup",
+                        subtitle = if (setupBusy) "Importing…" else "Sets everything from an exported file again. After a clean flash, restore your apps first",
+                        icon = Icons.Rounded.Download,
+                    )
                 }
             }
 

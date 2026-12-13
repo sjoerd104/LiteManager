@@ -17,7 +17,11 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 - **App clones** (ColorOS app cloner or any extra Android user): blocks cover every clone;
   actions, permissions and app ops per copy
 - **Permissions and app ops**: grant, revoke or set any op
-- **Components**: block with the Intent Firewall (no changes to the app itself)
+- **Components**: block with the Intent Firewall (no changes to the app itself); open any
+  activity or add it to the home screen
+- **Trackers**: see which known trackers an app contains and block their components in one tap
+- **Storage and usage**: app/data/cache size, screen time, Wi-Fi and mobile data per app; sort by size
+- **Export/import setup**: all settings and blocks to one file, e.g. for after a clean flash
 - **Running apps and processes** with memory, force stop and kill
 - **Wakelocks** per app: since unplug, since last full charge or since reset
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
@@ -57,6 +61,8 @@ Release builds are made by GitHub Actions when a `v*` tag is pushed.
 ## Credits
 Inspired by [App Manager](https://github.com/MuntashirAkon/AppManager) by Muntashir Al-Islam.
 LiteManager is written from scratch and shares no code with it.
+Tracker list from App Manager (GPL-3.0-or-later), based on [Exodus Privacy](https://exodus-privacy.eu.org);
+refresh it with `python3 scripts/update_trackers.py /path/to/AppManager/app/src/main/res/values/trackers.xml`.
 Root access through [libsu](https://github.com/topjohnwu/libsu) by topjohnwu.
 Bloatware descriptions from [android-debloat-list](https://github.com/MuntashirAkon/android-debloat-list)
 by Muntashir Al-Islam (AGPL-3.0-or-later, bundled as `app/src/main/assets/debloat.json`;

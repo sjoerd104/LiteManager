@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Backup
@@ -214,6 +215,19 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             }
                         }, enabled = !busy, danger = true)
                     }
+                    if (app.isUpdatedSystem && !isClone) {
+                        item {
+                            RoundAction(Icons.Rounded.History, "Updates", {
+                                confirm = Confirm(
+                                    "Uninstall updates?",
+                                    "${app.label} goes back to the version that came with the phone, and its data is cleared. " +
+                                        "The Play Store may update it again later.",
+                                    "Uninstall updates",
+                                    "Updates uninstalled",
+                                ) { PackageActions.uninstallUpdates(app.packageName) }
+                            }, enabled = !busy, danger = true)
+                        }
+                    }
                     item {
                         RoundAction(Icons.Rounded.Backup, "Back up", {
                             showBackup = true
@@ -301,6 +315,13 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
         if (app.isInstalled) {
             item(key = "bg-label") { SectionLabel("Background") }
             item(key = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }) }
+        }
+
+        if (app.isInstalled) {
+            item(key = "usage-label") { SectionLabel("Storage and usage") }
+            item(key = "usage") { UsageSection(app, user) }
+            item(key = "trackers-label") { SectionLabel("Trackers") }
+            item(key = "trackers") { TrackersSection(app) }
         }
 
         item(key = "info-label") { SectionLabel("Details") }

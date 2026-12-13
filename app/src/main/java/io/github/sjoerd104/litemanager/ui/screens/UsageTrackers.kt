@@ -1,0 +1,142 @@
+package io.github.sjoerd104.litemanager.ui.screens
+
+import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import io.github.sjoerd104.litemanager.data.AppInfo
+import io.github.sjoerd104.litemanager.data.AppUsage
+import io.github.sjoerd104.litemanager.data.AppUsageInfo
+import io.github.sjoerd104.litemanager.data.FoundTracker
+import io.github.sjoerd104.litemanager.data.Trackers
+import io.github.sjoerd104.litemanager.root.Components
+import io.github.sjoerd104.litemanager.root.Users
+import io.github.sjoerd104.litemanager.ui.components.InfoRow
+import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
+import io.github.sjoerd104.litemanager.ui.components.Tile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
+
+/** App size, screen time and data use for the selected copy ([user]) of [app]. */
+@Composable
+fun UsageSection(app: AppInfo, user: Int) {
+    val context = LocalContext.current
+    val info by produceState<AppUsageInfo?>(null, app.packageName, user) {
+        value = AppUsage.info(context, app.packageName, Users.uidFor(user, app.uid), user)
+    }
+    Tile {
+        val i = info
+        if (i == null) {
+            Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@Tile
+        }
+        i.storage?.let { s ->
+            InfoRow("App", formatBytes(s.appBytes))
+            InfoRow("Data", formatBytes(s.dataBytes))
+            InfoRow("Cache", formatBytes(s.cacheBytes))
+        }
+        i.todayMs?.let { InfoRow("Screen time today", formatMs(it)) }
+        i.weekMs?.let { InfoRow("Last 7 days", formatMs(it)) }
+        i.lastUsed?.let { InfoRow("Last used", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))) }
+        i.wifi30d?.let { InfoRow("Wi-Fi, 30 days", formatBytes(it)) }
+        i.mobile30d?.let { InfoRow("Mobile data, 30 days", formatBytes(it)) }
+        if (i.storage == null && i.todayMs == null && i.wifi30d == null) {
+            Text("Android didn't give any numbers for this app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * Known trackers in the app's code (App Manager's list, based on Exodus Privacy), and a button
+ * that blocks the components (services, receivers, activities, providers) belonging to them.
+ */
+@Composable
+fun TrackersSection(app: AppInfo) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbar.current
+    var busy by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    val found by produceState<List<FoundTracker>?>(null, app.packageName, app.versionCode) {
+        value = withContext(Dispatchers.IO) {
+            val ai = runCatching { context.packageManager.getApplicationInfo(app.packageName, PackageManager.ApplicationInfoFlags.of(0)) }.getOrNull()
+            val apks = listOfNotNull(ai?.sourceDir) + ai?.splitSourceDirs.orEmpty()
+            runCatching { Trackers.scanApks(context, "${app.packageName}:${app.versionCode}", apks) }.getOrDefault(emptyList())
+        }
+    }
+    // Tracker components and how many are blocked; read again after blocking.
+    val comps by produceState<Pair<Int, Int>?>(null, app.packageName, reload) {
+        value = runCatching {
+            Components.load(context, app.packageName).filter { it.tracker != null && !it.blockedByOther }
+                .let { list -> list.size to list.count { it.isBlocked } }
+        }.getOrNull()
+    }
+    Tile {
+        val list = found
+        when {
+            list == null -> Text("Scanning the app's code…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            list.isEmpty() -> Text("No known trackers found.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> list.take(15).forEach { InfoRow(it.name, "${it.classes} class${if (it.classes == 1) "" else "es"}") }
+        }
+        if (list != null && list.size > 15) {
+            Text("and ${list.size - 15} more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val c = comps
+        if (c != null && c.first > 0) {
+            val allBlocked = c.second == c.first
+            Row(Modifier.padding(top = 4.dp)) {
+                Text(
+                    "${c.first} tracker component${if (c.first == 1) "" else "s"}, ${c.second} blocked",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).padding(top = 12.dp),
+                )
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            val all = Components.load(context, app.packageName).filter { it.tracker != null && !it.blockedByOther }
+                            val r = Components.setBlockedMany(app.packageName, all, block = !allBlocked)
+                            reload++
+                            busy = false
+                            snackbar.showSnackbar(
+                                if (!r.isSuccess) "Failed: ${r.message}"
+                                else if (!allBlocked) "Blocked ${all.size} tracker components" else "Tracker components allowed again",
+                            )
+                        }
+                    },
+                ) { Text(if (allBlocked) "Allow all" else "Block all") }
+            }
+            Text(
+                "Blocking stops the trackers' own services, receivers and screens. Code the app calls directly still runs; " +
+                    "Block background data cuts most of what's left.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (!list.isNullOrEmpty() && c != null) {
+            Text(
+                "These trackers have no components to block; their code runs when the app calls it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}

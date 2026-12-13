@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.sjoerd104.litemanager.data.AppFilter
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.data.AppRepository
+import io.github.sjoerd104.litemanager.data.AppUsage
 import io.github.sjoerd104.litemanager.data.RunningApp
 import io.github.sjoerd104.litemanager.data.RunningApps
 import io.github.sjoerd104.litemanager.data.SettingsStore
@@ -61,6 +62,7 @@ enum class AppSort(val title: String) {
     Name("Name"),
     Updated("Last updated"),
     Installed("Install date"),
+    Size("Size"),
 }
 
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
@@ -90,6 +92,20 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _sort = MutableStateFlow(AppSort.Name)
     val sort: StateFlow<AppSort> = _sort.asStateFlow()
+
+    /** App + data size per package; filled when sorting by size. */
+    private val _sizes = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val sizes: StateFlow<Map<String, Long>> = _sizes.asStateFlow()
+    private var sizesLoading = false
+
+    private fun loadSizes() {
+        if (sizesLoading) return
+        sizesLoading = true
+        viewModelScope.launch {
+            _sizes.value = AppUsage.sizes(getApplication(), allApps.value.filter { it.isInstalled }.map { it.packageName })
+            sizesLoading = false
+        }
+    }
 
     /** Packages with "Block background" on (saved choices). */
     private val _blocked = MutableStateFlow<Set<String>>(emptySet())
@@ -126,7 +142,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The list shown on screen: filter + search + sort applied. */
     val visibleApps: StateFlow<List<AppInfo>> =
-        combine(allApps, _query, _filter, _sort) { apps, q, f, s ->
+        combine(allApps, _query, _filter, _sort, _sizes) { apps, q, f, s, sizes ->
             val needle = q.trim()
             apps.filter { app ->
                 f.matches(app) && (
@@ -139,6 +155,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     AppSort.Name -> list.sortedBy { it.label.lowercase() }
                     AppSort.Updated -> list.sortedByDescending { it.lastUpdateTime }
                     AppSort.Installed -> list.sortedByDescending { it.firstInstallTime }
+                    AppSort.Size -> list.sortedByDescending { sizes[it.packageName] ?: -1L }
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -217,6 +234,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSort(value: AppSort) {
         _sort.value = value
+        // Sizes are read fresh each time this sort is picked (they change all the time).
+        if (value == AppSort.Size) loadSizes()
     }
 
     fun app(packageName: String): AppInfo? = allApps.value.find { it.packageName == packageName }
