@@ -29,6 +29,10 @@
 - Batch results show per-app notes (logins restored, wrong password, device ID, …)
 - After switching app ID or reinstalling LiteManager, apps that are still blocked are added to
   the saved lists again once, so their blocks keep being re-applied after reboots
+- Backups also keep the "Run in background" setting (allow / ignore) and set it again; ColorOS's
+  own Allow / Smart / Restrict choice can't be set from outside, so the restore result says when
+  to set it again, and the ColorOS battery row in app details opens App info
+- Bloatware badge lines up with the other badges again
 - Sign-in warning: apps that keep keys locked to the phone (Keystore) get a "May need sign-in"
   badge and a note when backing up and restoring, because those keys can't be in any backup
 - Settings > About shows the last crash (if any) with Share and Delete, so crashes can be

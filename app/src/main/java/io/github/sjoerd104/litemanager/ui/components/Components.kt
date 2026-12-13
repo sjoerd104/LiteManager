@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui.components
 
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -200,7 +202,11 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral, onClick: (() -> Uni
         )
     }
     if (onClick != null) {
-        Surface(onClick = onClick, color = animatedBg, shape = RoundedCornerShape(6.dp), content = label)
+        // Without this, Material makes a clickable surface at least 48 dp tall, which pushed
+        // the badge down and out of line with the others.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            Surface(onClick = onClick, color = animatedBg, shape = RoundedCornerShape(6.dp), content = label)
+        }
     } else {
         Surface(color = animatedBg, shape = RoundedCornerShape(6.dp), content = label)
     }

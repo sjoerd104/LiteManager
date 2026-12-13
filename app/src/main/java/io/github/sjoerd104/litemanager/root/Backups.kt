@@ -50,6 +50,10 @@ data class BackupMeta(
     val batteryUnrestricted: Boolean = false,
     /** The app's Android ID (SSAID) on this user; written back after a clean flash. */
     val ssaid: String? = null,
+    /** "Run in background" app op when it was set (allow / ignore); set again on restore. */
+    val backgroundMode: String? = null,
+    /** ColorOS's own battery choice (Allowed / Smart / Restricted); can't be set from outside. */
+    val colorOsBattery: String? = null,
 ) {
     val parts get() = BackupParts(
         apk = apks.isNotEmpty(),
@@ -142,6 +146,8 @@ object Backups {
         .put("keystoreKeys", m.keystoreKeys)
         .put("batteryUnrestricted", m.batteryUnrestricted)
         .apply { m.ssaid?.let { put("ssaid", it) } }
+        .apply { m.backgroundMode?.let { put("backgroundMode", it) } }
+        .apply { m.colorOsBattery?.let { put("colorOsBattery", it) } }
         .toString(1)
 
     fun metaFromJson(json: String, dir: String): BackupMeta? = runCatching {
@@ -162,6 +168,8 @@ object Backups {
             keystoreKeys = o.optInt("keystoreKeys"),
             batteryUnrestricted = o.optBoolean("batteryUnrestricted"),
             ssaid = o.optString("ssaid").takeIf { it.isNotEmpty() },
+            backgroundMode = o.optString("backgroundMode").takeIf { it == "allow" || it == "ignore" },
+            colorOsBattery = o.optString("colorOsBattery").takeIf { it.isNotEmpty() },
         )
     }.getOrNull()
 
@@ -305,6 +313,10 @@ object Backups {
             keystoreKeys = system.keystoreKeys[uid] ?: 0,
             batteryUnrestricted = user == 0 && pkg in system.batteryUnrestricted,
             ssaid = runCatching { Ssaid.get(pkg, user) }.getOrNull(),
+            backgroundMode = runCatching {
+                AppOps.get(pkg, user).firstOrNull { it.name == "RUN_ANY_IN_BACKGROUND" }?.mode
+            }.getOrNull()?.takeIf { it == "allow" || it == "ignore" },
+            colorOsBattery = if (user == 0) system.colorOsMode(pkg) else null,
         )
         val b64 = Base64.getEncoder().encodeToString(metaToJson(meta).toByteArray())
         val write = Root.exec("echo $b64 | base64 -d > ${q("$tmp/meta.json")}")
@@ -385,6 +397,19 @@ object Backups {
 
         for (perm in meta.permissions) {
             if (perm.matches(Regex("^[A-Za-z0-9_.]+$"))) Root.exec("pm grant --user $user $pkg $perm")
+        }
+
+        meta.backgroundMode?.let { mode ->
+            if (!AppOps.set(pkg, "RUN_ANY_IN_BACKGROUND", mode, user).isSuccess) notes += "background setting not restored"
+        }
+        // ColorOS keeps its own Allow / Smart / Restrict choice that nothing outside it can set.
+        if (user == 0 && meta.colorOsBattery != null && meta.colorOsBattery != "Smart") {
+            val now = Root.exec("cat ${BackgroundControl.COLOROS_BATTERY_FILE}").takeIf { it.isSuccess }
+                ?.let { BackgroundControl.parseColorOsMode(it.out.joinToString("\n"), pkg) }
+            if (now != meta.colorOsBattery) {
+                notes += if (meta.colorOsBattery == "Allowed") "set ColorOS battery to Allow background activity again"
+                else "set ColorOS battery to Restrict again"
+            }
         }
 
         // Battery optimization exemption is per package, so only the main user's backup sets it.

@@ -32,4 +32,20 @@ class AppStateTest {
         assertEquals(0, m.keystoreKeys)
         assertFalse(m.batteryUnrestricted)
     }
+
+    @Test fun metaKeepsBackgroundModeAndColorOsChoice() {
+        val meta = BackupMeta("p", "P", "1", 1, 0, 5, emptyList(), listOf("data"), emptyList(), 0, backgroundMode = "allow", colorOsBattery = "Allowed")
+        val back = Backups.metaFromJson(Backups.metaToJson(meta), "/x")!!
+        assertEquals("allow", back.backgroundMode)
+        assertEquals("Allowed", back.colorOsBattery)
+    }
+
+    @Test fun colorOsModeFromSnapshot() {
+        val xml = "<allow>com.github.android</allow><prohibit>com.alibaba.x</prohibit>"
+        val snap = io.github.sjoerd104.litemanager.root.SystemSnapshot(emptySet(), emptyMap(), xml)
+        assertEquals("Allowed", snap.colorOsMode("com.github.android"))
+        assertEquals("Restricted", snap.colorOsMode("com.alibaba.x"))
+        assertEquals("Smart", snap.colorOsMode("other"))
+        assertEquals(null, io.github.sjoerd104.litemanager.root.SystemSnapshot.EMPTY.colorOsMode("other"))
+    }
 }

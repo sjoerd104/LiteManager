@@ -17,7 +17,12 @@ data class SystemSnapshot(
     val batteryUnrestricted: Set<String>,
     /** uid → number of Keystore keys. */
     val keystoreKeys: Map<Int, Int>,
+    /** ColorOS's allow/prohibit file, null on other skins. */
+    val colorOsBatteryXml: String? = null,
 ) {
+    /** ColorOS battery choice of [pkg] (Allowed / Smart / Restricted), null off ColorOS. */
+    fun colorOsMode(pkg: String): String? = colorOsBatteryXml?.let { BackgroundControl.parseColorOsMode(it, pkg) }
+
     companion object {
         val EMPTY = SystemSnapshot(emptySet(), emptyMap())
     }
@@ -37,6 +42,11 @@ object AppState {
     suspend fun snapshot(context: Context): SystemSnapshot = SystemSnapshot(
         batteryUnrestricted = runCatching { parseUserWhitelist(Root.exec("cmd deviceidle whitelist").out) }.getOrDefault(emptySet()),
         keystoreKeys = runCatching { keystoreKeyCounts(context) }.getOrDefault(emptyMap()),
+        colorOsBatteryXml = if (Rom.detect().isColorOS) {
+            Root.exec("cat ${BackgroundControl.COLOROS_BATTERY_FILE}").takeIf { it.isSuccess }?.out?.joinToString("\n")
+        } else {
+            null
+        },
     )
 
     /** Exempts [pkg] from battery optimization again (it applies to all users). */

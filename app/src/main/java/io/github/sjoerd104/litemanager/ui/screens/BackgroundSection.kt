@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AlarmOff
@@ -112,7 +113,23 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
             InfoRow("Run in background", s.runAnyInBackground)
             InfoRow("Wakelocks", s.wakeLock)
             InfoRow("Battery whitelist", if (s.dozeWhitelisted) "yes" else "no")
-            s.colorOsMode?.let { InfoRow("ColorOS battery", it) }
+            // ColorOS's own choice can't be set from outside; tapping opens App info, where
+            // Battery usage leads to it.
+            s.colorOsMode?.let { mode ->
+                InfoRow(
+                    "ColorOS battery",
+                    "$mode  ›",
+                    Modifier.clickable {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(android.net.Uri.fromParts("package", app.packageName, null))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                )
+            }
             if (clones.isNotEmpty()) {
                 val blockedClones = clones.filterValues { it.isBlocked }.keys
                 InfoRow(
