@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +12,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -101,6 +105,20 @@ fun LiteManagerTheme(settings: AppSettings = AppSettings(), content: @Composable
         else -> accentScheme(Accents.getOrElse(settings.accent) { Accents[0] }, dark)
     }
     if (dark && settings.amoled) colors = colors.amoled()
+
+    // Status and navigation bar icons follow LiteManager's theme, not the system's: with
+    // "Light" picked while the phone is dark, they'd otherwise be white on white.
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            (view.context as? Activity)?.window?.let { w ->
+                WindowCompat.getInsetsController(w, view).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+        }
+    }
 
     MaterialTheme(
         colorScheme = colors,

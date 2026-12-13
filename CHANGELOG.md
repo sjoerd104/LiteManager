@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.1
+- App icons are shown as rounded squares, so old-style icons with square corners (e.g. a white
+  background) look like the rest
+- Light theme while the phone is in dark mode: the status bar icons are dark now instead of
+  white on white
+
 ## v0.5.0
 First release.
 

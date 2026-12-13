@@ -1,5 +1,7 @@
 # LiteManager
 
+![LiteManager](docs/images/banner.jpg)
+
 A lightweight, root-only app manager for Android 14 and newer.
 
 LiteManager does a small set of things well, without the extras: no file manager,
@@ -28,6 +30,8 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 - Material 3 Expressive look: light / dark / AMOLED, Material You or accent colours
 
 Internet is only used for the update check.
+
+![Screens: apps, app details, running, backups, logcat, settings](docs/images/gallery.png)
 
 ## Requirements
 - Android 14 (API 34) or newer
