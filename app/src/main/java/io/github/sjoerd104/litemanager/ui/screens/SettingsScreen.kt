@@ -394,7 +394,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                 GroupTile(1, 2) {
                     SwitchTileRow(
                         "Check automatically",
-                        if (Updater.canInstall) "About once a day, when LiteManager opens. Internet is only used for this"
+                        if (Updater.canInstall) "Each time LiteManager starts. Internet is only used for this"
                         else "Off in test builds; they come from GitHub Actions",
                         s.autoUpdateCheck && Updater.canInstall,
                         enabled = Updater.canInstall,

@@ -37,7 +37,7 @@ no terminal, no code editor.
   after a clean flash
 - **Encrypted backups** (optional): APKs and data encrypted with the same password
 - **Logcat viewer**: live log with filters and search; a Logs button per app
-- **Updates**: optional daily check for a new release on GitHub, installed with root
+- **Updates**: optional check for a new release on GitHub each time it starts, installed with root
 - Material 3 Expressive look: light / dark / AMOLED, Material You or accent colours. Made for
   one hand: no buttons in the top bar, pull down to refresh
 

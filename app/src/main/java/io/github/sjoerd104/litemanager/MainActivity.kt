@@ -224,10 +224,10 @@ private fun AppShell(settings: AppSettings) {
     val backupsSelected = vm.selectedBackups.collectAsStateWithLifecycle().value.isNotEmpty()
     val selecting = (appsSelected && backStack.last() == Route.Apps) || (backupsSelected && backStack.last() == Route.Backups)
 
-    // New release: checked about once a day (release builds, if not turned off in Settings).
+    // New release: checked each time LiteManager starts (release builds, if not turned off in Settings).
     LaunchedEffect(Unit) {
         context.getSystemService(android.app.NotificationManager::class.java)?.cancel(UpdatedReceiver.ID)
-        if (!Updater.autoCheckDue(context) || !SettingsStore(context).current().autoUpdateCheck) return@LaunchedEffect
+        if (!Updater.autoCheckDue() || !SettingsStore(context).current().autoUpdateCheck) return@LaunchedEffect
         val release = runCatching { Updater.checkNewer(context) }.getOrNull() ?: return@LaunchedEffect
         val result = snackbar.showSnackbar(
             message = "LiteManager ${release.version} is available",

@@ -33,7 +33,7 @@ data class AppSettings(
     val backupObb: Boolean = false,
     /** Encrypt the APKs and data of new backups with the backup password. */
     val encryptBackups: Boolean = false,
-    /** Look for a new LiteManager release about once a day (release builds only). */
+    /** Look for a new LiteManager release each time the app starts (release builds only). */
     val autoUpdateCheck: Boolean = true,
 ) {
     val backupParts get() = BackupParts(apk = true, data = true, external = backupExternal, obb = backupObb)

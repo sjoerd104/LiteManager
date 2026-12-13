@@ -4,6 +4,7 @@
 - Permission overview (Settings > Tools): which apps may use location, camera, microphone and more, with a switch per app
 - Blocked filter in Apps: every app you blocked something for, and what
 - Backing up several apps can skip the ones that didn't change since their last backup
+- Checks for updates each time it starts instead of once a day
 - Fixes: What's new no longer closes by itself right after an update
 
 ## v0.5.4

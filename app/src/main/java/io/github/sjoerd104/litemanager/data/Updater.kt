@@ -31,7 +31,8 @@ data class Release(
 object Updater {
     const val REPO = "sjoerd104/LiteManager"
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
-    private const val CHECK_EVERY_MS = 20L * 60 * 60 * 1000
+    /** Set once this process checked; a screen rebuild (dark mode, rotation) doesn't check again. */
+    @Volatile private var checkedThisLaunch = false
 
     val canInstall: Boolean get() = BuildConfig.BUILD_TYPE == "release"
     val currentVersion: String get() = BuildConfig.VERSION_NAME.substringBefore('-')
@@ -105,9 +106,12 @@ object Updater {
 
     private fun prefs(context: Context) = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
 
-    /** For the automatic check: at most about once a day, and only in release builds. */
-    fun autoCheckDue(context: Context): Boolean =
-        canInstall && System.currentTimeMillis() - prefs(context).getLong("last_check", 0) > CHECK_EVERY_MS
+    /** For the automatic check: once each time LiteManager starts, and only in release builds. */
+    fun autoCheckDue(): Boolean {
+        if (!canInstall || checkedThisLaunch) return false
+        checkedThisLaunch = true
+        return true
+    }
 
     /** Checks and returns the release if it's newer than this build. */
     suspend fun checkNewer(context: Context): Release? {
