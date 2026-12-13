@@ -17,21 +17,26 @@ object Motion {
     val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-    private const val NAV_MS = 380
+    private const val NAV_MS = 340
+    /**
+     * The screen that leaves is gone after this. It is drawn on top while a back animation
+     * runs and catches taps, so it must leave quickly or the screen below feels unresponsive.
+     */
+    private const val EXIT_MS = 200
 
     /** Opening a deeper screen: slides in from the right, old one shifts left and fades. */
     fun forward(): ContentTransform =
         (slideInHorizontally(tween(NAV_MS, easing = Emphasized)) { it / 4 } +
             fadeIn(tween(220, delayMillis = 60, easing = EmphasizedDecelerate))) togetherWith
-            (slideOutHorizontally(tween(NAV_MS, easing = Emphasized)) { -it / 10 } +
-                fadeOut(tween(160, easing = EmphasizedAccelerate)))
+            (slideOutHorizontally(tween(EXIT_MS, easing = EmphasizedAccelerate)) { -it / 10 } +
+                fadeOut(tween(140, easing = EmphasizedAccelerate)))
 
     /** Going back: the reverse of [forward]. */
     fun back(): ContentTransform =
         (slideInHorizontally(tween(NAV_MS, easing = Emphasized)) { -it / 10 } +
             fadeIn(tween(220, delayMillis = 40, easing = EmphasizedDecelerate))) togetherWith
-            (slideOutHorizontally(tween(NAV_MS, easing = Emphasized)) { it / 4 } +
-                fadeOut(tween(160, easing = EmphasizedAccelerate)))
+            (slideOutHorizontally(tween(EXIT_MS, easing = EmphasizedAccelerate)) { it / 4 } +
+                fadeOut(tween(140, easing = EmphasizedAccelerate)))
 
     /** Switching between top-level tabs: a quick fade with a slight zoom. */
     fun fadeThrough(): ContentTransform =

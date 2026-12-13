@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.animateColorAsState
@@ -183,12 +184,15 @@ enum class BadgeTone { Neutral, Accent, Warning, Danger, Good }
 @Composable
 fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral, onClick: (() -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
+    // Green and amber have no Material role, so they get their own shades; light mode needs
+    // darker text than dark mode to stay readable.
+    val light = cs.surface.luminance() > 0.5f
     val (bg, fg) = when (tone) {
         BadgeTone.Neutral -> cs.surfaceContainerHighest to cs.onSurfaceVariant
         BadgeTone.Accent -> cs.primaryContainer to cs.onPrimaryContainer
-        BadgeTone.Warning -> Color(0x33FFB300) to Color(0xFFFFC14D)
+        BadgeTone.Warning -> if (light) Color(0xFFFFE9B8) to Color(0xFF6B4500) else Color(0x33FFB300) to Color(0xFFFFC14D)
         BadgeTone.Danger -> cs.errorContainer to cs.onErrorContainer
-        BadgeTone.Good -> Color(0x3347C26A) to Color(0xFF7FD99A)
+        BadgeTone.Good -> if (light) Color(0xFFCDEFD6) to Color(0xFF0F5223) else Color(0x3347C26A) to Color(0xFF7FD99A)
     }
     // No colour animation: badges are in every list row and rarely change.
     val animatedBg = bg
