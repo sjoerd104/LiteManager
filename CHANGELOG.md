@@ -57,7 +57,7 @@ First release.
 - **Components**: block activities, services and receivers with the Intent Firewall,
   providers with pm disable
 - **Running apps and processes** with memory, force stop and kill
-- **Wakelocks** per app: Android's own count, since last full charge or since reset
+- **Wakelocks** per app: since unplug, since last full charge or since reset
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
 - **Backup & restore**, like Swift Backup: APK, data, optional external data and OBB,
   permissions, battery and background settings, device ID (SSAID); clones included;
