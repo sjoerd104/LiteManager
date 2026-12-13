@@ -1,5 +1,9 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.keepInView
+import kotlinx.coroutines.Job
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.lazy.rememberLazyListState
 import io.github.sjoerd104.litemanager.wakelocks.TagNames
 import androidx.compose.foundation.background
 import androidx.compose.ui.platform.LocalClipboard
@@ -132,10 +136,23 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     var ledger by remember { mutableStateOf(vm.wakelockCache?.first) }
     var snap by remember { mutableStateOf(vm.wakelockCache?.second) }
     var loading by remember { mutableStateOf(vm.wakelockCache == null) }
-    // Rows open independently. Closing one when opening another made the list jump when the
-    // closed one was long and partly scrolled off the top.
     val clipboard = LocalClipboard.current
-    var expanded by rememberSaveable { mutableStateOf(intArrayOf()) }
+    var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
+    val listState = rememberLazyListState()
+    val marginPx = with(LocalDensity.current) { 8.dp.roundToPx() }
+    var revealJob by remember { mutableStateOf<Job?>(null) }
+
+    /** One row open at a time; the opened row stays under the finger and comes fully into view. */
+    fun toggle(uid: Int, key: String) {
+        revealJob?.cancel()
+        if (expanded == uid) {
+            expanded = null
+            return
+        }
+        expanded = uid
+        val offset = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: return
+        revealJob = scope.launch { listState.keepInView(key, offset, marginPx) }
+    }
 
     suspend fun read() {
         loading = true
@@ -214,13 +231,13 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         val maxMs = groups.maxOfOrNull { it.total.ms } ?: 1L
 
         PullRefresh(onRefresh = { read() }, Modifier.padding(padding).fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding()) {
                 item(key = "range") {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                         WakeRange.entries.forEachIndexed { i, r ->
                             SegmentedButton(
                                 selected = range == r,
-                                onClick = { range = r; expanded = intArrayOf() },
+                                onClick = { range = r; expanded = null },
                                 shape = SegmentedButtonDefaults.itemShape(i, WakeRange.entries.size),
                             ) { Text(r.title, maxLines = 1) }
                         }
@@ -255,8 +272,8 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             index = i,
                             count = groups.size,
                             fraction = g.total.ms.toFloat() / maxMs,
-                            expanded = g.uid in expanded,
-                            onToggle = { expanded = if (g.uid in expanded) expanded.filter { it != g.uid }.toIntArray() else expanded + g.uid },
+                            expanded = expanded == g.uid,
+                            onToggle = { toggle(g.uid, "${range.name}-${g.uid}") },
                             onOpenApp = onOpenApp,
                             onCopyTag = { tag ->
                                 scope.launch {
