@@ -50,3 +50,15 @@ class WhatsNewTest {
         org.junit.Assert.assertNull(io.github.sjoerd104.litemanager.data.WhatsNew.section(log, "0.5.20"))
     }
 }
+
+class ChangelogItemsTest {
+    @Test fun bulletsJoinWrappedLines() {
+        val items = io.github.sjoerd104.litemanager.ui.components.changelogItems(
+            "First release.\n\n- **Apps**: list\n- Fixes: smoother scrolling, Wakelocks\n  shows straight away\n",
+        )
+        org.junit.Assert.assertEquals(
+            listOf(false to "First release.", true to "Apps: list", true to "Fixes: smoother scrolling, Wakelocks shows straight away"),
+            items,
+        )
+    }
+}

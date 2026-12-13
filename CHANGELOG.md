@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.5.4
+- Fixes: tidier What's new and update notes
+
 ## v0.5.3
 - Encrypted backups (optional): APKs and data encrypted with your backup password
 - Trackers: see which trackers an app contains and block them, per app or for many apps at once

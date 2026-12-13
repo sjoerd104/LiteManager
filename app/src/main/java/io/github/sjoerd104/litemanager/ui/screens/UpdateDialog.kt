@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import io.github.sjoerd104.litemanager.data.Release
+import io.github.sjoerd104.litemanager.ui.components.ChangelogText
 import io.github.sjoerd104.litemanager.data.Updater
 import kotlinx.coroutines.launch
 
@@ -66,10 +67,10 @@ fun UpdateDialog(release: Release, onDismiss: () -> Unit) {
                 }
                 if (release.notes.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
-                    Text(
-                        release.notes.replace("**", ""),
+                    ChangelogText(
+                        release.notes,
+                        Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                     )
                 }
                 when (val s = step) {
