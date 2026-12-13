@@ -4,6 +4,7 @@ import io.github.sjoerd104.litemanager.root.Rom
 import io.github.sjoerd104.litemanager.ui.components.LoadingInfoRow
 import io.github.sjoerd104.litemanager.root.OplusBattery
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
