@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.root.OplusBattery
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
@@ -114,19 +115,24 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
             InfoRow("Run in background", s.runAnyInBackground)
             InfoRow("Wakelocks", s.wakeLock)
             InfoRow("Battery whitelist", if (s.dozeWhitelisted) "yes" else "no")
-            // ColorOS's own choice can't be set from outside; tapping opens App info, where
-            // Battery usage leads to it.
+            // Tapping opens ColorOS's own Allow / Smart / Restrict page for this app
+            // (App info as a fallback).
             s.colorOsMode?.let { mode ->
                 InfoRow(
                     "ColorOS battery",
                     "$mode  ›",
                     Modifier.clickable {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                    .setData(android.net.Uri.fromParts("package", app.packageName, null))
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
+                        scope.launch {
+                            val r = OplusBattery.openPage(app.packageName, app.label)
+                            if (!r.isSuccess || r.out.any { it.startsWith("Error") }) {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                            .setData(android.net.Uri.fromParts("package", app.packageName, null))
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            }
                         }
                     },
                 )
