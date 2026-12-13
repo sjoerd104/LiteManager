@@ -38,7 +38,11 @@ object Rom {
     fun fromProps(props: Map<String, String>, hasOplusBattery: Boolean = false): RomInfo {
         fun prop(key: String) = props[key].orEmpty().trim()
         return when {
-            prop("ro.build.version.oplusrom").isNotEmpty() -> RomInfo(RomFamily.ColorOS, prop("ro.build.version.oplusrom"))
+            // ".display" is the version the phone shows in Settings (17.0.1 vs 17.0.0).
+            prop("ro.build.version.oplusrom").isNotEmpty() -> RomInfo(
+                RomFamily.ColorOS,
+                prop("ro.build.version.oplusrom.display").ifEmpty { prop("ro.build.version.oplusrom") },
+            )
             hasOplusBattery -> RomInfo(RomFamily.ColorOS, "")
             prop("ro.mi.os.version.name").isNotEmpty() -> RomInfo(RomFamily.HyperOS, prop("ro.mi.os.version.name"))
             prop("ro.miui.ui.version.name").isNotEmpty() -> RomInfo(RomFamily.Miui, prop("ro.miui.ui.version.name"))

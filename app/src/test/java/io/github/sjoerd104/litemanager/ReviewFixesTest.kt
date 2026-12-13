@@ -50,6 +50,9 @@ class ReviewFixesTest {
         assertEquals(RomFamily.ColorOS, Rom.fromProps(props).family)
         assertEquals("ColorOS / OxygenOS V16.0.0", Rom.fromProps(props).description)
 
+        // Real props from a OnePlus 13 on ColorOS 17.0.1: the display version wins.
+        val cos17 = mapOf("ro.build.version.oplusrom" to "V17.0.0", "ro.build.version.oplusrom.display" to "17.0.1")
+        assertEquals("ColorOS / OxygenOS 17.0.1", Rom.fromProps(cos17).description)
         assertEquals(RomFamily.ColorOS, Rom.fromProps(emptyMap(), hasOplusBattery = true).family)
         assertEquals(RomFamily.HyperOS, Rom.fromProps(mapOf("ro.mi.os.version.name" to "OS2.0", "ro.miui.ui.version.name" to "V816")).family)
         assertEquals(RomFamily.Miui, Rom.fromProps(mapOf("ro.miui.ui.version.name" to "V14")).family)
