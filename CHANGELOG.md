@@ -1,5 +1,7 @@
 # Changelog
 
+## v0.5.5
+
 ## v0.5.4
 - One-handed layout: no buttons in the top bar. Pull down to refresh, sort above the app list, select all in the bottom bar, Logcat controls at the bottom
 - Install APK moved to Settings > Tools
