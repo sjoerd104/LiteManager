@@ -1,5 +1,15 @@
 package io.github.sjoerd104.litemanager.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.Crossfade
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -161,6 +171,41 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** A soft pulsing bar that stands in for a value that is still being read. */
+@Composable
+fun Placeholder(modifier: Modifier = Modifier, width: Dp = 88.dp) {
+    val pulse = rememberInfiniteTransition(label = "placeholder")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.07f,
+        targetValue = 0.16f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "placeholderAlpha",
+    )
+    Box(
+        modifier.padding(vertical = 3.dp).width(width).height(14.dp)
+            .clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)),
+    )
+}
+
+/**
+ * [InfoRow] whose value may still be loading: a placeholder of about one line's height until
+ * [value] arrives, then the value fades in where the placeholder was, so the tile keeps its size.
+ */
+@Composable
+fun LoadingInfoRow(label: String, value: String?, modifier: Modifier = Modifier, placeholderWidth: Dp = 88.dp) {
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.42f),
+        )
+        Crossfade(value, animationSpec = tween(220), modifier = Modifier.weight(0.58f), label = "infoValue") { v ->
+            if (v == null) Placeholder(width = placeholderWidth) else Text(v, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
 /** A switch inside a tile, with title and subtitle. */
 @Composable
 fun SwitchTileRow(
@@ -169,10 +214,14 @@ fun SwitchTileRow(
     checked: Boolean,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    loading: Boolean = false,
     onChange: (Boolean) -> Unit,
 ) {
+    // While [loading], the switch keeps its place but stays hidden, then fades in showing the
+    // real state (instead of showing "off" and flipping).
+    val alpha by animateFloatAsState(if (loading) 0f else 1f, tween(220), label = "switchAlpha")
     TileRow(title, subtitle = subtitle, icon = icon) {
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled && !loading, modifier = Modifier.graphicsLayer { this.alpha = alpha })
     }
 }
 

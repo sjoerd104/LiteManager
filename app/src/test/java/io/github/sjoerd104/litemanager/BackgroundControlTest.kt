@@ -60,3 +60,15 @@ class BackgroundControlTest {
         assertEquals("Smart", BackgroundControl.parseColorOsMode(xml, "com.alibaba"))
     }
 }
+
+class BackgroundSectionsTest {
+    @org.junit.Test fun splitsParallelOutput() {
+        val parts = io.github.sjoerd104.litemanager.root.BackgroundControl.splitSections(
+            listOf("@@LM:bucket_0", "40", "", "@@LM:wakeups", "yes", "", "@@LM:level_0", "RESTRICTED_BUCKET", ""),
+        )
+        org.junit.Assert.assertEquals(listOf("40", ""), parts["bucket_0"])
+        org.junit.Assert.assertTrue("wakeups" in parts)
+        org.junit.Assert.assertEquals("RESTRICTED_BUCKET", parts["level_0"]?.firstOrNull())
+        org.junit.Assert.assertFalse("coloros" in parts)
+    }
+}

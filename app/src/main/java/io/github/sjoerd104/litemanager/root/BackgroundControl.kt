@@ -97,20 +97,34 @@ object BackgroundControl {
      */
     suspend fun states(pkg: String, uid: Int, userIds: List<Int>): Map<Int, BackgroundState> {
         val p = Root.checkPackage(pkg)
-        val whitelisted = isUserWhitelisted(Root.exec("dumpsys deviceidle whitelist").out, p)
-        val blacklist = parseUids(Root.exec("cmd netpolicy list restrict-background-blacklist").out)
-        // Only on ColorOS / OxygenOS; other skins have no such option (null hides the row).
-        val colorOs = if (Rom.detect().isColorOS) {
-            Root.exec("cat $COLOROS_BATTERY_FILE").takeIf { it.isSuccess }
-                ?.let { parseColorOsMode(it.out.joinToString("\n"), p) }
-        } else {
-            null
+        val colorOsRom = Rom.detect().isColorOS
+        // All reads run at the same time in one root call (each is a separate `cmd`/`dumpsys`
+        // process), so opening an app's page waits for the slowest read, not for all of them.
+        val dir = "/data/local/tmp/lm_bg_${System.nanoTime()}"
+        val jobs = buildList {
+            add("( dumpsys deviceidle whitelist > $dir/whitelist ) &")
+            add("( cmd netpolicy list restrict-background-blacklist > $dir/blacklist ) &")
+            add("( [ -f ${IfwRules.wakeupsFileFor(p)} ] && echo yes > $dir/wakeups ) &")
+            // Only on ColorOS / OxygenOS; other skins have no such option (null hides the row).
+            if (colorOsRom) add("( cat $COLOROS_BATTERY_FILE > $dir/coloros 2>/dev/null || rm -f $dir/coloros ) &")
+            userIds.forEach { u ->
+                add("( cmd appops get --user $u $p > $dir/ops_$u ) &")
+                add("( am get-standby-bucket --user $u $p > $dir/bucket_$u ) &")
+                add("( am get-bg-restriction-level --user $u $p > $dir/level_$u ) &")
+            }
         }
-        val wakeups = Root.exec("[ -f ${IfwRules.wakeupsFileFor(p)} ]").isSuccess
+        val script = "mkdir -p $dir; " + jobs.joinToString(" ") +
+            " wait; for f in $dir/*; do [ -e \"${'$'}f\" ] || continue; echo \"$SECTION${'$'}{f##*/}\"; cat \"${'$'}f\"; echo; done; rm -rf $dir"
+        val parts = splitSections(Root.exec(script).out)
+        fun part(name: String) = parts[name].orEmpty()
+        val whitelisted = isUserWhitelisted(part("whitelist"), p)
+        val blacklist = parseUids(part("blacklist"))
+        val colorOs = parts["coloros"]?.let { parseColorOsMode(it.joinToString("\n"), p) }
+        val wakeups = "wakeups" in parts
         return userIds.associateWith { user ->
-            val ops = AppOps.parse(Root.exec("cmd appops get --user $user $p").out).associateBy { it.name }
-            val bucket = Root.exec("am get-standby-bucket --user $user $p").out.firstOrNull()?.trim()?.toIntOrNull()
-            val level = Root.exec("am get-bg-restriction-level --user $user $p").out.firstOrNull()?.trim().orEmpty()
+            val ops = AppOps.parse(part("ops_$user")).associateBy { it.name }
+            val bucket = part("bucket_$user").firstOrNull()?.trim()?.toIntOrNull()
+            val level = part("level_$user").firstOrNull()?.trim().orEmpty()
             BackgroundState(
                 runAnyInBackground = ops["RUN_ANY_IN_BACKGROUND"]?.mode ?: "default",
                 runInBackground = ops["RUN_IN_BACKGROUND"]?.mode ?: "default",
@@ -124,6 +138,22 @@ object BackgroundControl {
                 wakeupsBlocked = wakeups,
             )
         }
+    }
+
+    private const val SECTION = "@@LM:"
+
+    /** Output of the parallel read: "@@LM:name" lines, each followed by that file's lines. */
+    fun splitSections(lines: List<String>): Map<String, List<String>> {
+        val out = LinkedHashMap<String, MutableList<String>>()
+        var current: MutableList<String>? = null
+        for (l in lines) {
+            if (l.startsWith(SECTION)) {
+                current = out.getOrPut(l.removePrefix(SECTION).trim()) { ArrayList() }
+            } else {
+                current?.add(l)
+            }
+        }
+        return out
     }
 
     /** Blocks [pkg] in every user in [current] (keys are user ids). */

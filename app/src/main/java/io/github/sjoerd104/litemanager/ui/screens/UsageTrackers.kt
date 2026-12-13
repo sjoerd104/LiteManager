@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.sjoerd104.litemanager.ui.components.Placeholder
+import io.github.sjoerd104.litemanager.ui.components.LoadingInfoRow
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.data.AppUsageInfo
 import io.github.sjoerd104.litemanager.data.FoundTracker
@@ -39,23 +41,22 @@ import java.util.Date
 fun UsageSection(app: AppInfo, user: Int, holder: MutableState<AppUsageInfo?> = remember { mutableStateOf(null) }) {
     // Read by the page (OverviewPage), so it's there before this shows.
     val info by holder
-    Tile(Modifier.growWhenLoaded()) {
+    // Always the same rows (placeholders first, "—" when Android has no number), so the tile
+    // keeps its size and values fade in where they are.
+    Tile {
         val i = info
-        if (i == null) {
-            Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            return@Tile
-        }
-        i.storage?.let { s ->
-            InfoRow("App", formatBytes(s.appBytes))
-            InfoRow("Data", formatBytes(s.dataBytes))
-            InfoRow("Cache", formatBytes(s.cacheBytes))
-        }
-        i.lastUsed?.let { InfoRow("Last used", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))) }
-        i.wifi30d?.let { InfoRow("Wi-Fi, 30 days", formatBytes(it)) }
-        i.mobile30d?.let { InfoRow("Mobile data, 30 days", formatBytes(it)) }
-        if (i.storage == null && i.lastUsed == null && i.wifi30d == null) {
-            Text("Android didn't give any numbers for this app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        val st = i?.storage
+        fun v(get: (AppUsageInfo) -> String?): String? = if (i == null) null else get(i) ?: "—"
+        LoadingInfoRow("App", v { st?.appBytes?.let(::formatBytes) }, placeholderWidth = 64.dp)
+        LoadingInfoRow("Data", v { st?.dataBytes?.let(::formatBytes) }, placeholderWidth = 64.dp)
+        LoadingInfoRow("Cache", v { st?.cacheBytes?.let(::formatBytes) }, placeholderWidth = 64.dp)
+        LoadingInfoRow(
+            "Last used",
+            v { it.lastUsed?.let { t -> DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(t)) } },
+            placeholderWidth = 130.dp,
+        )
+        LoadingInfoRow("Wi-Fi, 30 days", v { it.wifi30d?.let(::formatBytes) }, placeholderWidth = 64.dp)
+        LoadingInfoRow("Mobile data, 30 days", v { it.mobile30d?.let(::formatBytes) }, placeholderWidth = 64.dp)
     }
 }
 
@@ -98,7 +99,10 @@ fun TrackersSection(
         val list = all?.filter { it.confirmed }
         val standBy = all?.filterNot { it.confirmed }.orEmpty()
         when {
-            list == null -> Text("Scanning the app's code…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            list == null -> Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Scanning the app's code", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Placeholder(width = 64.dp)
+            }
             list.isEmpty() -> Text("No known trackers found.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> list.take(15).forEach { TrackerRow(it) }
         }

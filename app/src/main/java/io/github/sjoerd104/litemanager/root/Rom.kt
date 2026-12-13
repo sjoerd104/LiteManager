@@ -52,6 +52,9 @@ object Rom {
     }
 
     /** Reads the properties once and remembers the result. */
+    /** The skin if it was read already (null before the first [detect]). */
+    val known: RomInfo? get() = cached
+
     suspend fun detect(): RomInfo {
         cached?.let { return it }
         val props = parseProps(Root.exec("getprop").out)

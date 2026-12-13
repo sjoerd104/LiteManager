@@ -88,6 +88,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * an app's details) shows it straight away instead of reading battery stats again.
      */
     var wakelockCache: Triple<Ledger, Snapshot, Long>? = null
+
+    /**
+     * Last read of each app page's background state (by package) and usage (by "package:user").
+     * Shown at once when the page opens again, while a fresh read replaces it.
+     */
+    val bgStateCache = HashMap<String, Map<Int, io.github.sjoerd104.litemanager.root.BackgroundState>>()
+    val usageCache = HashMap<String, io.github.sjoerd104.litemanager.data.AppUsageInfo>()
     val settings = SettingsStore(application)
 
     private val allApps = MutableStateFlow<List<AppInfo>>(emptyList())
@@ -212,6 +219,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refresh()
+        // Known before any app page opens, so its ColorOS row is laid out from the start.
+        viewModelScope.launch { io.github.sjoerd104.litemanager.root.Rom.detect() }
         compileSelfOnce()
         viewModelScope.launch(Dispatchers.IO) { _hasBackupPassword.value = BackupPassword.isSet(getApplication()) }
     }
