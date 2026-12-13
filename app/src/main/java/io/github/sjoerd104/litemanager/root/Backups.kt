@@ -402,17 +402,15 @@ object Backups {
         meta.backgroundMode?.let { mode ->
             if (!AppOps.set(pkg, "RUN_ANY_IN_BACKGROUND", mode, user).isSuccess) notes += "background setting not restored"
         }
-        // ColorOS's own Allow / Smart / Restrict choice: Allow can be set through its battery
-        // app (OplusBattery); Restrict can't, so the result says to set it again.
+        // ColorOS's own Allow / Smart / Restrict choice can't be set from outside (its battery
+        // app's "power control white list" call is a different, system-managed list that greys
+        // the choice out), so the result tells the user to set it again.
         if (user == 0 && meta.colorOsBattery != null && meta.colorOsBattery != "Smart") {
             val now = Root.exec("cat ${BackgroundControl.COLOROS_BATTERY_FILE}").takeIf { it.isSuccess }
                 ?.let { BackgroundControl.parseColorOsMode(it.out.joinToString("\n"), pkg) }
             if (now != meta.colorOsBattery) {
-                val allowedBack = meta.colorOsBattery == "Allowed" && OplusBattery.setAllowed(context, pkg, true).isSuccess
-                if (!allowedBack) {
-                    notes += if (meta.colorOsBattery == "Allowed") "set ColorOS battery to Allow background activity again"
-                    else "set ColorOS battery to Restrict again"
-                }
+                val choice = if (meta.colorOsBattery == "Allowed") "Allow background activity" else "Restrict background activity"
+                notes += "ColorOS battery not restored, it was \"$choice\": set it yourself (app details > ColorOS battery)"
             }
         }
 
