@@ -4,10 +4,8 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,6 +65,7 @@ import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.root.Users
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
+import io.github.sjoerd104.litemanager.ui.components.Expand
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import io.github.sjoerd104.litemanager.ui.components.RoundAction
@@ -306,7 +305,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                 }
             }
             item(key = "procs") {
-                AnimatedVisibility(processesOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                AnimatedVisibility(processesOpen, enter = Expand.enter, exit = Expand.exit) {
                     Tile {
                         copies.forEach { copy ->
                             ProcessRows(

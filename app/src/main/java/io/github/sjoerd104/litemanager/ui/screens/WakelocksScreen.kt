@@ -4,10 +4,8 @@ import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +26,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
+import io.github.sjoerd104.litemanager.ui.components.Expand
 import io.github.sjoerd104.litemanager.ui.components.PullRefresh
 import io.github.sjoerd104.litemanager.ui.components.GroupTile
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
@@ -153,23 +152,20 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         read()
     }
 
-    ScreenScaffold(
-        title = "Wakelocks",
-        actions = {
-            IconButton(onClick = {
-                scope.launch {
-                    val r = WakelockStore.reset(context)
-                    if (r != null) {
-                        ledger = r.first
-                        snap = r.second
-                        vm.wakelockCache = Triple(r.first, r.second, System.currentTimeMillis())
-                        range = WakeRange.Reset
-                        snackbar.showSnackbar("Counting from now")
-                    }
-                }
-            }) { Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset") }
-        },
-    ) { padding ->
+    fun resetNow() {
+        scope.launch {
+            val r = WakelockStore.reset(context)
+            if (r != null) {
+                ledger = r.first
+                snap = r.second
+                vm.wakelockCache = Triple(r.first, r.second, System.currentTimeMillis())
+                range = WakeRange.Reset
+                snackbar.showSnackbar("Counting from now")
+            }
+        }
+    }
+
+    ScreenScaffold(title = "Wakelocks") { padding ->
         val l = ledger
         val s = snap
         if (s == null || l == null) {
@@ -201,7 +197,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                 LedgerMath.since(l, fullAt, s) to "Since ${date.format(Date(fullAt))} (accurate to about 15 minutes)."
             }
             WakeRange.Reset -> if (l.resetAt == 0L) {
-                null to "Tap the reset button at the top to start counting from now."
+                null to "Tap Reset to start counting from now."
             } else {
                 LedgerMath.since(l, l.resetAt, s) to "Since ${date.format(Date(l.resetAt))}."
             }
@@ -231,6 +227,13 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                                 InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
                                 InfoRow("Apps", groups.size.toString())
                                 Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                                if (range == WakeRange.Reset) {
+                                    FilledTonalButton(onClick = ::resetNow, modifier = Modifier.padding(top = 10.dp)) {
+                                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Reset")
+                                    }
+                                }
                             }
                         }
                     }
@@ -247,7 +250,9 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             expanded = expanded == g.uid,
                             onToggle = { expanded = if (expanded == g.uid) null else g.uid },
                             onOpenApp = onOpenApp,
-                            modifier = Modifier.animateItem(),
+                            // No placement animation: rows below an opening or closing row move
+                            // with it frame by frame instead of trailing behind on a spring.
+                            modifier = Modifier.animateItem(placementSpec = null),
                         )
                     }
                 } else if (range == WakeRange.FullCharge) {
@@ -304,7 +309,7 @@ private fun WakeGroupTile(
             }
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.rotate(arrow))
         }
-        AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(expanded, enter = Expand.enter, exit = Expand.exit) {
             Column(Modifier.padding(top = 10.dp)) {
                 g.tags.take(30).forEach { (tag, stat) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {

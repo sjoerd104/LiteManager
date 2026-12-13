@@ -58,14 +58,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GppGood
 import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -96,7 +94,7 @@ import io.github.sjoerd104.litemanager.ui.components.groupShape
 import io.github.sjoerd104.litemanager.ui.components.listPadding
 
 @Composable
-fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () -> Unit) {
+fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val apps by vm.visibleApps.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
@@ -134,30 +132,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     Box(Modifier.fillMaxSize()) {
     ScreenScaffold(
         title = if (selecting) "${selected.size} selected" else "Apps",
-        onBack = if (selecting && batch == null) vm::clearSelection else null,
-        backIcon = Icons.Rounded.Close,
         flatBar = true,
-        actions = {
-          if (selecting) {
-            IconButton(onClick = { vm.selectAll(apps.map { it.packageName }) }, enabled = batch == null) {
-                Icon(Icons.Rounded.SelectAll, contentDescription = "Select all shown")
-            }
-          } else {
-            IconButton(onClick = onInstallApk) { Icon(Icons.Rounded.InstallMobile, contentDescription = "Install APK") }
-            Box {
-                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = "Sort") }
-                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                    AppSort.entries.forEach { s ->
-                        DropdownMenuItem(
-                            text = { Text(s.title) },
-                            leadingIcon = { if (s == sort) Icon(Icons.Rounded.Check, contentDescription = null) },
-                            onClick = { vm.setSort(s); sortMenu = false },
-                        )
-                    }
-                }
-            }
-          }
-        },
     ) { padding ->
         PullRefresh(onRefresh = { vm.reloadApps() }, Modifier.padding(padding).fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
@@ -195,18 +170,36 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                         if (count == null) {
                             Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
                         } else {
-                            Text(
-                                buildString {
-                                    append("$count apps • ")
-                                    append(if (filter == AppFilter.Unused && sort == AppSort.Name) "longest unused first" else sort.title)
-                                    if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
-                                    if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
-                                    if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                            )
+                            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    buildString {
+                                        append("$count apps")
+                                        if (filter == AppFilter.Unused && sort == AppSort.Name) append(" • longest unused first")
+                                        if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
+                                        if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
+                                        if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box {
+                                    TextButton(onClick = { sortMenu = true }) {
+                                        Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(sort.title)
+                                    }
+                                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                        AppSort.entries.forEach { s ->
+                                            DropdownMenuItem(
+                                                text = { Text(s.title) },
+                                                leadingIcon = { if (s == sort) Icon(Icons.Rounded.Check, contentDescription = null) },
+                                                onClick = { vm.setSort(s); sortMenu = false },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -249,7 +242,12 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
         enter = slideInVertically { it * 2 } + fadeIn(),
         exit = slideOutVertically { it * 2 } + fadeOut(),
     ) {
-        BatchBar(batch, onAction = ::start)
+        BatchBar(
+            batch,
+            onAction = ::start,
+            onCancel = vm::clearSelection,
+            onSelectAll = { vm.selectAll(apps.map { it.packageName }) },
+        )
     }
     }
 
@@ -343,9 +341,11 @@ private val BACKGROUND_ACTIONS = listOf(
 
 /** Floating pill with the batch actions, or the progress while one runs. */
 @Composable
-private fun BatchBar(progress: BatchProgress?, onAction: (BatchAction) -> Unit) {
+private fun BatchBar(progress: BatchProgress?, onAction: (BatchAction) -> Unit, onCancel: () -> Unit, onSelectAll: () -> Unit) {
     var backgroundMenu by remember { mutableStateOf(false) }
     SelectionActionBar(progress) {
+        item { RoundAction(Icons.Rounded.Close, "Cancel", onCancel) }
+        item { RoundAction(Icons.Rounded.SelectAll, "All", onSelectAll) }
         items(BatchAction.entries.filter { it !in BACKGROUND_ACTIONS && it != BatchAction.Uninstall }) { a ->
             RoundAction(a.icon(), a.shortLabel(), { onAction(a) })
         }

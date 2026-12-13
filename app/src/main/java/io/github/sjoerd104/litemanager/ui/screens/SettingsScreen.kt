@@ -42,6 +42,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Lock
@@ -98,7 +99,7 @@ import kotlinx.coroutines.launch
 private const val REPO_URL = "https://github.com/sjoerd104/LiteManager"
 
 @Composable
-fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
+fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s by vm.settings.settings.collectAsStateWithLifecycle(AppSettings())
@@ -323,18 +324,23 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
             }
 
             item(key = "tools") { SectionLabel("Tools") }
+            item(key = "install-apk") {
+                GroupTile(0, 5, onClick = onInstallApk) {
+                    TileRow("Install APK", subtitle = "Install an APK or split APKs (.apks, .apkm, .xapk) from a file", icon = Icons.Rounded.InstallMobile)
+                }
+            }
             item(key = "logcat") {
-                GroupTile(0, 4, onClick = onOpenLogs) {
+                GroupTile(1, 5, onClick = onOpenLogs) {
                     TileRow("Logcat", subtitle = "Live system log, with filters and search. Each app also has its own Logs button", icon = Icons.AutoMirrored.Rounded.Subject)
                 }
             }
             item(key = "clear-caches") {
-                GroupTile(1, 4, onClick = { clearCaches = true }) {
+                GroupTile(2, 5, onClick = { clearCaches = true }) {
                     TileRow("Clear caches", subtitle = "Of all user apps, system apps or both. Shows how much it frees first", icon = Icons.Rounded.CleaningServices)
                 }
             }
             item(key = "setup-export") {
-                GroupTile(2, 4, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
+                GroupTile(3, 5, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
                     TileRow(
                         "Export setup",
                         subtitle = "Settings and all blocks (background, data, wake-ups, components) to a file. The backup password isn't included",
@@ -343,7 +349,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
                 }
             }
             item(key = "setup-import") {
-                GroupTile(3, 4, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
+                GroupTile(4, 5, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
                     TileRow(
                         "Import setup",
                         subtitle = if (setupBusy) "Importing…" else "Sets everything from an exported file again. After a clean flash, restore your apps first",

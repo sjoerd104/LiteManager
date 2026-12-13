@@ -1,11 +1,12 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.RoundAction
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.animateContentSize
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +29,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -164,30 +163,21 @@ fun LogsScreen(packageName: String?, user: Int, onBack: () -> Unit) {
         if (follow && shown.isNotEmpty()) listState.scrollToItem(shown.lastIndex)
     }
 
+    fun share() {
+        scope.launch {
+            val name = "logcat-${packageName ?: "all"}-${System.currentTimeMillis() / 1000}.txt"
+            val file = LogcatStream.writeForSharing(context.cacheDir, name, shown)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.startActivity(Intent.createChooser(send, "Share log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
     ScreenScaffold(
         title = appLabel?.let { "Logs: $it" } ?: "Logcat",
         onBack = onBack,
-        actions = {
-            IconButton(onClick = { paused = !paused }) {
-                Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, contentDescription = if (paused) "Resume" else "Pause")
-            }
-            IconButton(onClick = { all = emptyList() }) {
-                Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear the view")
-            }
-            IconButton(onClick = {
-                scope.launch {
-                    val name = "logcat-${packageName ?: "all"}-${System.currentTimeMillis() / 1000}.txt"
-                    val file = LogcatStream.writeForSharing(context.cacheDir, name, shown)
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_STREAM, uri)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    context.startActivity(Intent.createChooser(send, "Share log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }) {
-                Icon(Icons.Rounded.Share, contentDescription = "Share what's shown")
-            }
-        },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             Column(Modifier.fillMaxSize()) {
@@ -234,17 +224,27 @@ fun LogsScreen(packageName: String?, user: Int, onBack: () -> Unit) {
                             }
                         })
                     }
-                    item { Box(Modifier.navigationBarsPadding().padding(bottom = 24.dp)) }
+                    item { Box(Modifier.navigationBarsPadding().padding(bottom = 108.dp)) }
                 }
             }
-            AnimatedVisibility(
-                visible = !follow && shown.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
+            // Controls at the bottom, within reach of a thumb.
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 6.dp,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp),
             ) {
-                SmallFloatingActionButton(onClick = { follow = true }) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Follow new lines")
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp).animateContentSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    RoundAction(
+                        if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                        if (paused) "Resume" else "Pause",
+                        { paused = !paused },
+                    )
+                    RoundAction(Icons.Rounded.DeleteSweep, "Clear", { all = emptyList() })
+                    RoundAction(Icons.Rounded.Share, "Share", ::share, enabled = shown.isNotEmpty())
+                    if (!follow && shown.isNotEmpty()) {
+                        RoundAction(Icons.Rounded.KeyboardArrowDown, "Newest", { follow = true })
+                    }
                 }
             }
         }

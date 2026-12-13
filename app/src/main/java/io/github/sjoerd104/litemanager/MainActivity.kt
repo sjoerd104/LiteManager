@@ -288,7 +288,6 @@ private fun AppShell(settings: AppSettings) {
                             AppsScreen(
                                 vm,
                                 onOpenApp = { open(Route.App(it)) },
-                                onInstallApk = installApk,
                             )
                         }
                     }
@@ -299,7 +298,7 @@ private fun AppShell(settings: AppSettings) {
                         }
                     }
                     entry<Route.Backups> { PassThroughWhenLeaving { BackupsScreen(vm) } }
-                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm, onOpenLogs = { open(Route.Logs()) }) } }
+                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm, onOpenLogs = { open(Route.Logs()) }, onInstallApk = installApk) } }
                     entry<Route.App> { r ->
                         PassThroughWhenLeaving { AppDetailScreen(vm, r.pkg, onBack = goBack, onOpenLogs = { user -> open(Route.Logs(r.pkg, user)) }) }
                     }

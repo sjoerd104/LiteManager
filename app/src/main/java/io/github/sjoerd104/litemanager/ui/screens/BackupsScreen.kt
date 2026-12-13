@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -106,16 +105,7 @@ fun BackupsScreen(vm: AppsViewModel) {
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
             title = if (selecting) "${selected.size} selected" else "Backups",
-            onBack = if (selecting && batch == null) vm::clearBackupSelection else null,
-            backIcon = Icons.Rounded.Close,
             flatBar = true,
-            actions = {
-                if (selecting) {
-                    IconButton(onClick = { vm.selectAllBackups(shown.map { it.dir }) }, enabled = batch == null) {
-                        Icon(Icons.Rounded.SelectAll, contentDescription = "Select all shown")
-                    }
-                }
-            },
         ) { padding ->
             if (list == null) {
                 Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
@@ -174,6 +164,8 @@ fun BackupsScreen(vm: AppsViewModel) {
             exit = slideOutVertically { it * 2 } + fadeOut(),
         ) {
             SelectionActionBar(batch) {
+                item { RoundAction(Icons.Rounded.Close, "Cancel", vm::clearBackupSelection) }
+                item { RoundAction(Icons.Rounded.SelectAll, "All", { vm.selectAllBackups(shown.map { it.dir }) }) }
                 item { RoundAction(Icons.Rounded.Restore, "Restore", { vm.restore(picked) }) }
                 item { RoundAction(Icons.Rounded.DeleteForever, "Delete", { confirmDelete = picked }, danger = true) }
             }
