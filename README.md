@@ -57,7 +57,7 @@ Get the latest APK from [Releases](../../releases). LiteManager checks for new r
 (can be turned off in Settings), or add it to [Obtainium](https://github.com/ImranR98/Obtainium)
 in one tap:
 
-[![Add to Obtainium](https://img.shields.io/badge/Obtainium-Add%20LiteManager-6750A4)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/sjoerd104/LiteManager)
+[![Add to Obtainium](https://img.shields.io/badge/Obtainium-Add%20LiteManager-6750A4)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fsjoerd104%2FLiteManager)
 
 Release APKs are signed with this certificate (SHA-256), so you can check that an APK is the real one:
 ```
