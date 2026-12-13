@@ -38,7 +38,10 @@ object AccountRestorer {
         val pkg = args[2]
         val accounts = Accounts.fromJson(json)
 
+        // Deprecated for apps (they can't change uid), but this runs as root outside any app.
+        @Suppress("DEPRECATION")
         Os.setgid(uid)
+        @Suppress("DEPRECATION")
         Os.setuid(uid)
 
         val binder = Class.forName("android.os.ServiceManager")

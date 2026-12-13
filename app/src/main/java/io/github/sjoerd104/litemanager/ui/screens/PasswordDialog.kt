@@ -4,31 +4,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.sjoerd104.litemanager.data.BackupPassword
 
 /** Sets (or changes) the password that encrypts logins in backups. */
 @Composable
 fun PasswordDialog(isChange: Boolean, onSave: (String) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
-    var first by remember { mutableStateOf("") }
-    var second by remember { mutableStateOf("") }
+    val firstState = rememberTextFieldState()
+    val secondState = rememberTextFieldState()
+    val first = firstState.text.toString()
+    val second = secondState.text.toString()
     val tooShort = first.length < BackupPassword.MIN_LENGTH
     val mismatch = second.isNotEmpty() && second != first
     AlertDialog(
@@ -51,8 +48,8 @@ fun PasswordDialog(isChange: Boolean, onSave: (String) -> Unit, onRemove: (() ->
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
-                PasswordField(first, "Password", Modifier.padding(top = 12.dp)) { first = it }
-                PasswordField(second, "Repeat password", Modifier.padding(top = 8.dp)) { second = it }
+                PasswordField(firstState, "Password", Modifier.padding(top = 12.dp))
+                PasswordField(secondState, "Repeat password", Modifier.padding(top = 8.dp))
                 val hint = when {
                     first.isNotEmpty() && tooShort -> "At least ${BackupPassword.MIN_LENGTH} characters"
                     mismatch -> "The passwords don't match"
@@ -76,14 +73,10 @@ fun PasswordDialog(isChange: Boolean, onSave: (String) -> Unit, onRemove: (() ->
 }
 
 @Composable
-internal fun PasswordField(value: String, label: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+internal fun PasswordField(state: TextFieldState, label: String, modifier: Modifier = Modifier) {
+    OutlinedSecureTextField(
+        state = state,
         label = { Text(label) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = modifier.fillMaxWidth(),
     )
 }

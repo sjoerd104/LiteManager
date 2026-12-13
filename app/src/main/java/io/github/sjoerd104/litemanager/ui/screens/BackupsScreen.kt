@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import io.github.sjoerd104.litemanager.data.AppSettings
 import io.github.sjoerd104.litemanager.root.BackupMeta
 import io.github.sjoerd104.litemanager.root.BackupParts
@@ -288,7 +289,8 @@ fun RestoreDialog(
     var external by remember { mutableStateOf(has.external) }
     var obb by remember { mutableStateOf(has.obb) }
     var accounts by remember { mutableStateOf(has.accounts) }
-    var password by remember { mutableStateOf("") }
+    val passwordState = rememberTextFieldState()
+    val password = passwordState.text.toString()
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
     val date = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     AlertDialog(
@@ -316,7 +318,7 @@ fun RestoreDialog(
                 if (has.obb) PartCheck("Expansion files (OBB)", obb) { obb = it }
                 if (has.accounts) PartCheck("Logins (Android accounts)", accounts) { accounts = it }
                 if (accounts && !hasPassword) {
-                    PasswordField(password, "Backup password", Modifier.padding(top = 4.dp)) { password = it }
+                    PasswordField(passwordState, "Backup password", Modifier.padding(top = 4.dp))
                     Text(
                         "No backup password is saved on this phone. Type the one this backup was made with, " +
                             "or save it in Settings > Backup password.",
