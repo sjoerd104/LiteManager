@@ -15,7 +15,14 @@
   - Saved to Internal storage/LiteManager/Backups, or a folder you pick in Settings
 - Back up asks what to include: APK and app data are ticked, external data and OBB are offered
   only when the selected apps have them
-- Restoring an app that isn't installed explains that Keystore/account logins can't come back
+- Logins: an app's Android accounts (Settings > Accounts; e.g. the GitHub app keeps its login
+  there) can be backed up, encrypted with a backup password (PBKDF2 + AES-256-GCM). Restore
+  adds them back through Android's account service as the app itself, so they also come back
+  after a clean flash or on another phone. Set the password in Settings > Backup password
+  (kept on the phone with LiteManager's own Keystore key); after a clean flash you type it
+  when restoring
+- Restoring an app that isn't installed explains which logins come back and that logins locked
+  to the phone's security chip (Keystore) can't move with any backup
 - Batches run in the background with a progress notification; the result shows wherever you are
 - Batch bar: the six background on/off actions are grouped under one "Background" button
 - Selected apps show a full check tile instead of a circle over the icon
