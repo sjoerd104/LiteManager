@@ -20,12 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.sjoerd104.litemanager.data.AppInfo
-import io.github.sjoerd104.litemanager.data.AppUsage
 import io.github.sjoerd104.litemanager.data.AppUsageInfo
 import io.github.sjoerd104.litemanager.data.FoundTracker
 import io.github.sjoerd104.litemanager.data.Trackers
 import io.github.sjoerd104.litemanager.root.Components
-import io.github.sjoerd104.litemanager.root.Users
 import io.github.sjoerd104.litemanager.ui.components.growWhenLoaded
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
@@ -39,11 +37,7 @@ import java.util.Date
 /** App size, last use and data use for the selected copy ([user]) of [app]. */
 @Composable
 fun UsageSection(app: AppInfo, user: Int, holder: MutableState<AppUsageInfo?> = remember { mutableStateOf(null) }) {
-    val context = LocalContext.current
-    // Read once per page (see BackgroundSection), so scrolling back doesn't redo it.
-    LaunchedEffect(app.packageName, user) {
-        if (holder.value == null) holder.value = AppUsage.info(context, app.packageName, Users.uidFor(user, app.uid), user)
-    }
+    // Read by the page (OverviewPage), so it's there before this shows.
     val info by holder
     Tile(Modifier.growWhenLoaded()) {
         val i = info

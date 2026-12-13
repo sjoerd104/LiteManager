@@ -1,5 +1,11 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.animation.core.tween
+import io.github.sjoerd104.litemanager.root.BackgroundControl
+import io.github.sjoerd104.litemanager.data.AppUsage
+import kotlinx.coroutines.delay
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
@@ -141,6 +147,21 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     val usageInfo = remember(app.packageName, user) { mutableStateOf<AppUsageInfo?>(null) }
     val trackersFound = remember(app.packageName, app.versionCode) { mutableStateOf<List<FoundTracker>?>(null) }
     val trackerComps = remember(app.packageName) { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Read right away (not when the section items first show), so the page can wait for them.
+    LaunchedEffect(app.packageName, userIds) {
+        if (app.isInstalled && bgStates.value == null) bgStates.value = BackgroundControl.states(app.packageName, app.uid, userIds)
+    }
+    LaunchedEffect(app.packageName, user) {
+        if (app.isInstalled && usageInfo.value == null) {
+            usageInfo.value = AppUsage.info(context, app.packageName, Users.uidFor(user, app.uid), user)
+        }
+    }
+    var waited by remember(app.packageName) { mutableStateOf(false) }
+    LaunchedEffect(app.packageName) {
+        delay(SECTIONS_MAX_WAIT_MS)
+        waited = true
+    }
+    val ready = waited || !app.isInstalled || (bgStates.value != null && usageInfo.value != null)
 
     val systemWarning = "${app.label} is a system app. Removing the wrong system app can break features " +
         "or cause a bootloop. Only continue if you know what it does."
@@ -321,32 +342,36 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             }
         }
 
-        if (app.isInstalled) {
-            item(key = "bg-label", contentType = "bg-label") { SectionLabel("Background") }
-            item(key = "bg", contentType = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }, statesHolder = bgStates) }
-        }
-
-        if (app.isInstalled) {
-            item(key = "usage-label", contentType = "usage-label") { SectionLabel("Storage and usage") }
-            item(key = "usage", contentType = "usage") { UsageSection(app, user, usageInfo) }
-            item(key = "trackers-label", contentType = "trackers-label") { SectionLabel("Trackers") }
-            item(key = "trackers", contentType = "trackers") { TrackersSection(app, trackersFound, trackerComps) }
-        }
-
-        item(key = "info-label", contentType = "info-label") { SectionLabel("Details") }
-        item(key = "info", contentType = "info") {
-            val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-            Tile {
-                InfoRow("Version", "${app.versionName} (${app.versionCode})")
-                InfoRow("UID", if (isClone) Users.uidFor(user, app.uid).toString() else app.uid.toString())
-                if (userIds.size > 1) InfoRow("Clones", userIds.drop(1).joinToString { vm.userLabel(it) })
-                InfoRow("Target SDK", app.targetSdk.toString())
-                InfoRow("Min SDK", app.minSdk.toString())
-                InfoRow("Installed", date.format(Date(app.firstInstallTime)))
-                InfoRow("Updated", date.format(Date(app.lastUpdateTime)))
-                InfoRow("APK", app.sourceDir)
-                InfoRow("Data", if (isClone) app.dataDir.replace("/user/0/", "/user/$user/") else app.dataDir)
+        // Sections below wait until the background state and usage are read (or a short time
+        // has passed), then fade in together, instead of popping in and pushing each other down.
+        if (ready) {
+            if (app.isInstalled) {
+                item(key = "bg-label", contentType = "bg-label") { FadeInItem { SectionLabel("Background") } }
+                item(key = "bg", contentType = "bg") { FadeInItem { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }, statesHolder = bgStates) } }
             }
+
+            if (app.isInstalled) {
+                item(key = "usage-label", contentType = "usage-label") { FadeInItem { SectionLabel("Storage and usage") } }
+                item(key = "usage", contentType = "usage") { FadeInItem { UsageSection(app, user, usageInfo) } }
+                item(key = "trackers-label", contentType = "trackers-label") { FadeInItem { SectionLabel("Trackers") } }
+                item(key = "trackers", contentType = "trackers") { FadeInItem { TrackersSection(app, trackersFound, trackerComps) } }
+            }
+
+            item(key = "info-label", contentType = "info-label") { FadeInItem { SectionLabel("Details") } }
+            item(key = "info", contentType = "info") { FadeInItem {
+                val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                Tile {
+                    InfoRow("Version", "${app.versionName} (${app.versionCode})")
+                    InfoRow("UID", if (isClone) Users.uidFor(user, app.uid).toString() else app.uid.toString())
+                    if (userIds.size > 1) InfoRow("Clones", userIds.drop(1).joinToString { vm.userLabel(it) })
+                    InfoRow("Target SDK", app.targetSdk.toString())
+                    InfoRow("Min SDK", app.minSdk.toString())
+                    InfoRow("Installed", date.format(Date(app.firstInstallTime)))
+                    InfoRow("Updated", date.format(Date(app.lastUpdateTime)))
+                    InfoRow("APK", app.sourceDir)
+                    InfoRow("Data", if (isClone) app.dataDir.replace("/user/0/", "/user/$user/") else app.dataDir)
+                }
+            } }
         }
     }
 
@@ -392,4 +417,13 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
     }
+}
+
+/** Longest the sections wait for their data before showing anyway (the rest grows in). */
+private const val SECTIONS_MAX_WAIT_MS = 700L
+
+/** A list item that fades in when it first appears, without sliding. */
+@Composable
+private fun LazyItemScope.FadeInItem(content: @Composable () -> Unit) {
+    Box(Modifier.animateItem(fadeInSpec = tween(250), placementSpec = null, fadeOutSpec = null)) { content() }
 }

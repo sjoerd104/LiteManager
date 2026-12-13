@@ -4,7 +4,7 @@
 - No more buttons in the top bar: pull down to refresh, sort above the app list, select all and cancel in the bottom bar, Wakelocks reset on the Since reset tab, Logcat controls at the bottom
 - Install APK moved to Settings > Tools
 - Wakelocks: clearer tag list with short names, what each tag is and a bar per tag; tap a tag to copy it
-- Fixes: snappier opening and closing of Wakelocks rows; no more growing tiles while scrolling; tidier What's new and update notes
+- Fixes: snappier opening and closing of Wakelocks rows; app details sections fade in together instead of popping in; no more growing tiles while scrolling; tidier What's new and update notes
 
 ## v0.5.3
 - Encrypted backups (optional): APKs and data encrypted with your backup password

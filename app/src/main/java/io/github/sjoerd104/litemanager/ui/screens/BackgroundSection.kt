@@ -56,7 +56,8 @@ fun BackgroundSection(
     var reload by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(app.packageName, userIds, reload) {
-        if (reload == 0 && states != null) return@LaunchedEffect
+        // The first read is done by the page (OverviewPage); this reads again after a change.
+        if (reload == 0) return@LaunchedEffect
         states = BackgroundControl.states(app.packageName, app.uid, userIds)
     }
 
