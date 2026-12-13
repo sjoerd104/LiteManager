@@ -22,7 +22,7 @@ object Expand {
     private val Decelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     val enter: EnterTransition =
-        expandVertically(tween(300, easing = Decelerate), expandFrom = Alignment.Top) +
+        expandVertically(tween(320, easing = Decelerate), expandFrom = Alignment.Top) +
             fadeIn(tween(150, easing = LinearEasing))
 
     /** For a tile whose content arrives later: grows into place once, with the same feel. */

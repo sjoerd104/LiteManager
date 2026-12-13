@@ -1,5 +1,9 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import io.github.sjoerd104.litemanager.ui.components.keepInView
 import kotlinx.coroutines.Job
 import androidx.compose.ui.platform.LocalDensity
@@ -342,29 +346,39 @@ private fun WakeGroupTile(
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.rotate(arrow))
         }
         AnimatedVisibility(expanded, enter = Expand.enter, exit = Expand.exit) {
+            // Opens to the biggest few tags (a short, quick unfold even for apps with dozens),
+            // with the rest one tap away. Rows roll in one after another.
+            var showAll by remember { mutableStateOf(false) }
             Column(Modifier.padding(top = 12.dp)) {
                 // The tags sit in an inset block; each bar is relative to the app's biggest tag.
                 val top = g.tags.maxOfOrNull { it.second.ms }?.coerceAtLeast(1L) ?: 1L
+                val first = g.tags.take(TAG_PREVIEW)
+                val rest = g.tags.drop(TAG_PREVIEW)
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(vertical = 4.dp),
                 ) {
-                    g.tags.take(30).forEach { (tag, stat) ->
-                        TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) })
+                    first.forEachIndexed { n, (tag, stat) ->
+                        TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }, Modifier.rollIn(n))
                     }
-                    if (g.tags.size > 30) {
-                        Text(
-                            "+${g.tags.size - 30} more",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        )
+                    if (rest.isNotEmpty()) {
+                        AnimatedVisibility(showAll, enter = Expand.enter, exit = Expand.exit) {
+                            Column {
+                                rest.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }) }
+                            }
+                        }
+                        TextButton(
+                            onClick = { showAll = !showAll },
+                            modifier = Modifier.padding(horizontal = 4.dp).rollIn(first.size),
+                        ) {
+                            Text(if (showAll) "Show fewer" else "Show all ${g.tags.size} tags")
+                        }
                     }
                 }
                 if (g.packageName != null) {
                     FilledTonalButton(
                         onClick = { onOpenApp(g.packageName) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).rollIn(first.size + 1),
                     ) { Text("Open details & block") }
                 }
             }
@@ -374,10 +388,10 @@ private fun WakeGroupTile(
 
 /** One tag: short name, what it is, its share as a thin bar, and time and count on the right. Tap copies the full tag. */
 @Composable
-private fun TagRow(tag: String, stat: WakeStat, fraction: Float, onCopy: () -> Unit) {
+private fun TagRow(tag: String, stat: WakeStat, fraction: Float, onCopy: () -> Unit, modifier: Modifier = Modifier) {
     val name = remember(tag) { TagNames.describe(tag) }
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Copy tag", onClick = onCopy).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().clickable(onClickLabel = "Copy tag", onClick = onCopy).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -397,5 +411,25 @@ private fun TagRow(tag: String, stat: WakeStat, fraction: Float, onCopy: () -> U
                 Text("${stat.count}×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** Tags shown when a row opens; the rest sit behind "Show all". */
+private const val TAG_PREVIEW = 8
+
+/**
+ * Fades the [index]th row in and lets it drop the last few dp into place, a little after the
+ * one above it, so an opening list rolls out from the top instead of appearing at once.
+ */
+@Composable
+private fun Modifier.rollIn(index: Int): Modifier {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(durationMillis = 220, delayMillis = 30 + index * 28, easing = LinearOutSlowInEasing))
+    }
+    val shift = with(LocalDensity.current) { 10.dp.toPx() }
+    return graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * -shift
     }
 }
