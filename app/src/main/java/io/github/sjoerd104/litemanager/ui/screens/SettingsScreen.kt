@@ -5,6 +5,7 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material3.DropdownMenu
@@ -86,6 +87,8 @@ fun SettingsScreen(vm: AppsViewModel) {
     val rom by produceState<RomInfo?>(null) { value = Rom.detect() }
     val snackbar = LocalSnackbar.current
     var locationMenu by remember { mutableStateOf(false) }
+    var passwordDialog by remember { mutableStateOf(false) }
+    val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
     // Android's folder picker; the folder is turned into a path root can write to.
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -186,7 +189,7 @@ fun SettingsScreen(vm: AppsViewModel) {
 
             item(key = "bk") { SectionLabel("Backups") }
             item(key = "bk-dir") {
-                GroupTile(0, 3, onClick = { locationMenu = true }) {
+                GroupTile(0, 4, onClick = { locationMenu = true }) {
                     TileRow(
                         "Location",
                         subtitle = Backups.displayPath(s.backupDir) + if (s.backupDir == Backups.DEFAULT_DIR) " (default)" else "",
@@ -211,7 +214,7 @@ fun SettingsScreen(vm: AppsViewModel) {
                 }
             }
             item(key = "bk-ext") {
-                GroupTile(1, 3) {
+                GroupTile(1, 4) {
                     SwitchTileRow(
                         "Include external data",
                         "Android/data of each app. Can be big for games. APK and app data are always included.",
@@ -221,13 +224,23 @@ fun SettingsScreen(vm: AppsViewModel) {
                 }
             }
             item(key = "bk-obb") {
-                GroupTile(2, 3) {
+                GroupTile(2, 4) {
                     SwitchTileRow(
                         "Include expansion files (OBB)",
                         "Android/obb, mostly game downloads.",
                         s.backupObb,
                         icon = Icons.Rounded.Inventory2,
                     ) { scope.launch { store.setBackupObb(it) } }
+                }
+            }
+            item(key = "bk-pw") {
+                GroupTile(3, 4, onClick = { passwordDialog = true }) {
+                    TileRow(
+                        "Backup password",
+                        subtitle = if (hasPassword) "Set. Logins (Android accounts) in backups are encrypted with it"
+                        else "Not set. Needed to back up logins, so they also come back after a clean flash",
+                        icon = Icons.Rounded.Key,
+                    )
                 }
             }
 
@@ -265,5 +278,21 @@ fun SettingsScreen(vm: AppsViewModel) {
                 }
             }
         }
+    }
+
+    if (passwordDialog) {
+        PasswordDialog(
+            isChange = hasPassword,
+            onSave = {
+                vm.setBackupPassword(it)
+                passwordDialog = false
+                scope.launch { snackbar.showSnackbar("Backup password saved") }
+            },
+            onRemove = if (hasPassword) ({
+                vm.setBackupPassword(null)
+                passwordDialog = false
+            }) else null,
+            onDismiss = { passwordDialog = false },
+        )
     }
 }

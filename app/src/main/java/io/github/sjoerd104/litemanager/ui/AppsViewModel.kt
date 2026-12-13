@@ -15,6 +15,8 @@ import io.github.sjoerd104.litemanager.data.BatchProgress
 import io.github.sjoerd104.litemanager.data.Debloat
 import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.root.BackgroundControl
+import io.github.sjoerd104.litemanager.data.BackupPassword
+import io.github.sjoerd104.litemanager.root.Accounts
 import io.github.sjoerd104.litemanager.root.BackupMeta
 import io.github.sjoerd104.litemanager.root.BackupParts
 import io.github.sjoerd104.litemanager.root.Backups
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Something that can be done to many selected apps at once. */
 enum class BatchAction(val title: String, val doing: String, val needsConfirm: Boolean = false) {
@@ -100,6 +103,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     /** Backups in the chosen folder; null until read. */
     val backups: StateFlow<List<BackupMeta>?> = _backups.asStateFlow()
 
+    private val _hasBackupPassword = MutableStateFlow(false)
+    /** Whether a backup password is saved on this phone (needed to back up logins). */
+    val hasBackupPassword: StateFlow<Boolean> = _hasBackupPassword.asStateFlow()
+
     private val _running = MutableStateFlow<List<RunningApp>>(emptyList())
     val running: StateFlow<List<RunningApp>> = _running.asStateFlow()
 
@@ -128,6 +135,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     init {
         refresh()
         compileSelfOnce()
+        viewModelScope.launch(Dispatchers.IO) { _hasBackupPassword.value = BackupPassword.isSet(getApplication()) }
     }
 
     /**
@@ -260,12 +268,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     /** Backs up one app with [parts]: the main user, plus the data of each of its clones. */
     private suspend fun backupApp(app: AppInfo, parts: BackupParts): CmdResult {
         val dir = settings.current().backupDir
-        val main = Backups.backup(getApplication(), app, 0, parts, dir)
+        val password = if (parts.accounts) BackupPassword.get(getApplication()) else null
+        val main = Backups.backup(getApplication(), app, 0, parts, dir, password)
         if (!main.isSuccess) return main
-        if (parts.data || parts.external) {
+        if (parts.data || parts.external || parts.accounts) {
             for (user in userIdsFor(app.packageName).drop(1)) {
                 // Clones use the main app's APK, so only their data is saved.
-                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir)
+                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir, password)
                 if (!r.isSuccess) return r
             }
         }
@@ -286,24 +295,39 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** Which optional parts each of [apps] has, for the backup dialog: (with external, with OBB). */
-    suspend fun availableParts(apps: List<AppInfo>): Pair<Int, Int> {
+    /** How many of the apps in a backup dialog have each optional part. */
+    data class PartCounts(val external: Int, val obb: Int, val accounts: Int)
+
+    /** Which optional parts each of [apps] has, for the backup dialog. */
+    suspend fun availableParts(apps: List<AppInfo>): PartCounts {
         var ext = 0
         var obb = 0
+        var accounts = 0
+        val counts = runCatching { Accounts.typeCounts() }.getOrDefault(emptyMap())
         for (app in apps) {
             val a = Backups.available(app.packageName)
             if (a.external) ext++
             if (a.obb) obb++
+            val types = withContext(Dispatchers.IO) { Accounts.accountTypes(getApplication(), app.packageName) }
+            if (types.any { (counts[it] ?: 0) > 0 }) accounts++
         }
-        return ext to obb
+        return PartCounts(ext, obb, accounts)
+    }
+
+    fun setBackupPassword(password: String?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            if (password == null) BackupPassword.clear(app) else BackupPassword.set(app, password)
+            _hasBackupPassword.value = BackupPassword.isSet(app)
+        }
     }
 
     /** Restores [metas] (main user before clones, so clones find the app installed). */
-    fun restore(metas: List<BackupMeta>, parts: BackupParts? = null): Boolean = BatchRunner.start(
+    fun restore(metas: List<BackupMeta>, parts: BackupParts? = null, password: String? = null): Boolean = BatchRunner.start(
         getApplication(), "Restore", "Restoring", metas.sortedWith(compareBy({ it.label.lowercase() }, { it.user })), { m ->
             if (m.user == 0) m.label else "${m.label} (${userLabel(m.user)})"
         },
-        work = { Backups.restore(getApplication(), it, parts ?: it.parts) },
+        work = { Backups.restore(getApplication(), it, parts ?: it.parts, password ?: BackupPassword.get(getApplication())) },
         after = {
             reloadQuietly()
             refreshBackups()

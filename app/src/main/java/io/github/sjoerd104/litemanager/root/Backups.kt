@@ -3,6 +3,7 @@ package io.github.sjoerd104.litemanager.root
 import android.content.Context
 import android.content.pm.PackageManager
 import io.github.sjoerd104.litemanager.data.AppInfo
+import io.github.sjoerd104.litemanager.data.BackupCrypto
 import io.github.sjoerd104.litemanager.data.Permissions
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,8 +17,10 @@ data class BackupParts(
     val external: Boolean = false,
     /** Android/obb/<pkg>, mostly game files. */
     val obb: Boolean = false,
+    /** The app's Android accounts (logins), encrypted with the backup password. */
+    val accounts: Boolean = false,
 ) {
-    val isEmpty get() = !apk && !data && !external && !obb
+    val isEmpty get() = !apk && !data && !external && !obb && !accounts
 }
 
 /** What one backup folder holds, read from its meta.json. */
@@ -31,7 +34,7 @@ data class BackupMeta(
     val time: Long,
     /** APK file names in the folder, base.apk first. */
     val apks: List<String>,
-    /** data, user_de, external, obb: the archives that exist. */
+    /** data, user_de, external, obb, accounts: the archives that exist. */
     val archives: List<String>,
     /** Runtime permissions that were granted, granted again on restore. */
     val permissions: List<String>,
@@ -39,7 +42,18 @@ data class BackupMeta(
     /** Folder of this backup; filled in when listing, not stored. */
     val dir: String = "",
 ) {
-    val parts get() = BackupParts(apk = apks.isNotEmpty(), data = "data" in archives || "user_de" in archives, external = "external" in archives, obb = "obb" in archives)
+    val parts get() = BackupParts(
+        apk = apks.isNotEmpty(),
+        data = "data" in archives || "user_de" in archives,
+        external = "external" in archives,
+        obb = "obb" in archives,
+        accounts = ACCOUNTS in archives,
+    )
+
+    companion object {
+        /** Archive name (file accounts.enc) of the encrypted Android accounts. */
+        const val ACCOUNTS = "accounts"
+    }
 }
 
 /**
@@ -50,6 +64,7 @@ data class BackupMeta(
  * - data.tar.gz (/data/user/<u>/<pkg>), user_de.tar.gz (/data/user_de/<u>/<pkg>),
  *   both without cache, code_cache and oat
  * - optional external.tar.gz (Android/data/<pkg> without cache) and obb.tar.gz
+ * - optional accounts.enc: the app's Android accounts, encrypted with the backup password
  *
  * Restore follows Neo Backup's approach: keep the app's own data folder (so Android's
  * owner and SELinux label stay right), empty it apart from the caches, unpack, then give
@@ -198,7 +213,7 @@ object Backups {
      * Backs up [app] for [user] into [root]. Works in "<folder>.tmp" and swaps it in at the
      * end, so a failed backup never destroys the previous one.
      */
-    suspend fun backup(context: Context, app: AppInfo, user: Int, parts: BackupParts, root: String): CmdResult {
+    suspend fun backup(context: Context, app: AppInfo, user: Int, parts: BackupParts, root: String, password: String? = null): CmdResult {
         val pkg = Root.checkPackage(app.packageName)
         val dir = "$root/${folderName(pkg, user)}"
         val tmp = "$dir.tmp"
@@ -243,6 +258,21 @@ object Backups {
             archives += name
         }
 
+        // Android accounts: only the app's own account types, encrypted with the password.
+        val notes = mutableListOf<String>()
+        if (parts.accounts && password != null) {
+            val saved = runCatching { Accounts.read(context, pkg, user) }
+            saved.onFailure { notes += "logins not saved: ${it.message}" }
+            val list = saved.getOrDefault(emptyList())
+            if (list.isNotEmpty()) {
+                val enc = BackupCrypto.encrypt(Accounts.toJson(list).toByteArray(), password)
+                val b64 = Base64.getEncoder().encodeToString(enc)
+                val w = Root.exec("echo $b64 | base64 -d > ${q("$tmp/accounts.enc")}")
+                if (!w.isSuccess) return fail(tmp, "Saving logins failed: ${w.message}")
+                archives += BackupMeta.ACCOUNTS
+            }
+        }
+
         val grants = Permissions.parseUserGrants(Root.exec("dumpsys package $pkg").out, user)
             ?.filterValues { it }?.keys?.toList().orEmpty()
         val size = Root.exec("du -sk ${q(tmp)}").out.firstOrNull()?.trim()?.substringBefore('\t')?.substringBefore(' ')?.toLongOrNull()?.times(1024) ?: 0
@@ -254,7 +284,7 @@ object Backups {
         val swap = Root.exec("rm -rf ${q(dir)} && mv ${q(tmp)} ${q(dir)}")
         if (!swap.isSuccess) return fail(tmp, swap.message)
         fixOwnership(context, root, dir)
-        return CmdResult(0, listOf("Backed up ${app.label}"), emptyList())
+        return CmdResult(0, listOf("Backed up ${app.label}" + if (notes.isEmpty()) "" else " (${notes.joinToString()})"), emptyList())
     }
 
     private suspend fun fail(tmp: String, message: String): CmdResult {
@@ -293,7 +323,7 @@ object Backups {
      * archives, then the saved permissions. Data from a newer app version than the one
      * installed is not restored, because older apps can't read newer data.
      */
-    suspend fun restore(context: Context, meta: BackupMeta, parts: BackupParts): CmdResult {
+    suspend fun restore(context: Context, meta: BackupMeta, parts: BackupParts, password: String? = null): CmdResult {
         val pkg = Root.checkPackage(meta.packageName)
         val user = meta.user
         val notes = mutableListOf<String>()
@@ -310,7 +340,8 @@ object Backups {
             when (it) {
                 "data", "user_de" -> parts.data
                 "external" -> parts.external
-                else -> parts.obb
+                "obb" -> parts.obb
+                else -> false
             }
         }
         if (archives.isNotEmpty() && installed < meta.versionCode) {
@@ -326,7 +357,23 @@ object Backups {
         for (perm in meta.permissions) {
             if (perm.matches(Regex("^[A-Za-z0-9_.]+$"))) Root.exec("pm grant --user $user $pkg $perm")
         }
+
+        if (parts.accounts && BackupMeta.ACCOUNTS in meta.archives) {
+            notes += restoreAccounts(context, meta, pkg, user, password)
+        }
         return CmdResult(0, listOf("Restored ${meta.label}" + if (notes.isEmpty()) "" else " (${notes.joinToString()})"), emptyList())
+    }
+
+    /** Restores the encrypted accounts; returns a short note for the result line. */
+    private suspend fun restoreAccounts(context: Context, meta: BackupMeta, pkg: String, user: Int, password: String?): String {
+        if (password == null) return "logins skipped: no backup password"
+        val read = Root.exec("base64 -w 0 ${q("${meta.dir}/accounts.enc")}")
+        val blob = runCatching { Base64.getDecoder().decode(read.out.joinToString("").trim()) }.getOrNull()
+        if (!read.isSuccess || blob == null) return "logins skipped: can't read accounts.enc"
+        val plain = BackupCrypto.decrypt(blob, password) ?: return "logins skipped: wrong backup password"
+        val accounts = runCatching { Accounts.fromJson(String(plain)) }.getOrNull() ?: return "logins skipped: damaged file"
+        val r = Accounts.restore(context, pkg, user, accounts)
+        return if (r.isSuccess) "logins restored" else "logins failed: ${r.message}"
     }
 
     private suspend fun installedVersion(context: Context, pkg: String, user: Int): Long? {

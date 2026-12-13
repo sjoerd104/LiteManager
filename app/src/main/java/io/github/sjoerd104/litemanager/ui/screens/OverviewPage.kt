@@ -334,9 +334,9 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             vm = vm,
             meta = backup,
             installedVersion = if (app.isInstalled) app.versionCode else null,
-            onRestore = { parts ->
+            onRestore = { parts, password ->
                 showRestore = false
-                if (!vm.restore(listOf(backup), parts)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                if (!vm.restore(listOf(backup), parts, password)) scope.launch { snackbar.showSnackbar("Another task is still running") }
             },
             onDelete = {
                 showRestore = false

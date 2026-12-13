@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.root.BackupParts
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
@@ -34,19 +35,22 @@ import io.github.sjoerd104.litemanager.ui.AppsViewModel
  */
 @Composable
 fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts) -> Unit, onDismiss: () -> Unit) {
-    var found by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var found by remember { mutableStateOf<AppsViewModel.PartCounts?>(null) }
     var apk by remember { mutableStateOf(true) }
     var data by remember { mutableStateOf(true) }
     var external by remember { mutableStateOf(false) }
     var obb by remember { mutableStateOf(false) }
+    var accounts by remember { mutableStateOf(true) }
+    var setPassword by remember { mutableStateOf(false) }
+    val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
 
     LaunchedEffect(apps) {
         val s = vm.settings.current()
-        val (ext, ob) = vm.availableParts(apps)
-        found = ext to ob
+        val counts = vm.availableParts(apps)
+        found = counts
         // Settings can make external data / OBB ticked by default, when the apps have them.
-        external = s.backupExternal && ext > 0
-        obb = s.backupObb && ob > 0
+        external = s.backupExternal && counts.external > 0
+        obb = s.backupObb && counts.obb > 0
     }
 
     val one = apps.size == 1
@@ -57,17 +61,26 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
         text = {
             Column {
                 PartRow("App (APK)", null, apk) { apk = it }
-                PartRow("App data", "Settings, logins and files, without caches", data) { data = it }
+                PartRow("App data", "Settings and files, without caches", data) { data = it }
                 val f = found
                 if (f == null) {
                     Text("Checking for external data…", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
                 } else {
-                    if (f.first > 0) {
-                        PartRow("External data", if (one) "Android/data" else "Android/data • ${f.first} of ${apps.size} apps have it", external) { external = it }
+                    if (f.external > 0) {
+                        PartRow("External data", if (one) "Android/data" else "Android/data • ${f.external} of ${apps.size} apps have it", external) { external = it }
                     }
-                    if (f.second > 0) {
-                        PartRow("Expansion files (OBB)", if (one) "Android/obb" else "Android/obb • ${f.second} of ${apps.size} apps have it", obb) { obb = it }
+                    if (f.obb > 0) {
+                        PartRow("Expansion files (OBB)", if (one) "Android/obb" else "Android/obb • ${f.obb} of ${apps.size} apps have it", obb) { obb = it }
+                    }
+                    if (f.accounts > 0) {
+                        val count = if (one) "" else " • ${f.accounts} of ${apps.size} apps have them"
+                        if (hasPassword) {
+                            PartRow("Logins (Android accounts)", "Encrypted with your backup password$count", accounts) { accounts = it }
+                        } else {
+                            PartRow("Logins (Android accounts)", "Needs a backup password$count", false) { setPassword = true }
+                            TextButton(onClick = { setPassword = true }, modifier = Modifier.padding(start = 40.dp)) { Text("Set backup password") }
+                        }
                     }
                 }
                 Text(
@@ -79,11 +92,30 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
             }
         },
         confirmButton = {
-            val parts = BackupParts(apk = apk, data = data, external = external, obb = obb)
+            val parts = BackupParts(
+                apk = apk,
+                data = data,
+                external = external,
+                obb = obb,
+                accounts = accounts && hasPassword && (found?.accounts ?: 0) > 0,
+            )
             TextButton(enabled = found != null && !parts.isEmpty, onClick = { onConfirm(parts) }) { Text("Back up") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+
+    if (setPassword) {
+        PasswordDialog(
+            isChange = false,
+            onSave = {
+                vm.setBackupPassword(it)
+                accounts = true
+                setPassword = false
+            },
+            onRemove = null,
+            onDismiss = { setPassword = false },
+        )
+    }
 }
 
 @Composable

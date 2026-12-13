@@ -184,9 +184,9 @@ fun BackupsScreen(vm: AppsViewModel) {
             vm = vm,
             meta = m,
             installedVersion = installed[m.packageName]?.versionCode,
-            onRestore = { parts ->
+            onRestore = { parts, password ->
                 open = null
-                vm.restore(listOf(m), parts)
+                vm.restore(listOf(m), parts, password)
             },
             onDelete = {
                 open = null
@@ -259,6 +259,7 @@ private fun BackupRow(
                     if (p.data) Badge("Data")
                     if (p.external) Badge("External")
                     if (p.obb) Badge("OBB")
+                    if (p.accounts) Badge("Logins")
                     when {
                         installedVersion == null -> Badge("Not installed", BadgeTone.Danger)
                         installedVersion > meta.versionCode -> Badge("Older than installed", BadgeTone.Neutral)
@@ -276,7 +277,8 @@ fun RestoreDialog(
     vm: AppsViewModel,
     meta: BackupMeta,
     installedVersion: Long?,
-    onRestore: (BackupParts) -> Unit,
+    /** Parts to restore, plus a typed backup password (null: use the saved one). */
+    onRestore: (BackupParts, String?) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -285,6 +287,9 @@ fun RestoreDialog(
     var data by remember { mutableStateOf(has.data) }
     var external by remember { mutableStateOf(has.external) }
     var obb by remember { mutableStateOf(has.obb) }
+    var accounts by remember { mutableStateOf(has.accounts) }
+    var password by remember { mutableStateOf("") }
+    val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
     val date = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -309,10 +314,21 @@ fun RestoreDialog(
                 if (has.data) PartCheck("App data", data) { data = it }
                 if (has.external) PartCheck("External data (Android/data)", external) { external = it }
                 if (has.obb) PartCheck("Expansion files (OBB)", obb) { obb = it }
+                if (has.accounts) PartCheck("Logins (Android accounts)", accounts) { accounts = it }
+                if (accounts && !hasPassword) {
+                    PasswordField(password, "Backup password", Modifier.padding(top = 4.dp)) { password = it }
+                    Text(
+                        "No backup password is saved on this phone. Type the one this backup was made with, " +
+                            "or save it in Settings > Backup password.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 if ((data || external || obb) && installedVersion == null) {
                     Text(
-                        "The app isn't installed. Logins kept in Android's Keystore or account list can't come back " +
-                            "after an uninstall (they're tied to the old install), so some apps will ask you to sign in again.",
+                        "The app isn't installed. " + (if (has.accounts) "Logins saved as Android accounts come back with Logins. " else "") +
+                            "Logins locked to the phone's security chip (Keystore) can't move with any backup, so some apps will ask you to sign in again.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
@@ -329,8 +345,9 @@ fun RestoreDialog(
             }
         },
         confirmButton = {
-            val parts = BackupParts(apk = apk, data = data, external = external, obb = obb)
-            TextButton(enabled = !parts.isEmpty, onClick = { onRestore(parts) }) { Text("Restore") }
+            val parts = BackupParts(apk = apk, data = data, external = external, obb = obb, accounts = accounts)
+            val needsPassword = accounts && !hasPassword && password.isEmpty()
+            TextButton(enabled = !parts.isEmpty && !needsPassword, onClick = { onRestore(parts, password.ifEmpty { null }) }) { Text("Restore") }
         },
         dismissButton = {
             Row {
