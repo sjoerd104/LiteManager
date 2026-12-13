@@ -75,6 +75,7 @@ import io.github.sjoerd104.litemanager.ui.screens.LogsScreen
 import io.github.sjoerd104.litemanager.ui.screens.UpdateDialog
 import io.github.sjoerd104.litemanager.data.Updater
 import io.github.sjoerd104.litemanager.data.WhatsNew
+import io.github.sjoerd104.litemanager.ui.screens.PermissionOverviewScreen
 import io.github.sjoerd104.litemanager.ui.screens.WhatsNewDialog
 import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
 import io.github.sjoerd104.litemanager.ui.screens.BackupsScreen
@@ -100,6 +101,8 @@ sealed interface Route {
     data class App(val pkg: String) : Route
     /** Logcat; [pkg] limits it to one app (as [user]'s copy). */
     data class Logs(val pkg: String? = null, val user: Int = 0) : Route
+    /** Permission overview; [group] opens one permission group's app list. */
+    data class Permissions(val group: String? = null) : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
@@ -110,6 +113,7 @@ sealed interface Route {
             Settings -> "settings"
             is App -> "app:${r.pkg}"
             is Logs -> if (r.pkg == null) "logs" else "logs:${r.user}:${r.pkg}"
+            is Permissions -> if (r.group == null) "perms" else "perms:${r.group}"
         }
 
         fun decode(s: String): Route? = when {
@@ -120,6 +124,8 @@ sealed interface Route {
             s == "settings" -> Settings
             s.startsWith("app:") -> App(s.removePrefix("app:"))
             s == "logs" -> Logs()
+            s == "perms" -> Permissions()
+            s.startsWith("perms:") -> Permissions(s.removePrefix("perms:"))
             s.startsWith("logs:") -> s.removePrefix("logs:").split(":", limit = 2).let { p ->
                 if (p.size == 2) p[0].toIntOrNull()?.let { Logs(p[1], it) } else null
             }
@@ -303,11 +309,20 @@ private fun AppShell(settings: AppSettings) {
                         }
                     }
                     entry<Route.Backups> { PassThroughWhenLeaving { BackupsScreen(vm) } }
-                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm, onOpenLogs = { open(Route.Logs()) }, onInstallApk = installApk) } }
+                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm, onOpenLogs = { open(Route.Logs()) }, onInstallApk = installApk, onOpenPermissions = { open(Route.Permissions()) }) } }
                     entry<Route.App> { r ->
                         PassThroughWhenLeaving { AppDetailScreen(vm, r.pkg, onBack = goBack, onOpenLogs = { user -> open(Route.Logs(r.pkg, user)) }) }
                     }
                     entry<Route.Logs> { r -> PassThroughWhenLeaving { LogsScreen(r.pkg, r.user, onBack = goBack) } }
+                    entry<Route.Permissions> { r ->
+                        PassThroughWhenLeaving {
+                            PermissionOverviewScreen(
+                                vm, r.group, onBack = goBack,
+                                onOpenGroup = { open(Route.Permissions(it)) },
+                                onOpenApp = { open(Route.App(it)) },
+                            )
+                        }
+                    }
                 },
             )
 

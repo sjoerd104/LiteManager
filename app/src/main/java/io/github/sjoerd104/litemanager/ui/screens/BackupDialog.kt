@@ -41,6 +41,7 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
     var external by remember { mutableStateOf(false) }
     var obb by remember { mutableStateOf(false) }
     var accounts by remember { mutableStateOf(true) }
+    var onlyChanged by remember { mutableStateOf(true) }
     var setPassword by remember { mutableStateOf(false) }
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
 
@@ -94,6 +95,9 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
                         modifier = Modifier.padding(top = 10.dp),
                     )
                 }
+                if (!one) {
+                    PartRow("Skip unchanged apps", "Not updated or used since their last backup", onlyChanged) { onlyChanged = it }
+                }
                 Text(
                     "Each app keeps one backup; this replaces the previous one once it's done.",
                     style = MaterialTheme.typography.bodySmall,
@@ -109,6 +113,7 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
                 external = external,
                 obb = obb,
                 accounts = accounts && hasPassword && (found?.accounts ?: 0) > 0,
+                onlyChanged = onlyChanged && !one,
             )
             TextButton(enabled = found != null && !parts.isEmpty, onClick = { onConfirm(parts) }) { Text("Back up") }
         },

@@ -35,6 +35,9 @@ data class BatchProgress(val title: String, val doing: String, val done: Int, va
  * with a progress notification keeps the process alive meanwhile.
  */
 object BatchRunner {
+    /** First output line of a successful item that needed no work (counted, not listed). */
+    const val SKIPPED = "@@skipped"
+
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -70,12 +73,15 @@ object BatchRunner {
                 .onFailure { Log.w("LiteManager", "Progress notification not shown", it) }
             val failed = mutableListOf<String>()
             val notes = mutableListOf<String>()
+            var skipped = 0
             items.forEachIndexed { i, item ->
                 _progress.value = BatchProgress(title, doing, i, items.size, label(item))
                 val r = runCatching { work(item) }.getOrElse { CmdResult(1, emptyList(), listOf(it.message ?: it.toString())) }
                 if (!r.isSuccess) {
                     failed += if (items.size == 1) "${label(item)} (${r.message})" else label(item)
                     Log.w("LiteManager", "$title failed for ${label(item)}: ${r.message}")
+                } else if (r.out.firstOrNull() == SKIPPED) {
+                    skipped++
                 } else {
                     // Results like "Restored GitHub (logins restored)": keep the part in brackets.
                     r.out.firstOrNull()?.substringAfter(" (", "")?.removeSuffix(")")?.takeIf { it.isNotBlank() }
@@ -86,8 +92,10 @@ object BatchRunner {
             runCatching { after() }
             _progress.value = null
             val ok = items.size - failed.size
-            val summary = if (failed.isEmpty()) "$title: done for $ok app${if (ok == 1) "" else "s"}"
-            else "$title: $ok done, failed for ${failed.joinToString()}"
+            val done = ok - skipped
+            val skippedNote = if (skipped > 0) ", $skipped unchanged" else ""
+            val summary = if (failed.isEmpty()) "$title: done for $done app${if (done == 1) "" else "s"}$skippedNote"
+            else "$title: $done done$skippedNote, failed for ${failed.joinToString()}"
             _results.tryEmit(if (notes.isEmpty()) summary else "$summary. ${notes.joinToString("; ")}")
         }
         return true

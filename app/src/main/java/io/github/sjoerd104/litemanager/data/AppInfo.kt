@@ -30,7 +30,9 @@ enum class AppFilter(val title: String) {
     Frozen("Frozen"),
     Uninstalled("Uninstalled"),
     /** Apps with an icon that weren't opened for [UNUSED_DAYS] days; refined with usage data in the list. */
-    Unused("Unused");
+    Unused("Unused"),
+    /** Apps with anything blocked by LiteManager (background, data, wake-ups, components); refined in the list. */
+    Blocked("Blocked");
 
     fun matches(app: AppInfo): Boolean = when (this) {
         All -> app.isInstalled
@@ -39,6 +41,7 @@ enum class AppFilter(val title: String) {
         Frozen -> app.isFrozen
         Uninstalled -> !app.isInstalled
         Unused -> app.isInstalled && !app.isFrozen
+        Blocked -> app.isInstalled
     }
 
     companion object {

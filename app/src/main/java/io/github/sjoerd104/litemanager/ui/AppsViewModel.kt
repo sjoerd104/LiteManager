@@ -140,6 +140,50 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Permission overview: per permission group, every app that asks for it. Null until read. */
+    private val _permissionUses = MutableStateFlow<Map<String, List<io.github.sjoerd104.litemanager.data.GroupUse>>?>(null)
+    val permissionUses: StateFlow<Map<String, List<io.github.sjoerd104.litemanager.data.GroupUse>>?> = _permissionUses.asStateFlow()
+    var permissionShowSystem = false
+
+    fun loadPermissionUses() {
+        viewModelScope.launch { _permissionUses.value = io.github.sjoerd104.litemanager.data.PermissionOverview.load(getApplication()) }
+    }
+
+    /** Switches [g] for [u]'s app and reads that app's permissions again. */
+    suspend fun setPermissionGroup(
+        g: io.github.sjoerd104.litemanager.data.PermGroup,
+        u: io.github.sjoerd104.litemanager.data.GroupUse,
+        allow: Boolean,
+    ): CmdResult {
+        val r = io.github.sjoerd104.litemanager.data.PermissionOverview.set(g, u, allow)
+        val fresh = io.github.sjoerd104.litemanager.data.PermissionOverview.loadOne(getApplication(), u.pkg)
+        _permissionUses.value = _permissionUses.value?.mapValues { (id, list) ->
+            val now = fresh[id]
+            if (list.none { it.pkg == u.pkg }) list else list.mapNotNull { if (it.pkg == u.pkg) now else it }
+        }
+        return r
+    }
+
+    /** What LiteManager blocks per package (e.g. "background", "3 components"); filled for the Blocked filter. */
+    private val _blockedInfo = MutableStateFlow<Map<String, List<String>>?>(null)
+    val blockedInfo: StateFlow<Map<String, List<String>>?> = _blockedInfo.asStateFlow()
+
+    private fun loadBlockedInfo() {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val out = LinkedHashMap<String, MutableList<String>>()
+            fun add(pkg: String, what: String) = out.getOrPut(pkg) { mutableListOf() }.add(what)
+            BackgroundControl.blockedPackages(app).forEach { add(it, "background") }
+            BackgroundControl.dataBlockedPackages(app).forEach { add(it, "data") }
+            BackgroundControl.wakeupsBlockedPackages(app).forEach { add(it, "wake-ups") }
+            runCatching { Components.allOwnRules() }.getOrDefault(emptyMap()).forEach { (pkg, rules) ->
+                val n = rules.values.sumOf { it.size }
+                if (n > 0) add(pkg, "$n component${if (n == 1) "" else "s"}")
+            }
+            _blockedInfo.value = out
+        }
+    }
+
     private val _sizes = MutableStateFlow<Map<String, Long>>(emptyMap())
     val sizes: StateFlow<Map<String, Long>> = _sizes.asStateFlow()
     private var sizesLoading = false
@@ -188,7 +232,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The list shown on screen: filter + search + sort applied. */
     val visibleApps: StateFlow<List<AppInfo>> =
-        combine(allApps, _query, _filter, _sort, combine(_sizes, _usage) { a, b -> a to b }) { apps, q, f, s, (sizes, usage) ->
+        combine(allApps, _query, _filter, _sort, combine(_sizes, _usage, _blockedInfo) { a, b, c -> Triple(a, b, c) }) { apps, q, f, s, (sizes, usage, blockedInfo) ->
             val needle = q.trim()
             val unusedSince = System.currentTimeMillis() - AppFilter.UNUSED_DAYS * 24L * 60 * 60 * 1000
             apps.filter { app ->
@@ -197,6 +241,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         usage != null && app.packageName in usage.launchable &&
                             AppsViewModel.idleSince(app, usage) < unusedSince
                         )
+                    ) && (
+                    f != AppFilter.Blocked || blockedInfo?.containsKey(app.packageName) == true
                     ) && (
                     needle.isEmpty() ||
                         app.label.contains(needle, ignoreCase = true) ||
@@ -251,7 +297,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun reloadApps() {
         _loading.value = true
         allApps.value = repository.loadAll()
-        _blocked.value = BackgroundControl.blockedPackages(getApplication())
+        refreshBlocked()
         _loading.value = false
         // Read the bundled bloatware list now, so opening an app doesn't parse 1 MB of
         // JSON in the middle of the screen animation.
@@ -286,6 +332,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshBlocked() {
         _blocked.value = BackgroundControl.blockedPackages(getApplication())
+        if (_filter.value == AppFilter.Blocked || _blockedInfo.value != null) loadBlockedInfo()
     }
 
     fun setQuery(value: String) {
@@ -295,6 +342,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun setFilter(value: AppFilter) {
         _filter.value = value
         if (value == AppFilter.Unused) loadUsage()
+        if (value == AppFilter.Blocked) loadBlockedInfo()
     }
 
     fun setSort(value: AppSort) {
@@ -382,6 +430,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         val password = if (parts.accounts || s.encryptBackups) BackupPassword.get(getApplication()) else null
         if (s.encryptBackups && password == null) {
             return CmdResult(1, emptyList(), listOf("Encryption is on, but no backup password is set"))
+        }
+        if (parts.onlyChanged) {
+            val clones = if (parts.data || parts.external) userIdsFor(app.packageName).drop(1) else emptyList()
+            val upToDate = Backups.isUpToDate(app, 0, parts, dir, s.encryptBackups) &&
+                clones.all { Backups.isUpToDate(app, it, parts.copy(apk = false, obb = false), dir, s.encryptBackups) }
+            if (upToDate) return CmdResult(0, listOf(BatchRunner.SKIPPED), emptyList())
         }
         val key = if (s.encryptBackups && password != null) withContext(Dispatchers.Default) { StreamKeys.forBackup(password) } else null
         val snap = system ?: AppState.snapshot(getApplication())
@@ -527,7 +581,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     /** Re-reads everything after a batch without the full-screen loading state. */
     private suspend fun reloadQuietly() {
         allApps.value = repository.loadAll()
-        _blocked.value = BackgroundControl.blockedPackages(getApplication())
+        refreshBlocked()
         if (_users.value.size > 1) _clones.value = Users.installsOutsideMain(_users.value)
         _running.value = RunningApps.load(getApplication(), allApps.value.map { it.packageName }.toSet())
     }

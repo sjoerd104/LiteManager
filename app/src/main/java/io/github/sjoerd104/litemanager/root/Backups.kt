@@ -23,6 +23,8 @@ data class BackupParts(
     val obb: Boolean = false,
     /** The app's Android accounts (logins), encrypted with the backup password. */
     val accounts: Boolean = false,
+    /** Batch backups: leave apps whose backup is still up to date (see [Backups.isUpToDate]). */
+    val onlyChanged: Boolean = false,
 ) {
     val isEmpty get() = !apk && !data && !external && !obb && !accounts
 }
@@ -253,6 +255,35 @@ object Backups {
     suspend fun list(root: String): List<BackupMeta> {
         val r = Root.exec("for d in ${q(root)}/*/; do [ -f \"\$d/meta.json\" ] && echo \"##DIR \$d\" && cat \"\$d/meta.json\" && echo; done")
         return splitListing(r.out).mapNotNull { (dir, json) -> metaFromJson(json, dir) }.sortedByDescending { it.time }
+    }
+
+    /**
+     * True when [app]'s backup for [user] in [root] still matches it, so backing up again would
+     * give the same result: same version, not updated since, the same parts and encryption,
+     * and nothing in its data folders written since the backup was made (caches don't count).
+     */
+    suspend fun isUpToDate(app: AppInfo, user: Int, parts: BackupParts, root: String, encrypted: Boolean): Boolean {
+        val pkg = Root.checkPackage(app.packageName)
+        val meta = find(root, pkg, user) ?: return false
+        if (meta.versionCode != app.versionCode || app.lastUpdateTime > meta.time) return false
+        if ((meta.encryption != null) != encrypted) return false
+        if (parts.apk && meta.apks.isEmpty()) return false
+        if (parts.data && "data" !in meta.archives) return false
+        val avail = available(pkg, user)
+        if (parts.external && avail.external && "external" !in meta.archives) return false
+        if (parts.obb && user == 0 && avail.obb && "obb" !in meta.archives) return false
+        val dirs = buildList {
+            if (parts.data) { add(dataDir(user, pkg)); add(deDir(user, pkg)) }
+            if (parts.external) add(extDir(user, pkg))
+            if (parts.obb && user == 0) add(obbDir(user, pkg))
+        }
+        if (dirs.isEmpty()) return true
+        val stamp = q("${meta.dir.trimEnd('/')}/meta.json")
+        // Anything (file or folder) newer than the backup's meta.json, skipping cache folders.
+        val r = Root.exec(
+            "find ${dirs.joinToString(" ") { q(it) }} \\( -name cache -o -name code_cache \\) -prune -o -newer $stamp -print 2>/dev/null | head -n 1",
+        )
+        return r.out.none { it.isNotBlank() }
     }
 
     suspend fun find(root: String, pkg: String, user: Int): BackupMeta? {

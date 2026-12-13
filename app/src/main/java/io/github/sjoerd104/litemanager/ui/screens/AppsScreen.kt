@@ -102,6 +102,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val sort by vm.sort.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val usage by vm.usage.collectAsStateWithLifecycle()
+    val blockedInfo by vm.blockedInfo.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val runningSet = remember(running) { running.map { it.packageName }.toSet() }
@@ -177,6 +178,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                                         if (filter == AppFilter.Unused && sort == AppSort.Name) append(" • longest unused first")
                                         if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
                                         if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
+                                        if (filter == AppFilter.Blocked && blockedInfo == null) append(" (reading…)")
                                         if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
                                     },
                                     style = MaterialTheme.typography.labelMedium,
@@ -219,6 +221,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                                 val days = (System.currentTimeMillis() - AppsViewModel.idleSince(app, u)) / (24L * 60 * 60 * 1000)
                                 if (app.packageName in u.lastUsed) "$days days" else "$days+ days"
                             }
+                            filter == AppFilter.Blocked -> blockedInfo?.get(app.packageName)?.joinToString()
                             else -> null
                         },
                         onClick = {
