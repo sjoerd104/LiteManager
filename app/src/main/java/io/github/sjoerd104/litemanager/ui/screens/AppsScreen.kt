@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.sjoerd104.litemanager.ui.BatchAction
 import io.github.sjoerd104.litemanager.data.BatchProgress
 import io.github.sjoerd104.litemanager.ui.components.RoundAction
+import io.github.sjoerd104.litemanager.ui.components.SelectableIcon
 import io.github.sjoerd104.litemanager.ui.components.SelectionActionBar
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -107,11 +108,16 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     val selecting = selected.isNotEmpty()
     var sortMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<BatchAction?>(null) }
+    var backupPick by remember { mutableStateOf<List<AppInfo>?>(null) }
 
     // Back leaves selection mode first.
     BackHandler(enabled = selecting && batch == null) { vm.clearSelection() }
 
     fun start(action: BatchAction) {
+        if (action == BatchAction.Backup) {
+            backupPick = selected.mapNotNull(vm::app).filter { it.isInstalled }
+            return
+        }
         val systemPicked = selected.count { vm.app(it)?.isSystem == true }
         if (action.needsConfirm || (systemPicked > 0 && action in RISKY_FOR_SYSTEM)) {
             confirm = action
@@ -149,7 +155,12 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
         },
     ) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
-            item(key = "search") { SearchField(query, vm::setQuery, "Search apps or packages") }
+            // Sticky: the search box stays at the top while scrolling through the list.
+            stickyHeader(key = "search") {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    SearchField(query, vm::setQuery, "Search apps or packages")
+                }
+            }
             item(key = "filters") {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -223,6 +234,17 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     }
     }
 
+    backupPick?.let { picked ->
+        BackupDialog(
+            vm, picked,
+            onConfirm = { parts ->
+                backupPick = null
+                vm.backup(picked, parts)
+            },
+            onDismiss = { backupPick = null },
+        )
+    }
+
     confirm?.let { action ->
         val names = selected.mapNotNull(vm::app).filter { it.isInstalled }
         val system = names.count { it.isSystem }
@@ -288,13 +310,39 @@ private fun BatchAction.shortLabel(): String = when (this) {
     BatchAction.Uninstall -> "Uninstall"
 }
 
-/** Floating pill with every batch action, or the progress while one runs. */
+/** The background on/off pairs, grouped under one "Background" button. */
+private val BACKGROUND_ACTIONS = listOf(
+    BatchAction.BlockBackground, BatchAction.AllowBackground,
+    BatchAction.BlockData, BatchAction.AllowData,
+    BatchAction.BlockWakeups, BatchAction.AllowWakeups,
+)
+
+/** Floating pill with the batch actions, or the progress while one runs. */
 @Composable
 private fun BatchBar(progress: BatchProgress?, onAction: (BatchAction) -> Unit) {
+    var backgroundMenu by remember { mutableStateOf(false) }
     SelectionActionBar(progress) {
-        items(BatchAction.entries) { a ->
-            RoundAction(a.icon(), a.shortLabel(), { onAction(a) }, danger = a == BatchAction.Uninstall)
+        items(BatchAction.entries.filter { it !in BACKGROUND_ACTIONS && it != BatchAction.Uninstall }) { a ->
+            RoundAction(a.icon(), a.shortLabel(), { onAction(a) })
         }
+        item {
+            Box {
+                RoundAction(Icons.Rounded.Bedtime, "Background", { backgroundMenu = true })
+                DropdownMenu(expanded = backgroundMenu, onDismissRequest = { backgroundMenu = false }) {
+                    BACKGROUND_ACTIONS.forEach { a ->
+                        DropdownMenuItem(
+                            text = { Text(a.title) },
+                            leadingIcon = { Icon(a.icon(), contentDescription = null) },
+                            onClick = {
+                                backgroundMenu = false
+                                onAction(a)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        item { RoundAction(BatchAction.Uninstall.icon(), BatchAction.Uninstall.shortLabel(), { onAction(BatchAction.Uninstall) }, danger = true) }
     }
 }
 
@@ -328,17 +376,7 @@ private fun AppRow(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    AppIcon(vm.repository, app.packageName, 44.dp)
-                    // A check over the icon marks a selected app.
-                    androidx.compose.animation.AnimatedVisibility(selected, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.onPrimary)
-                            }
-                        }
-                    }
-                }
+                SelectableIcon(selected) { AppIcon(vm.repository, app.packageName, 44.dp) }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

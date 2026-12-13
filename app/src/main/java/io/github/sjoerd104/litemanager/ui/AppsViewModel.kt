@@ -231,25 +231,46 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _backups.value = Backups.list(settings.current().backupDir)
     }
 
-    /** Backs up one app: the main user, plus data of each of its clones. */
-    private suspend fun backupApp(app: AppInfo): CmdResult {
-        val s = settings.current()
-        val main = Backups.backup(getApplication(), app, 0, s.backupParts, s.backupDir)
+    /** Backs up one app with [parts]: the main user, plus the data of each of its clones. */
+    private suspend fun backupApp(app: AppInfo, parts: BackupParts): CmdResult {
+        val dir = settings.current().backupDir
+        val main = Backups.backup(getApplication(), app, 0, parts, dir)
         if (!main.isSuccess) return main
-        for (user in userIdsFor(app.packageName).drop(1)) {
-            // Clones use the main app's APK, so only their data is saved.
-            val r = Backups.backup(getApplication(), app, user, s.backupParts.copy(apk = false), s.backupDir)
-            if (!r.isSuccess) return r
+        if (parts.data || parts.external) {
+            for (user in userIdsFor(app.packageName).drop(1)) {
+                // Clones use the main app's APK, so only their data is saved.
+                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir)
+                if (!r.isSuccess) return r
+            }
         }
         return main
     }
 
-    /** Backs up a single app right away (from app details). */
-    fun backupOne(app: AppInfo): Boolean = BatchRunner.start(
-        getApplication(), "Back up", "Backing up", listOf(app), { it.label },
-        work = { backupApp(it) },
-        after = { refreshBackups() },
-    )
+    /** Backs up [apps] (from app details or a selection) in the background. */
+    fun backup(apps: List<AppInfo>, parts: BackupParts): Boolean {
+        val self = getApplication<Application>().packageName
+        val list = apps.filter { it.isInstalled && it.packageName != self }.sortedBy { it.label.lowercase() }
+        return BatchRunner.start(
+            getApplication(), "Back up", "Backing up", list, { it.label },
+            work = { backupApp(it, parts) },
+            after = {
+                refreshBackups()
+                _selected.value = emptySet()
+            },
+        )
+    }
+
+    /** Which optional parts each of [apps] has, for the backup dialog: (with external, with OBB). */
+    suspend fun availableParts(apps: List<AppInfo>): Pair<Int, Int> {
+        var ext = 0
+        var obb = 0
+        for (app in apps) {
+            val a = Backups.available(app.packageName)
+            if (a.external) ext++
+            if (a.obb) obb++
+        }
+        return ext to obb
+    }
 
     /** Restores [metas] (main user before clones, so clones find the app installed). */
     fun restore(metas: List<BackupMeta>, parts: BackupParts? = null): Boolean = BatchRunner.start(
@@ -297,7 +318,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             BatchAction.AllowData -> BackgroundControl.setBackgroundData(context, pkg, app.uid, users, false)
             BatchAction.BlockWakeups -> BackgroundControl.setWakeupsBlocked(context, pkg, true)
             BatchAction.AllowWakeups -> BackgroundControl.setWakeupsBlocked(context, pkg, false)
-            BatchAction.Backup -> backupApp(app)
+            // Normally started through the backup dialog ([backup]); this keeps the default parts.
+            BatchAction.Backup -> backupApp(app, settings.current().backupParts)
             BatchAction.Uninstall -> PackageActions.uninstall(pkg, app.isSystem)
         }
     }

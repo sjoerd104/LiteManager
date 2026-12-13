@@ -100,6 +100,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     LaunchedEffect(Unit) { if (vm.backups.value == null) vm.refreshBackups() }
     val backup = backups?.find { it.packageName == app.packageName && it.user == user }
     var showRestore by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
     val copies = running.filter { it.packageName == app.packageName }.sortedBy { it.userId }
     var processesOpen by rememberSaveable { mutableStateOf(false) }
     val procArrow by animateFloatAsState(if (processesOpen) 180f else 0f, label = "procArrow")
@@ -214,7 +215,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                     }
                     item {
                         RoundAction(Icons.Rounded.Backup, "Back up", {
-                            if (!vm.backupOne(app)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                            showBackup = true
                         }, enabled = batch == null)
                     }
                     if (backup != null) {
@@ -315,6 +316,17 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                 InfoRow("Data", if (isClone) app.dataDir.replace("/user/0/", "/user/$user/") else app.dataDir)
             }
         }
+    }
+
+    if (showBackup) {
+        BackupDialog(
+            vm, listOf(app),
+            onConfirm = { parts ->
+                showBackup = false
+                if (!vm.backup(listOf(app), parts)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+            },
+            onDismiss = { showBackup = false },
+        )
     }
 
     if (showRestore && backup != null) {

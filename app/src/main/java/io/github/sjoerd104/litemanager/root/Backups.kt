@@ -169,6 +169,19 @@ object Backups {
 
     // ---- backup ----
 
+    /**
+     * Which optional parts [pkg] has for [user]: external data (Android/data with more than
+     * a cache folder) and OBB files. APK and app data always exist for an installed app.
+     */
+    suspend fun available(pkg: String, user: Int = 0): BackupParts {
+        val p = Root.checkPackage(pkg)
+        val out = Root.exec(
+            "e=0; o=0; [ -n \"\$(ls -A ${q(extDir(user, p))} 2>/dev/null | grep -v -x cache)\" ] && e=1; " +
+                "[ -n \"\$(ls -A ${q(obbDir(user, p))} 2>/dev/null)\" ] && o=1; echo \$e \$o",
+        ).out.firstOrNull()?.trim()?.split(' ')
+        return BackupParts(apk = true, data = true, external = out?.getOrNull(0) == "1", obb = out?.getOrNull(1) == "1")
+    }
+
     /** Lists the backups in [root], newest first. */
     suspend fun list(root: String): List<BackupMeta> {
         val r = Root.exec("for d in ${q(root)}/*/; do [ -f \"\$d/meta.json\" ] && echo \"##DIR \$d\" && cat \"\$d/meta.json\" && echo; done")

@@ -64,6 +64,7 @@ import io.github.sjoerd104.litemanager.ui.components.BadgeRow
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
 import io.github.sjoerd104.litemanager.ui.components.RoundAction
 import io.github.sjoerd104.litemanager.ui.components.ScreenScaffold
+import io.github.sjoerd104.litemanager.ui.components.SelectableIcon
 import io.github.sjoerd104.litemanager.ui.components.SelectionActionBar
 import io.github.sjoerd104.litemanager.ui.components.groupShape
 import io.github.sjoerd104.litemanager.ui.components.listPadding
@@ -120,7 +121,9 @@ fun BackupsScreen(vm: AppsViewModel) {
                 return@ScreenScaffold
             }
             LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
-                item(key = "search") { SearchField(query, { query = it }, "Search backups") }
+                stickyHeader(key = "search") {
+                    Surface(color = MaterialTheme.colorScheme.surface) { SearchField(query, { query = it }, "Search backups") }
+                }
                 item(key = "where") {
                     Text(
                         "${list.size} backup${if (list.size == 1) "" else "s"} • ${formatBytes(list.sumOf { it.sizeBytes })} • ${Backups.displayPath(settings.backupDir)}",
@@ -236,16 +239,7 @@ private fun BackupRow(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                if (installedVersion != null) AppIcon(vm.repository, meta.packageName, 44.dp)
-                androidx.compose.animation.AnimatedVisibility(selected, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.onPrimary)
-                        }
-                    }
-                }
-            }
+            SelectableIcon(selected) { if (installedVersion != null) AppIcon(vm.repository, meta.packageName, 44.dp) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(meta.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -313,6 +307,15 @@ fun RestoreDialog(
                 if (has.data) PartCheck("App data", data) { data = it }
                 if (has.external) PartCheck("External data (Android/data)", external) { external = it }
                 if (has.obb) PartCheck("Expansion files (OBB)", obb) { obb = it }
+                if ((data || external || obb) && installedVersion == null) {
+                    Text(
+                        "The app isn't installed. Logins kept in Android's Keystore or account list can't come back " +
+                            "after an uninstall (they're tied to the old install), so some apps will ask you to sign in again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
                 if (data || external || obb) {
                     Text(
                         "Restoring data replaces the app's current data. The app is stopped first.",

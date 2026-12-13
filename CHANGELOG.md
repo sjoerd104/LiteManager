@@ -10,7 +10,13 @@
   - Restore installs the app if it's missing or older, never downgrades, keeps the app's own
     folder owner and SELinux label, and grants the saved permissions again
   - Saved to Internal storage/LiteManager/Backups, or a folder you pick in Settings
+- Back up asks what to include: APK and app data are ticked, external data and OBB are offered
+  only when the selected apps have them
+- Restoring an app that isn't installed explains that Keystore/account logins can't come back
 - Batches run in the background with a progress notification; the result shows wherever you are
+- Batch bar: the six background on/off actions are grouped under one "Background" button
+- Selected apps show a full check tile instead of a circle over the icon
+- The search box stays at the top while scrolling (Apps and Backups)
 
 ## v0.4.0 (unreleased)
 - App clones: ColorOS app clones are separate Android users (997-999), so a block
