@@ -74,11 +74,15 @@ object AppUsage {
         val usm = context.getSystemService(UsageStatsManager::class.java)
         // Screen time is only kept for the user LiteManager runs as.
         val forMain = user == 0
-        val week = if (forMain) runCatching { foreground(usm, pkg, now - 7 * DAY, now) }.getOrNull() else null
+        // "Last 7 days" like Settings: today plus the 6 days before, from midnight (not 168 hours
+        // back). Events are read from a day earlier, so a session already running at midnight
+        // counts from midnight on.
+        val weekStart = startOfDay - 6 * DAY
+        val week = if (forMain) runCatching { foreground(usm, pkg, weekStart - DAY, now) }.getOrNull() else null
         AppUsageInfo(
             storage = storage(context, pkg, user),
             todayMs = week?.let { w -> w.sessions.sumOf { overlap(it, startOfDay, now) } },
-            weekMs = week?.let { w -> w.sessions.sumOf { it.last - it.first } },
+            weekMs = week?.let { w -> w.sessions.sumOf { overlap(it, weekStart, now) } },
             lastUsed = week?.lastUsed,
             wifi30d = traffic(context, wifi = true, uid, now - 30 * DAY, now),
             mobile30d = traffic(context, wifi = false, uid, now - 30 * DAY, now),
