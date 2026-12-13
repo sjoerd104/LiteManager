@@ -128,7 +128,9 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     var ledger by remember { mutableStateOf(vm.wakelockCache?.first) }
     var snap by remember { mutableStateOf(vm.wakelockCache?.second) }
     var loading by remember { mutableStateOf(vm.wakelockCache == null) }
-    var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Rows open independently. Closing one when opening another made the list jump when the
+    // closed one was long and partly scrolled off the top.
+    var expanded by rememberSaveable { mutableStateOf(intArrayOf()) }
 
     suspend fun read() {
         loading = true
@@ -213,7 +215,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                         WakeRange.entries.forEachIndexed { i, r ->
                             SegmentedButton(
                                 selected = range == r,
-                                onClick = { range = r; expanded = null },
+                                onClick = { range = r; expanded = intArrayOf() },
                                 shape = SegmentedButtonDefaults.itemShape(i, WakeRange.entries.size),
                             ) { Text(r.title, maxLines = 1) }
                         }
@@ -248,8 +250,8 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             index = i,
                             count = groups.size,
                             fraction = g.total.ms.toFloat() / maxMs,
-                            expanded = expanded == g.uid,
-                            onToggle = { expanded = if (expanded == g.uid) null else g.uid },
+                            expanded = g.uid in expanded,
+                            onToggle = { expanded = if (g.uid in expanded) expanded.filter { it != g.uid }.toIntArray() else expanded + g.uid },
                             onOpenApp = onOpenApp,
                             // No placement animation: rows below an opening or closing row move
                             // with it frame by frame instead of trailing behind on a spring.

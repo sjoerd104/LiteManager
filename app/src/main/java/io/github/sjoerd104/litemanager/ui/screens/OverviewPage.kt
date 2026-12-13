@@ -146,7 +146,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
         "or cause a bootloop. Only continue if you know what it does."
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(top = 8.dp)) {
-        item(key = "actions") {
+        item(key = "actions", contentType = "actions") {
             LazyRow(
                 state = rowState,
                 modifier = Modifier.pointerInput(Unit) {
@@ -284,7 +284,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
 
         if (copies.isNotEmpty()) {
             val count = copies.sumOf { it.processes.size }
-            item(key = "proc-label") {
+            item(key = "proc-label", contentType = "proc-label") {
                 // Tap to show or hide the list; hidden by default.
                 Row(
                     Modifier
@@ -304,7 +304,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                     )
                 }
             }
-            item(key = "procs") {
+            item(key = "procs", contentType = "procs") {
                 AnimatedVisibility(processesOpen, enter = Expand.enter, exit = Expand.exit) {
                     Tile {
                         copies.forEach { copy ->
@@ -322,19 +322,19 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
         }
 
         if (app.isInstalled) {
-            item(key = "bg-label") { SectionLabel("Background") }
-            item(key = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }, statesHolder = bgStates) }
+            item(key = "bg-label", contentType = "bg-label") { SectionLabel("Background") }
+            item(key = "bg", contentType = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }, statesHolder = bgStates) }
         }
 
         if (app.isInstalled) {
-            item(key = "usage-label") { SectionLabel("Storage and usage") }
-            item(key = "usage") { UsageSection(app, user, usageInfo) }
-            item(key = "trackers-label") { SectionLabel("Trackers") }
-            item(key = "trackers") { TrackersSection(app, trackersFound, trackerComps) }
+            item(key = "usage-label", contentType = "usage-label") { SectionLabel("Storage and usage") }
+            item(key = "usage", contentType = "usage") { UsageSection(app, user, usageInfo) }
+            item(key = "trackers-label", contentType = "trackers-label") { SectionLabel("Trackers") }
+            item(key = "trackers", contentType = "trackers") { TrackersSection(app, trackersFound, trackerComps) }
         }
 
-        item(key = "info-label") { SectionLabel("Details") }
-        item(key = "info") {
+        item(key = "info-label", contentType = "info-label") { SectionLabel("Details") }
+        item(key = "info", contentType = "info") {
             val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             Tile {
                 InfoRow("Version", "${app.versionName} (${app.versionCode})")

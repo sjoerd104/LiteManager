@@ -24,6 +24,7 @@ import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.root.BackgroundControl
 import io.github.sjoerd104.litemanager.root.BackgroundState
 import io.github.sjoerd104.litemanager.root.CmdResult
+import io.github.sjoerd104.litemanager.ui.components.growWhenLoaded
 import io.github.sjoerd104.litemanager.ui.components.GroupTile
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
@@ -118,7 +119,7 @@ fun BackgroundSection(
             }
         }
     }
-    GroupTile(3, 4) {
+    GroupTile(3, 4, Modifier.growWhenLoaded()) {
         if (s == null) {
             Text("Reading state…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {

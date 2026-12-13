@@ -26,6 +26,7 @@ import io.github.sjoerd104.litemanager.data.FoundTracker
 import io.github.sjoerd104.litemanager.data.Trackers
 import io.github.sjoerd104.litemanager.root.Components
 import io.github.sjoerd104.litemanager.root.Users
+import io.github.sjoerd104.litemanager.ui.components.growWhenLoaded
 import io.github.sjoerd104.litemanager.ui.components.InfoRow
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import io.github.sjoerd104.litemanager.ui.components.Tile
@@ -44,7 +45,7 @@ fun UsageSection(app: AppInfo, user: Int, holder: MutableState<AppUsageInfo?> = 
         if (holder.value == null) holder.value = AppUsage.info(context, app.packageName, Users.uidFor(user, app.uid), user)
     }
     val info by holder
-    Tile {
+    Tile(Modifier.growWhenLoaded()) {
         val i = info
         if (i == null) {
             Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -98,7 +99,7 @@ fun TrackersSection(
     }
     val found by foundHolder
     val comps by compsHolder
-    Tile {
+    Tile(Modifier.growWhenLoaded()) {
         val all = found
         val list = all?.filter { it.confirmed }
         val standBy = all?.filterNot { it.confirmed }.orEmpty()
