@@ -5,6 +5,10 @@ import android.content.pm.PackageManager
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.data.BackupCrypto
 import io.github.sjoerd104.litemanager.data.Permissions
+import io.github.sjoerd104.litemanager.data.StreamKey
+import io.github.sjoerd104.litemanager.data.StreamKeys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
@@ -22,6 +26,12 @@ data class BackupParts(
 ) {
     val isEmpty get() = !apk && !data && !external && !obb && !accounts
 }
+
+/**
+ * How an encrypted backup was made: the salt and PBKDF2 iterations for the key, and a short
+ * check value that tells a wrong password apart before anything is restored.
+ */
+data class BackupEncryption(val salt: String, val iterations: Int, val check: String)
 
 /** What one backup folder holds, read from its meta.json. */
 data class BackupMeta(
@@ -52,6 +62,8 @@ data class BackupMeta(
     val ssaid: String? = null,
     /** "Run in background" app op when it was set (allow / ignore); set again on restore. */
     val backgroundMode: String? = null,
+    /** Set when the APKs and archives are encrypted with the backup password (files end in .enc). */
+    val encryption: BackupEncryption? = null,
 ) {
     val parts get() = BackupParts(
         apk = apks.isNotEmpty(),
@@ -145,6 +157,11 @@ object Backups {
         .put("batteryUnrestricted", m.batteryUnrestricted)
         .apply { m.ssaid?.let { put("ssaid", it) } }
         .apply { m.backgroundMode?.let { put("backgroundMode", it) } }
+        .apply {
+            m.encryption?.let { e ->
+                put("encryption", JSONObject().put("salt", e.salt).put("iterations", e.iterations).put("check", e.check))
+            }
+        }
         .toString(1)
 
     fun metaFromJson(json: String, dir: String): BackupMeta? = runCatching {
@@ -166,6 +183,9 @@ object Backups {
             batteryUnrestricted = o.optBoolean("batteryUnrestricted"),
             ssaid = o.optString("ssaid").takeIf { it.isNotEmpty() },
             backgroundMode = o.optString("backgroundMode").takeIf { it == "allow" || it == "ignore" },
+            encryption = o.optJSONObject("encryption")?.let { e ->
+                BackupEncryption(e.getString("salt"), e.getInt("iterations"), e.getString("check"))
+            },
         )
     }.getOrNull()
 
@@ -207,6 +227,19 @@ object Backups {
      * Which optional parts [pkg] has for [user]: external data (Android/data with more than
      * a cache folder) and OBB files. APK and app data always exist for an installed app.
      */
+    /** File name on disk: encrypted backups add ".enc". */
+    fun fileName(name: String, encrypted: Boolean) = if (encrypted) "$name.enc" else name
+
+    /** Runs [BackupStream] with root inside a shell pipe ("enc" or "dec" with the key file). */
+    private fun streamCmd(context: Context, mode: String, keyFile: String) =
+        "CLASSPATH=${q(context.applicationInfo.sourceDir)} app_process /system/bin ${BackupStream::class.java.name} $mode $keyFile"
+
+    /** Writes the key to a root-only file for [BackupStream]; null when that fails. */
+    private suspend fun writeKey(key: StreamKey): String? {
+        val file = "/data/local/tmp/litemanager_key_${System.nanoTime()}"
+        return file.takeIf { Root.exec("( umask 077; echo ${key.hex} > $file )").isSuccess }
+    }
+
     suspend fun available(pkg: String, user: Int = 0): BackupParts {
         val p = Root.checkPackage(pkg)
         val out = Root.exec(
@@ -240,12 +273,37 @@ object Backups {
         root: String,
         password: String? = null,
         system: SystemSnapshot = SystemSnapshot.EMPTY,
+        /** Encrypts the APKs and archives when set (see [StreamCrypto]). */
+        key: StreamKey? = null,
     ): CmdResult {
         val pkg = Root.checkPackage(app.packageName)
         val dir = "$root/${folderName(pkg, user)}"
         val tmp = "$dir.tmp"
         val prepare = Root.exec("rm -rf ${q(tmp)} && mkdir -p ${q(tmp)}")
         if (!prepare.isSuccess) return prepare
+        val keyFile = if (key != null) writeKey(key) ?: return fail(tmp, "Can't prepare encryption") else null
+        try {
+            return backupInto(context, app, pkg, user, parts, root, dir, tmp, password, system, key, keyFile)
+        } finally {
+            keyFile?.let { Root.exec("rm -f $it") }
+        }
+    }
+
+    private suspend fun backupInto(
+        context: Context,
+        app: AppInfo,
+        pkg: String,
+        user: Int,
+        parts: BackupParts,
+        root: String,
+        dir: String,
+        tmp: String,
+        password: String?,
+        system: SystemSnapshot,
+        key: StreamKey?,
+        keyFile: String?,
+    ): CmdResult {
+        val encrypted = keyFile != null
 
         // APKs: base.apk plus splits under their own names (split_config.arm64_v8a.apk, ...).
         val apks = mutableListOf<String>()
@@ -254,7 +312,8 @@ object Backups {
                 ?: return fail(tmp, "App not found")
             val files = listOf(ai.sourceDir to "base.apk") + ai.splitSourceDirs.orEmpty().map { it to it.substringAfterLast('/') }
             for ((src, name) in files) {
-                val cp = Root.exec("cp ${q(src)} ${q("$tmp/$name")}")
+                val dest = q("$tmp/${fileName(name, encrypted)}")
+                val cp = Root.exec(if (keyFile != null) "${streamCmd(context, "enc", keyFile)} < ${q(src)} > $dest" else "cp ${q(src)} $dest")
                 if (!cp.isSuccess) return fail(tmp, "Copying $name failed: ${cp.message}")
                 apks += name
             }
@@ -270,7 +329,7 @@ object Backups {
         for (name in wanted) {
             val src = sourceFor(name, user, pkg)
             val list = "$tmp/.$name.list"
-            val archive = "$tmp/$name.tar.gz"
+            val archive = "$tmp/${fileName("$name.tar.gz", encrypted)}"
             // Everything runs in a subshell "( … )": libsu keeps one shell open, so a plain
             // "exit" or "cd" would end or move that shared shell.
             val find = Root.exec(
@@ -280,7 +339,12 @@ object Backups {
                 Root.exec("rm -f ${q(list)}")
                 continue // folder missing or empty: nothing to save
             }
-            val tar = Root.exec("( cd ${q(src)} && tar -czf ${q(archive)} --null -T ${q(list)}; r=\$?; rm -f ${q(list)}; exit \$r )")
+            val pack = if (keyFile != null) {
+                "set -o pipefail; cd ${q(src)} && tar -czf - --null -T ${q(list)} | ${streamCmd(context, "enc", keyFile)} > ${q(archive)}"
+            } else {
+                "cd ${q(src)} && tar -czf ${q(archive)} --null -T ${q(list)}"
+            }
+            val tar = Root.exec("( $pack; r=\$?; rm -f ${q(list)}; exit \$r )")
             if (!tar.isSuccess) return fail(tmp, "Packing $name failed: ${tar.message}")
             archives += name
         }
@@ -312,6 +376,7 @@ object Backups {
             backgroundMode = runCatching {
                 AppOps.get(pkg, user).firstOrNull { it.name == "RUN_ANY_IN_BACKGROUND" }?.mode
             }.getOrNull()?.takeIf { it == "allow" || it == "ignore" },
+            encryption = key?.let { BackupEncryption(Base64.getEncoder().encodeToString(it.salt), it.iterations, it.check) },
         )
         val b64 = Base64.getEncoder().encodeToString(metaToJson(meta).toByteArray())
         val write = Root.exec("echo $b64 | base64 -d > ${q("$tmp/meta.json")}")
@@ -360,13 +425,28 @@ object Backups {
      * installed is not restored, because older apps can't read newer data.
      */
     suspend fun restore(context: Context, meta: BackupMeta, parts: BackupParts, password: String? = null): CmdResult {
+        val enc = meta.encryption ?: return restoreWith(context, meta, parts, password, null)
+        if (password == null) return CmdResult(1, emptyList(), listOf("${meta.label}: encrypted, needs the backup password"))
+        val salt = runCatching { Base64.getDecoder().decode(enc.salt) }.getOrNull()
+            ?: return CmdResult(1, emptyList(), listOf("${meta.label}: damaged meta.json"))
+        val key = withContext(Dispatchers.Default) { StreamKeys.forRestore(password, salt, enc.iterations, enc.check) }
+            ?: return CmdResult(1, emptyList(), listOf("${meta.label}: wrong backup password"))
+        val keyFile = writeKey(key) ?: return CmdResult(1, emptyList(), listOf("Can't prepare decryption"))
+        try {
+            return restoreWith(context, meta, parts, password, keyFile)
+        } finally {
+            Root.exec("rm -f $keyFile")
+        }
+    }
+
+    private suspend fun restoreWith(context: Context, meta: BackupMeta, parts: BackupParts, password: String?, keyFile: String?): CmdResult {
         val pkg = Root.checkPackage(meta.packageName)
         val user = meta.user
         val notes = mutableListOf<String>()
 
         var installed = installedVersion(context, pkg, user)
         if (parts.apk && meta.apks.isNotEmpty() && (installed == null || installed < meta.versionCode)) {
-            val r = installApks(meta, user, isUpdate = installed != null)
+            val r = installApks(context, meta, user, isUpdate = installed != null, keyFile)
             if (!r.isSuccess) return r
             installed = installedVersion(context, pkg, user) ?: meta.versionCode
         }
@@ -385,7 +465,7 @@ object Backups {
         } else if (archives.isNotEmpty()) {
             Root.exec("am force-stop --user $user $pkg")
             for (name in archives) {
-                val r = restoreArchive(meta, name, user, pkg)
+                val r = restoreArchive(context, meta, name, user, pkg, keyFile)
                 if (!r.isSuccess) return r
             }
         }
@@ -437,13 +517,15 @@ object Backups {
         return listed?.substringAfter("versionCode:", "")?.trim()?.toLongOrNull()
     }
 
-    private suspend fun installApks(meta: BackupMeta, user: Int, isUpdate: Boolean): CmdResult {
+    private suspend fun installApks(context: Context, meta: BackupMeta, user: Int, isUpdate: Boolean, keyFile: String?): CmdResult {
         val tmp = "/data/local/tmp/litemanager_restore"
         Root.exec("rm -rf $tmp && mkdir -p $tmp")
         try {
             val files = meta.apks.mapIndexed { i, name ->
                 val dest = "$tmp/$i.apk"
-                val cp = Root.exec("cp ${q("${meta.dir}/$name")} $dest && chmod 644 $dest")
+                val src = q("${meta.dir}/${fileName(name, keyFile != null)}")
+                val copy = if (keyFile != null) "${streamCmd(context, "dec", keyFile)} < $src > $dest" else "cp $src $dest"
+                val cp = Root.exec("$copy && chmod 644 $dest")
                 if (!cp.isSuccess) return cp
                 dest
             }
@@ -474,9 +556,9 @@ object Backups {
      * taken from that folder (Android set them when the app was installed); for external
      * storage folders that don't exist yet they're created like Android does.
      */
-    private suspend fun restoreArchive(meta: BackupMeta, name: String, user: Int, pkg: String): CmdResult {
+    private suspend fun restoreArchive(context: Context, meta: BackupMeta, name: String, user: Int, pkg: String, keyFile: String?): CmdResult {
         val target = sourceFor(name, user, pkg)
-        val archive = "${meta.dir}/$name.tar.gz"
+        val archive = "${meta.dir}/${fileName("$name.tar.gz", keyFile != null)}"
         if (name == "external" || name == "obb") {
             val uid = Root.exec("stat -c %u ${dataDir(user, pkg)}").out.firstOrNull()?.trim()
                 ?: return CmdResult(1, emptyList(), listOf("App folder missing"))
@@ -485,13 +567,19 @@ object Backups {
         }
         val info = Root.exec("stat -c '%u %g %C' ${q(target)}").out.firstOrNull()?.trim()?.split(' ')
         if (info == null || info.size < 3) return CmdResult(1, emptyList(), listOf("Can't read $target"))
-        val (uid, gid, context) = info
+        val (uid, gid, label) = info
         val keep = CACHE_DIRS.joinToString(" ") { "! -name $it" }
+        // The archive is checked to exist first, so the app's data is never emptied for nothing.
+        val unpack = if (keyFile != null) {
+            "${streamCmd(context, "dec", keyFile)} < ${q(archive)} | tar -xzf - -C ${q(target)}"
+        } else {
+            "tar -xzf ${q(archive)} -C ${q(target)}"
+        }
         return Root.exec(
-            "( cd ${q(target)} && find . -mindepth 1 -maxdepth 1 $keep -exec rm -rf {} + && " +
-                "tar -xzf ${q(archive)} -C ${q(target)} && " +
+            "( set -o pipefail; [ -f ${q(archive)} ] && cd ${q(target)} && find . -mindepth 1 -maxdepth 1 $keep -exec rm -rf {} + && " +
+                "$unpack && " +
                 "find . -mindepth 1 -maxdepth 1 $keep -exec chown -R $uid:$gid {} + && " +
-                "find . -mindepth 1 -maxdepth 1 $keep -exec chcon -R $context {} + )",
+                "find . -mindepth 1 -maxdepth 1 $keep -exec chcon -R $label {} + )",
         ).let { if (it.isSuccess) it else CmdResult(it.code, it.out, listOf("Restoring $name failed: ${it.message}")) }
     }
 }

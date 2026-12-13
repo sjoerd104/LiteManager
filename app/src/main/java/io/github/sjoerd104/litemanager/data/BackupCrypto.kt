@@ -60,11 +60,14 @@ object BackupCrypto {
         }
     }
 
-    private fun derive(password: String, salt: ByteArray, iterations: Int): SecretKey {
+    private fun derive(password: String, salt: ByteArray, iterations: Int): SecretKey =
+        SecretKeySpec(deriveRaw(password, salt, iterations), "AES")
+
+    /** 256-bit key from the password (PBKDF2-HMAC-SHA256). Also used by [StreamKeys]. */
+    fun deriveRaw(password: String, salt: ByteArray, iterations: Int): ByteArray {
         val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
         try {
-            val raw = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            return SecretKeySpec(raw, "AES")
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         } finally {
             spec.clearPassword()
         }

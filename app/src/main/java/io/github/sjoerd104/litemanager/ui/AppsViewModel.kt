@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui
 
+import io.github.sjoerd104.litemanager.wakelocks.Ledger
+import io.github.sjoerd104.litemanager.wakelocks.Snapshot
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +18,7 @@ import io.github.sjoerd104.litemanager.data.Debloat
 import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.root.BackgroundControl
 import io.github.sjoerd104.litemanager.data.BackupPassword
+import io.github.sjoerd104.litemanager.data.StreamKeys
 import io.github.sjoerd104.litemanager.root.Accounts
 import io.github.sjoerd104.litemanager.root.AppState
 import io.github.sjoerd104.litemanager.root.SystemSnapshot
@@ -63,6 +66,12 @@ enum class AppSort(val title: String) {
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     val repository = AppRepository(application)
+
+    /**
+     * Last wakelock reading (ledger, snapshot, time read). Going back to Wakelocks (e.g. from
+     * an app's details) shows it straight away instead of reading battery stats again.
+     */
+    var wakelockCache: Triple<Ledger, Snapshot, Long>? = null
     val settings = SettingsStore(application)
 
     private val allApps = MutableStateFlow<List<AppInfo>>(emptyList())
@@ -269,15 +278,20 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Backs up one app with [parts]: the main user, plus the data of each of its clones. */
     private suspend fun backupApp(app: AppInfo, parts: BackupParts, system: SystemSnapshot? = null): CmdResult {
-        val dir = settings.current().backupDir
-        val password = if (parts.accounts) BackupPassword.get(getApplication()) else null
+        val s = settings.current()
+        val dir = s.backupDir
+        val password = if (parts.accounts || s.encryptBackups) BackupPassword.get(getApplication()) else null
+        if (s.encryptBackups && password == null) {
+            return CmdResult(1, emptyList(), listOf("Encryption is on, but no backup password is set"))
+        }
+        val key = if (s.encryptBackups && password != null) withContext(Dispatchers.Default) { StreamKeys.forBackup(password) } else null
         val snap = system ?: AppState.snapshot(getApplication())
-        val main = Backups.backup(getApplication(), app, 0, parts, dir, password, snap)
+        val main = Backups.backup(getApplication(), app, 0, parts, dir, password, snap, key)
         if (!main.isSuccess) return main
         if (parts.data || parts.external || parts.accounts) {
             for (user in userIdsFor(app.packageName).drop(1)) {
                 // Clones use the main app's APK, so only their data is saved.
-                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir, password, snap)
+                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir, password, snap, key)
                 if (!r.isSuccess) return r
             }
         }
@@ -333,12 +347,25 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun setBackupPassword(password: String?) {
         viewModelScope.launch(Dispatchers.IO) {
             val app = getApplication<Application>()
-            if (password == null) BackupPassword.clear(app) else BackupPassword.set(app, password)
+            if (password == null) {
+                BackupPassword.clear(app)
+                settings.setEncryptBackups(false) // can't encrypt without a password
+            } else {
+                BackupPassword.set(app, password)
+            }
             _hasBackupPassword.value = BackupPassword.isSet(app)
         }
     }
 
     /** Restores [metas] (main user before clones, so clones find the app installed). */
+    /** Whether the saved backup password opens [meta] (true for backups that aren't encrypted). */
+    suspend fun savedPasswordFits(meta: BackupMeta): Boolean = withContext(Dispatchers.Default) {
+        val e = meta.encryption ?: return@withContext true
+        val password = BackupPassword.get(getApplication()) ?: return@withContext false
+        val salt = runCatching { java.util.Base64.getDecoder().decode(e.salt) }.getOrNull() ?: return@withContext false
+        StreamKeys.forRestore(password, salt, e.iterations, e.check) != null
+    }
+
     fun restore(metas: List<BackupMeta>, parts: BackupParts? = null, password: String? = null): Boolean = BatchRunner.start(
         getApplication(), "Restore", "Restoring", metas.sortedWith(compareBy({ it.label.lowercase() }, { it.user })), { m ->
             if (m.user == 0) m.label else "${m.label} (${userLabel(m.user)})"

@@ -31,6 +31,8 @@ data class AppSettings(
     val backupExternal: Boolean = false,
     /** Also back up Android/obb/<pkg>. */
     val backupObb: Boolean = false,
+    /** Encrypt the APKs and data of new backups with the backup password. */
+    val encryptBackups: Boolean = false,
     /** Look for a new LiteManager release about once a day (release builds only). */
     val autoUpdateCheck: Boolean = true,
 ) {
@@ -51,6 +53,7 @@ class SettingsStore(private val context: Context) {
         val BACKUP_EXTERNAL = booleanPreferencesKey("backup_external")
         val BACKUP_OBB = booleanPreferencesKey("backup_obb")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update_check")
+        val ENCRYPT = booleanPreferencesKey("encrypt_backups")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -67,6 +70,7 @@ class SettingsStore(private val context: Context) {
         backupExternal = this[Keys.BACKUP_EXTERNAL] ?: false,
         backupObb = this[Keys.BACKUP_OBB] ?: false,
         autoUpdateCheck = this[Keys.AUTO_UPDATE] ?: true,
+        encryptBackups = this[Keys.ENCRYPT] ?: false,
     )
 
     suspend fun setThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.THEME] = mode.name }
@@ -79,5 +83,6 @@ class SettingsStore(private val context: Context) {
     }
     suspend fun setBackupExternal(on: Boolean) = context.dataStore.edit { it[Keys.BACKUP_EXTERNAL] = on }
     suspend fun setBackupObb(on: Boolean) = context.dataStore.edit { it[Keys.BACKUP_OBB] = on }
+    suspend fun setEncryptBackups(on: Boolean) = context.dataStore.edit { it[Keys.ENCRYPT] = on }
     suspend fun setAutoUpdateCheck(on: Boolean) = context.dataStore.edit { it[Keys.AUTO_UPDATE] = on }
 }

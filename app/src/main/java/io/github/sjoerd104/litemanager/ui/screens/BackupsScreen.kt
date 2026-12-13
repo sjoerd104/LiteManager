@@ -42,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -261,6 +262,7 @@ private fun BackupRow(
                     if (p.external) Badge("External")
                     if (p.obb) Badge("OBB")
                     if (p.accounts) Badge("Logins")
+                    if (meta.encryption != null) Badge("Encrypted", BadgeTone.Accent)
                     if (meta.keystoreKeys > 0) Badge("May need sign-in", BadgeTone.Warning)
                     when {
                         installedVersion == null -> Badge("Not installed", BadgeTone.Danger)
@@ -293,6 +295,11 @@ fun RestoreDialog(
     val passwordState = rememberTextFieldState()
     val password = passwordState.text.toString()
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
+    // For an encrypted backup: does the saved password open it? (null while checking)
+    val savedFits by produceState<Boolean?>(null, meta, hasPassword) { value = vm.savedPasswordFits(meta) }
+    val encrypted = meta.encryption != null
+    val otherPassword = encrypted && hasPassword && savedFits == false
+    val askPassword = (encrypted && (!hasPassword || otherPassword)) || (accounts && !hasPassword)
     val date = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -318,11 +325,16 @@ fun RestoreDialog(
                 if (has.external) PartCheck("External data (Android/data)", external) { external = it }
                 if (has.obb) PartCheck("Expansion files (OBB)", obb) { obb = it }
                 if (has.accounts) PartCheck("Logins (Android accounts)", accounts) { accounts = it }
-                if (accounts && !hasPassword) {
+                if (askPassword) {
                     PasswordField(passwordState, "Backup password", Modifier.padding(top = 4.dp))
                     Text(
-                        "No backup password is saved on this phone. Type the one this backup was made with, " +
-                            "or save it in Settings > Backup password.",
+                        when {
+                            otherPassword -> "This backup was made with another backup password. Type that one."
+                            encrypted -> "This backup is encrypted. No backup password is saved on this phone, so type the one " +
+                                "this backup was made with, or save it in Settings > Backup password."
+                            else -> "No backup password is saved on this phone. Type the one this backup was made with, " +
+                                "or save it in Settings > Backup password."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
@@ -357,7 +369,7 @@ fun RestoreDialog(
         },
         confirmButton = {
             val parts = BackupParts(apk = apk, data = data, external = external, obb = obb, accounts = accounts)
-            val needsPassword = accounts && !hasPassword && password.isEmpty()
+            val needsPassword = askPassword && password.isEmpty()
             TextButton(enabled = !parts.isEmpty && !needsPassword, onClick = { onRestore(parts, password.ifEmpty { null }) }) { Text("Restore") }
         },
         dismissButton = {

@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,19 +122,27 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     val apps by vm.apps.collectAsStateWithLifecycle()
     val byPkg = remember(apps) { apps.associateBy { it.packageName } }
 
-    var range by remember { mutableStateOf(WakeRange.Unplug) }
-    var ledger by remember { mutableStateOf<Ledger?>(null) }
-    var snap by remember { mutableStateOf<Snapshot?>(null) }
-    var loading by remember { mutableStateOf(true) }
+    // Range and the open row stay when coming back from an app's details.
+    var range by rememberSaveable { mutableStateOf(WakeRange.Unplug) }
+    var ledger by remember { mutableStateOf(vm.wakelockCache?.first) }
+    var snap by remember { mutableStateOf(vm.wakelockCache?.second) }
+    var loading by remember { mutableStateOf(vm.wakelockCache == null) }
     var reload by remember { mutableIntStateOf(0) }
-    var expanded by remember { mutableStateOf<Int?>(null) }
+    var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(reload) {
+        // A reading from the last two minutes is shown as is (the refresh button reads again).
+        val cached = vm.wakelockCache
+        if (reload == 0 && cached != null && System.currentTimeMillis() - cached.third < 2 * 60_000) {
+            loading = false
+            return@LaunchedEffect
+        }
         loading = true
         val r = WakelockStore.tick(context)
         if (r != null) {
             ledger = r.first
             snap = r.second
+            vm.wakelockCache = Triple(r.first, r.second, System.currentTimeMillis())
         } else if (snap == null) {
             snackbar.showSnackbar("Couldn't read battery stats")
         }
@@ -149,6 +158,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                     if (r != null) {
                         ledger = r.first
                         snap = r.second
+                        vm.wakelockCache = Triple(r.first, r.second, System.currentTimeMillis())
                         range = WakeRange.Reset
                         snackbar.showSnackbar("Counting from now")
                     }

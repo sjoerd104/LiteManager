@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.3
+- Encrypted backups: Settings > Backups > Encrypt backups. APKs and app data of new backups are
+  encrypted with the backup password (AES-256, streamed, so big apps work too). Restoring asks
+  for the password when it isn't saved on the phone or when the backup was made with another
+  one. Encrypted backups show an "Encrypted" badge. Older backups still restore as before
+- Wakelocks: going back from an app's details shows the list straight away instead of reading
+  everything again (the refresh button still does)
+
 ## v0.5.2
 - Wakelocks: tap an app's icon to open its details
 - Updater: nothing is started when copying the download fails

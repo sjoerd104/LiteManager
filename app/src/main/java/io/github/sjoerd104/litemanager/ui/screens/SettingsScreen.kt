@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.automirrored.rounded.Subject
@@ -205,7 +206,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
 
             item(key = "bk") { SectionLabel("Backups") }
             item(key = "bk-dir") {
-                GroupTile(0, 4, onClick = { locationMenu = true }) {
+                GroupTile(0, 5, onClick = { locationMenu = true }) {
                     TileRow(
                         "Location",
                         subtitle = Backups.displayPath(s.backupDir) + if (s.backupDir == Backups.DEFAULT_DIR) " (default)" else "",
@@ -230,7 +231,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
                 }
             }
             item(key = "bk-ext") {
-                GroupTile(1, 4) {
+                GroupTile(1, 5) {
                     SwitchTileRow(
                         "Include external data",
                         "Android/data of each app. Can be big for games. APK and app data are always included.",
@@ -240,7 +241,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
                 }
             }
             item(key = "bk-obb") {
-                GroupTile(2, 4) {
+                GroupTile(2, 5) {
                     SwitchTileRow(
                         "Include expansion files (OBB)",
                         "Android/obb, mostly game downloads.",
@@ -250,13 +251,26 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
                 }
             }
             item(key = "bk-pw") {
-                GroupTile(3, 4, onClick = { passwordDialog = true }) {
+                GroupTile(3, 5, onClick = { passwordDialog = true }) {
                     TileRow(
                         "Backup password",
                         subtitle = if (hasPassword) "Set. Logins (Android accounts) in backups are encrypted with it"
                         else "Not set. Needed to back up logins, so they also come back after a clean flash",
                         icon = Icons.Rounded.Key,
                     )
+                }
+            }
+            item(key = "bk-enc") {
+                GroupTile(4, 5) {
+                    SwitchTileRow(
+                        "Encrypt backups",
+                        if (hasPassword) "APKs and app data of new backups are encrypted with the backup password. " +
+                            "Restoring needs that password, also after a clean flash."
+                        else "Set a backup password first",
+                        s.encryptBackups && hasPassword,
+                        enabled = hasPassword,
+                        icon = Icons.Rounded.Lock,
+                    ) { scope.launch { store.setEncryptBackups(it) } }
                 }
             }
 
