@@ -74,6 +74,8 @@ import io.github.sjoerd104.litemanager.ui.screens.AppDetailScreen
 import io.github.sjoerd104.litemanager.ui.screens.LogsScreen
 import io.github.sjoerd104.litemanager.ui.screens.UpdateDialog
 import io.github.sjoerd104.litemanager.data.Updater
+import io.github.sjoerd104.litemanager.data.WhatsNew
+import io.github.sjoerd104.litemanager.ui.screens.WhatsNewDialog
 import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
 import io.github.sjoerd104.litemanager.ui.screens.BackupsScreen
 import io.github.sjoerd104.litemanager.ui.screens.RunningScreen
@@ -226,6 +228,11 @@ private fun AppShell(settings: AppSettings) {
         )
         if (result == SnackbarResult.ActionPerformed) Updater.dialog.value = release
     }
+    // Once after an update: this version's changelog.
+    var whatsNew by remember { mutableStateOf<Pair<String, String>?>(null) }
+    LaunchedEffect(Unit) { whatsNew = WhatsNew.pending(context) }
+    whatsNew?.let { (version, notes) -> WhatsNewDialog(version, notes, onDismiss = { whatsNew = null }) }
+
     val updateDialog by Updater.dialog.collectAsStateWithLifecycle()
     updateDialog?.let { UpdateDialog(it, onDismiss = { Updater.dialog.value = null }) }
 

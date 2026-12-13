@@ -3,6 +3,7 @@
 ## v0.5.2
 - Wakelocks: tap an app's icon to open its details
 - Updater: nothing is started when copying the download fails
+- What's new: after an update, LiteManager shows once what changed in that version
 
 ## v0.5.1
 - App icons are shown as rounded squares, so old-style icons with square corners (e.g. a white

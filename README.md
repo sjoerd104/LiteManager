@@ -38,7 +38,14 @@ Internet is only used for the update check.
 - Root access
 
 ## Download
-Get the latest APK from [Releases](../../releases).
+Get the latest APK from [Releases](../../releases). LiteManager checks for new releases itself
+(can be turned off in Settings), or use [Obtainium](https://github.com/ImranR98/Obtainium) with
+this repository's URL.
+
+Release APKs are signed with this certificate (SHA-256), so you can check that an APK is the real one:
+```
+EF:F8:0B:D8:F5:45:83:A3:23:73:6F:7C:79:49:DB:72:DC:41:68:0C:61:DF:D5:6A:E4:55:B5:81:2B:8D:0E:C8
+```
 
 ## Building
 ```

@@ -39,3 +39,14 @@ class UpdaterTest {
         assertNull(Updater.parseRelease("""{"tag_name":"v0.6.0","assets":[]}""")!!.apkUrl)
     }
 }
+
+class WhatsNewTest {
+    private val log = "# Changelog\n\n## v0.5.2\n- One\n- Two\n\n## v0.5.1 (13 Dec)\n- Old\n\n## v0.5.0\nFirst release.\n"
+
+    @Test fun findsSection() {
+        org.junit.Assert.assertEquals("- One\n- Two", io.github.sjoerd104.litemanager.data.WhatsNew.section(log, "0.5.2"))
+        org.junit.Assert.assertEquals("- Old", io.github.sjoerd104.litemanager.data.WhatsNew.section(log, "0.5.1"))
+        org.junit.Assert.assertEquals("First release.", io.github.sjoerd104.litemanager.data.WhatsNew.section(log, "0.5.0"))
+        org.junit.Assert.assertNull(io.github.sjoerd104.litemanager.data.WhatsNew.section(log, "0.5.20"))
+    }
+}

@@ -118,3 +118,25 @@ dependencies {
     // Real org.json for unit tests; Android's copy is only a stub on the JVM.
     testImplementation(libs.org.json)
 }
+
+// CHANGELOG.md goes into the app's assets, for the "What's new" dialog after an update.
+abstract class CopyChangelog : DefaultTask() {
+    @get:InputFile abstract val source: RegularFileProperty
+    @get:OutputDirectory abstract val outDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = outDir.get().asFile.apply { mkdirs() }
+        source.get().asFile.copyTo(File(dir, "CHANGELOG.md"), overwrite = true)
+    }
+}
+
+val copyChangelog = tasks.register<CopyChangelog>("copyChangelog") {
+    source.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyChangelog, CopyChangelog::outDir)
+    }
+}
