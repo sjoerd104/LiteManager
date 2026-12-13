@@ -1,6 +1,19 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
 import android.content.Intent
+import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.SdStorage
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.sjoerd104.litemanager.root.Backups
+import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -71,6 +84,24 @@ fun SettingsScreen(vm: AppsViewModel) {
     val s by vm.settings.settings.collectAsStateWithLifecycle(AppSettings())
     val store = vm.settings
     val rom by produceState<RomInfo?>(null) { value = Rom.detect() }
+    val snackbar = LocalSnackbar.current
+    var locationMenu by remember { mutableStateOf(false) }
+    // Android's folder picker; the folder is turned into a path root can write to.
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+        val path = Backups.pathFromTreeDocId(uri.authority, docId)
+        scope.launch {
+            when {
+                path == null -> snackbar.showSnackbar("Pick a folder on internal storage or an SD card")
+                path == "/data/media/0" || path.count { it == '/' } <= 3 -> snackbar.showSnackbar("Pick or create a folder, not the whole storage")
+                else -> {
+                    store.setBackupDir(path)
+                    snackbar.showSnackbar("Backups go to ${Backups.displayPath(path)}")
+                }
+            }
+        }
+    }
 
     ScreenScaffold(title = "Settings") { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
@@ -150,6 +181,53 @@ fun SettingsScreen(vm: AppsViewModel) {
                             if (on) WakelockTracker.schedule(context) else WakelockTracker.cancel(context)
                         }
                     }
+                }
+            }
+
+            item(key = "bk") { SectionLabel("Backups") }
+            item(key = "bk-dir") {
+                GroupTile(0, 3, onClick = { locationMenu = true }) {
+                    TileRow(
+                        "Location",
+                        subtitle = Backups.displayPath(s.backupDir) + if (s.backupDir == Backups.DEFAULT_DIR) " (default)" else "",
+                        icon = Icons.Rounded.Folder,
+                    )
+                    DropdownMenu(expanded = locationMenu, onDismissRequest = { locationMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Internal storage/LiteManager/Backups") },
+                            onClick = {
+                                locationMenu = false
+                                scope.launch { store.setBackupDir(null) }
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Pick a folder…") },
+                            onClick = {
+                                locationMenu = false
+                                pickFolder.launch(null)
+                            },
+                        )
+                    }
+                }
+            }
+            item(key = "bk-ext") {
+                GroupTile(1, 3) {
+                    SwitchTileRow(
+                        "Include external data",
+                        "Android/data of each app. Can be big for games. APK and app data are always included.",
+                        s.backupExternal,
+                        icon = Icons.Rounded.SdStorage,
+                    ) { scope.launch { store.setBackupExternal(it) } }
+                }
+            }
+            item(key = "bk-obb") {
+                GroupTile(2, 3) {
+                    SwitchTileRow(
+                        "Include expansion files (OBB)",
+                        "Android/obb, mostly game downloads.",
+                        s.backupObb,
+                        icon = Icons.Rounded.Inventory2,
+                    ) { scope.launch { store.setBackupObb(it) } }
                 }
             }
 

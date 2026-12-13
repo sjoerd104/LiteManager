@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.0 (unreleased)
+- Backup & restore (Swift Backup style), new Backups tab:
+  - APK (with splits) and app data by default; optional external data (Android/data) and OBB
+  - App clones: their data is backed up too and restored into the same clone
+  - One backup per app; a new one only replaces the old one once it finished
+  - Back up from the app list (batch) or app details; restore or delete from the Backups tab
+    (one or many) or app details; pick which parts to restore
+  - Restore installs the app if it's missing or older, never downgrades, keeps the app's own
+    folder owner and SELinux label, and grants the saved permissions again
+  - Saved to Internal storage/LiteManager/Backups, or a folder you pick in Settings
+- Batches run in the background with a progress notification; the result shows wherever you are
+
 ## v0.4.0 (unreleased)
 - App clones: ColorOS app clones are separate Android users (997-999), so a block
   on the main app alone let the clones keep running

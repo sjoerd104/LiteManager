@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Settings
@@ -54,6 +56,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.sjoerd104.litemanager.data.AppSettings
+import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.RootGate
@@ -64,6 +67,7 @@ import io.github.sjoerd104.litemanager.ui.components.LocalBottomBarClearance
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import io.github.sjoerd104.litemanager.ui.screens.AppDetailScreen
 import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
+import io.github.sjoerd104.litemanager.ui.screens.BackupsScreen
 import io.github.sjoerd104.litemanager.ui.screens.RunningScreen
 import io.github.sjoerd104.litemanager.ui.screens.SettingsScreen
 import io.github.sjoerd104.litemanager.ui.screens.WakelocksScreen
@@ -78,6 +82,7 @@ sealed interface Route {
     data object Apps : Route
     data object Running : Route
     data object Wakelocks : Route
+    data object Backups : Route
     data object Settings : Route
     data class App(val pkg: String) : Route
 
@@ -86,6 +91,7 @@ sealed interface Route {
             Apps -> "apps"
             Running -> "running"
             Wakelocks -> "wakelocks"
+            Backups -> "backups"
             Settings -> "settings"
             is App -> "app:${r.pkg}"
         }
@@ -94,6 +100,7 @@ sealed interface Route {
             s == "apps" -> Apps
             s == "running" -> Running
             s == "wakelocks" -> Wakelocks
+            s == "backups" -> Backups
             s == "settings" -> Settings
             s.startsWith("app:") -> App(s.removePrefix("app:"))
             else -> null
@@ -116,12 +123,13 @@ sealed interface Route {
 /** Height of the Apps screen's batch action bar (round buttons with labels plus padding). */
 private val BatchBarHeight = 104.dp
 
-private val TopLevel = listOf(Route.Apps, Route.Running, Route.Wakelocks, Route.Settings)
+private val TopLevel = listOf(Route.Apps, Route.Running, Route.Wakelocks, Route.Backups, Route.Settings)
 
 private val BarItems = listOf(
     BarItem("Apps", Icons.Outlined.Apps, Icons.Rounded.Apps),
     BarItem("Running", Icons.Outlined.Memory, Icons.Rounded.Memory),
     BarItem("Wakelocks", Icons.Outlined.BatteryChargingFull, Icons.Rounded.BatteryChargingFull),
+    BarItem("Backups", Icons.Outlined.Backup, Icons.Rounded.Backup),
     BarItem("Settings", Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
 
@@ -166,7 +174,10 @@ private fun AppShell(settings: AppSettings) {
     val selectTab: (Int) -> Unit = { i ->
         val target = TopLevel[i]
         if (backStack.first() != target) {
-            if (vm.batch.value == null) vm.clearSelection()
+            if (vm.batch.value == null) {
+                vm.clearSelection()
+                vm.clearBackupSelection()
+            }
             tabSwitch = true
             while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             backStack[0] = target
@@ -183,7 +194,12 @@ private fun AppShell(settings: AppSettings) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val atTop = backStack.size == 1
     // While apps are selected, the Apps screen shows its batch bar instead of the tab bar.
-    val selecting = vm.selected.collectAsStateWithLifecycle().value.isNotEmpty() && backStack.last() == Route.Apps
+    val appsSelected = vm.selected.collectAsStateWithLifecycle().value.isNotEmpty()
+    val backupsSelected = vm.selectedBackups.collectAsStateWithLifecycle().value.isNotEmpty()
+    val selecting = (appsSelected && backStack.last() == Route.Apps) || (backupsSelected && backStack.last() == Route.Backups)
+
+    // Batch results (done / failed) show wherever the user is when the batch ends.
+    LaunchedEffect(Unit) { BatchRunner.results.collect { snackbar.showSnackbar(it) } }
 
     CompositionLocalProvider(
         LocalSnackbar provides snackbar,
@@ -214,8 +230,9 @@ private fun AppShell(settings: AppSettings) {
                     }
                     entry<Route.Running> { RunningScreen(vm, onOpenApp = { open(Route.App(it)) }) }
                     entry<Route.Wakelocks> {
-                        WakelocksScreen(vm, onOpenApp = { open(Route.App(it)) }, onOpenSettings = { selectTab(3) })
+                        WakelocksScreen(vm, onOpenApp = { open(Route.App(it)) }, onOpenSettings = { selectTab(TopLevel.indexOf(Route.Settings)) })
                     }
+                    entry<Route.Backups> { BackupsScreen(vm) }
                     entry<Route.Settings> { SettingsScreen(vm) }
                     entry<Route.App> { r -> AppDetailScreen(vm, r.pkg, onBack = goBack) }
                 },

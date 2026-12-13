@@ -30,6 +30,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -93,6 +95,11 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     var busy by remember { mutableStateOf(false) }
     val clones by vm.clones.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
+    val backups by vm.backups.collectAsStateWithLifecycle()
+    val batch by vm.batch.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { if (vm.backups.value == null) vm.refreshBackups() }
+    val backup = backups?.find { it.packageName == app.packageName && it.user == user }
+    var showRestore by remember { mutableStateOf(false) }
     val copies = running.filter { it.packageName == app.packageName }.sortedBy { it.userId }
     var processesOpen by rememberSaveable { mutableStateOf(false) }
     val procArrow by animateFloatAsState(if (processesOpen) 180f else 0f, label = "procArrow")
@@ -206,6 +213,16 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                         }, enabled = !busy, danger = true)
                     }
                     item {
+                        RoundAction(Icons.Rounded.Backup, "Back up", {
+                            if (!vm.backupOne(app)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                        }, enabled = batch == null)
+                    }
+                    if (backup != null) {
+                        item {
+                            RoundAction(Icons.Rounded.Restore, "Restore", { showRestore = true }, enabled = batch == null)
+                        }
+                    }
+                    item {
                         RoundAction(Icons.Rounded.Download, "Extract", {
                             scope.launch {
                                 val msg = runCatching { "Saved to Downloads/LiteManager/" + ApkTools.extract(context, app) }
@@ -298,6 +315,23 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                 InfoRow("Data", if (isClone) app.dataDir.replace("/user/0/", "/user/$user/") else app.dataDir)
             }
         }
+    }
+
+    if (showRestore && backup != null) {
+        RestoreDialog(
+            vm = vm,
+            meta = backup,
+            installedVersion = if (app.isInstalled) app.versionCode else null,
+            onRestore = { parts ->
+                showRestore = false
+                if (!vm.restore(listOf(backup), parts)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+            },
+            onDelete = {
+                showRestore = false
+                vm.deleteBackups(listOf(backup))
+            },
+            onDismiss = { showRestore = false },
+        )
     }
 
     confirm?.let { c ->

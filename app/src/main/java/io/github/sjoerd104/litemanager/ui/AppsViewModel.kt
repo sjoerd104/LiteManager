@@ -10,7 +10,12 @@ import io.github.sjoerd104.litemanager.data.RunningApp
 import io.github.sjoerd104.litemanager.data.RunningApps
 import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.root.AndroidUser
+import io.github.sjoerd104.litemanager.data.BatchProgress
+import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.root.BackgroundControl
+import io.github.sjoerd104.litemanager.root.BackupMeta
+import io.github.sjoerd104.litemanager.root.BackupParts
+import io.github.sjoerd104.litemanager.root.Backups
 import io.github.sjoerd104.litemanager.root.CmdResult
 import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.root.UserInstall
@@ -26,6 +31,7 @@ import kotlinx.coroutines.launch
 
 /** Something that can be done to many selected apps at once. */
 enum class BatchAction(val title: String, val doing: String, val needsConfirm: Boolean = false) {
+    Backup("Back up", "Backing up"),
     ForceStop("Force stop", "Stopping"),
     Freeze("Freeze", "Freezing"),
     Unfreeze("Unfreeze", "Unfreezing"),
@@ -38,9 +44,6 @@ enum class BatchAction(val title: String, val doing: String, val needsConfirm: B
     AllowWakeups("Allow wake-ups", "Allowing wake-ups"),
     Uninstall("Uninstall", "Uninstalling", needsConfirm = true),
 }
-
-/** Shown while a batch runs: [done] of [total], working on [current]. */
-data class BatchProgress(val action: BatchAction, val done: Int, val total: Int, val current: String)
 
 enum class AppSort(val title: String) {
     Name("Name"),
@@ -86,8 +89,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val _selected = MutableStateFlow<Set<String>>(emptySet())
     val selected: StateFlow<Set<String>> = _selected.asStateFlow()
 
-    private val _batch = MutableStateFlow<BatchProgress?>(null)
-    val batch: StateFlow<BatchProgress?> = _batch.asStateFlow()
+    /** The running batch (from the app list or the backups screen), null when idle. */
+    val batch: StateFlow<BatchProgress?> = BatchRunner.progress
+
+    private val _backups = MutableStateFlow<List<BackupMeta>?>(null)
+    /** Backups in the chosen folder; null until read. */
+    val backups: StateFlow<List<BackupMeta>?> = _backups.asStateFlow()
 
     private val _running = MutableStateFlow<List<RunningApp>>(emptyList())
     val running: StateFlow<List<RunningApp>> = _running.asStateFlow()
@@ -184,34 +191,87 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Runs [action] on every selected app, one after another, then clears the selection and
-     * calls [onDone] with a summary. LiteManager itself is always left out, so it can't
-     * freeze, stop or uninstall itself halfway through.
+     * Runs [action] on every selected app, one after another, in the background
+     * ([BatchRunner]), then clears the selection. LiteManager itself is always left out, so it
+     * can't freeze, stop or uninstall itself halfway through. Returns false when nothing ran.
      */
-    fun runBatch(action: BatchAction, onDone: suspend (String) -> Unit) {
-        if (_batch.value != null) return
+    fun runBatch(action: BatchAction): Boolean {
         val self = getApplication<Application>().packageName
         val apps = _selected.value.mapNotNull(::app).filter { it.isInstalled && it.packageName != self }.sortedBy { it.label.lowercase() }
-        if (apps.isEmpty()) return
-        viewModelScope.launch {
-            val failed = mutableListOf<String>()
-            apps.forEachIndexed { i, app ->
-                _batch.value = BatchProgress(action, i, apps.size, app.label)
-                val r = runCatching { perform(action, app) }
-                    .getOrElse { CmdResult(1, emptyList(), listOf(it.message ?: it.toString())) }
-                if (!r.isSuccess) failed += app.label
-            }
-            _batch.value = BatchProgress(action, apps.size, apps.size, "")
-            reloadQuietly()
-            _batch.value = null
-            _selected.value = emptySet()
-            val ok = apps.size - failed.size
-            onDone(
-                if (failed.isEmpty()) "${action.title}: done for $ok app${if (ok == 1) "" else "s"}"
-                else "${action.title}: $ok done, failed for ${failed.joinToString()}",
-            )
-        }
+        return BatchRunner.start(
+            getApplication(), action.title, action.doing, apps, { it.label },
+            work = { perform(action, it) },
+            after = {
+                reloadQuietly()
+                _selected.value = emptySet()
+                if (action == BatchAction.Backup) refreshBackups()
+            },
+        )
     }
+
+    // ---- backups ----
+
+    /** Selected backup folders on the Backups screen. */
+    private val _selectedBackups = MutableStateFlow<Set<String>>(emptySet())
+    val selectedBackups: StateFlow<Set<String>> = _selectedBackups.asStateFlow()
+
+    fun toggleBackup(dir: String) {
+        _selectedBackups.update { if (dir in it) it - dir else it + dir }
+    }
+
+    fun selectAllBackups(dirs: Collection<String>) {
+        _selectedBackups.update { it + dirs }
+    }
+
+    fun clearBackupSelection() {
+        _selectedBackups.value = emptySet()
+    }
+
+    suspend fun refreshBackups() {
+        _backups.value = Backups.list(settings.current().backupDir)
+    }
+
+    /** Backs up one app: the main user, plus data of each of its clones. */
+    private suspend fun backupApp(app: AppInfo): CmdResult {
+        val s = settings.current()
+        val main = Backups.backup(getApplication(), app, 0, s.backupParts, s.backupDir)
+        if (!main.isSuccess) return main
+        for (user in userIdsFor(app.packageName).drop(1)) {
+            // Clones use the main app's APK, so only their data is saved.
+            val r = Backups.backup(getApplication(), app, user, s.backupParts.copy(apk = false), s.backupDir)
+            if (!r.isSuccess) return r
+        }
+        return main
+    }
+
+    /** Backs up a single app right away (from app details). */
+    fun backupOne(app: AppInfo): Boolean = BatchRunner.start(
+        getApplication(), "Back up", "Backing up", listOf(app), { it.label },
+        work = { backupApp(it) },
+        after = { refreshBackups() },
+    )
+
+    /** Restores [metas] (main user before clones, so clones find the app installed). */
+    fun restore(metas: List<BackupMeta>, parts: BackupParts? = null): Boolean = BatchRunner.start(
+        getApplication(), "Restore", "Restoring", metas.sortedWith(compareBy({ it.label.lowercase() }, { it.user })), { m ->
+            if (m.user == 0) m.label else "${m.label} (${userLabel(m.user)})"
+        },
+        work = { Backups.restore(getApplication(), it, parts ?: it.parts) },
+        after = {
+            reloadQuietly()
+            refreshBackups()
+            _selectedBackups.value = emptySet()
+        },
+    )
+
+    fun deleteBackups(metas: List<BackupMeta>): Boolean = BatchRunner.start(
+        getApplication(), "Delete backups", "Deleting", metas, { it.label },
+        work = { Backups.delete(it) },
+        after = {
+            refreshBackups()
+            _selectedBackups.value = emptySet()
+        },
+    )
 
     private suspend fun perform(action: BatchAction, app: AppInfo): CmdResult {
         val context = getApplication<Application>()
@@ -237,6 +297,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             BatchAction.AllowData -> BackgroundControl.setBackgroundData(context, pkg, app.uid, users, false)
             BatchAction.BlockWakeups -> BackgroundControl.setWakeupsBlocked(context, pkg, true)
             BatchAction.AllowWakeups -> BackgroundControl.setWakeupsBlocked(context, pkg, false)
+            BatchAction.Backup -> backupApp(app)
             BatchAction.Uninstall -> PackageActions.uninstall(pkg, app.isSystem)
         }
     }

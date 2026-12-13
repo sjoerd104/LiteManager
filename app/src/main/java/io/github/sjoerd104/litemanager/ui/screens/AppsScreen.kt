@@ -9,15 +9,14 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AlarmOff
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
@@ -29,16 +28,13 @@ import androidx.compose.material.icons.rounded.SignalCellularOff
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.sjoerd104.litemanager.ui.BatchAction
-import io.github.sjoerd104.litemanager.ui.BatchProgress
-import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
+import io.github.sjoerd104.litemanager.data.BatchProgress
 import io.github.sjoerd104.litemanager.ui.components.RoundAction
-import kotlinx.coroutines.launch
+import io.github.sjoerd104.litemanager.ui.components.SelectionActionBar
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -108,8 +104,6 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     val clones by vm.clones.collectAsStateWithLifecycle()
     val selected by vm.selected.collectAsStateWithLifecycle()
     val batch by vm.batch.collectAsStateWithLifecycle()
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
     val selecting = selected.isNotEmpty()
     var sortMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<BatchAction?>(null) }
@@ -122,7 +116,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
         if (action.needsConfirm || (systemPicked > 0 && action in RISKY_FOR_SYSTEM)) {
             confirm = action
         } else {
-            vm.runBatch(action) { scope.launch { snackbar.showSnackbar(it) } }
+            vm.runBatch(action)
         }
     }
 
@@ -253,7 +247,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
             confirmButton = {
                 TextButton(onClick = {
                     confirm = null
-                    vm.runBatch(action) { scope.launch { snackbar.showSnackbar(it) } }
+                    vm.runBatch(action)
                 }) { Text(action.title) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
@@ -275,6 +269,7 @@ private fun BatchAction.icon(): ImageVector = when (this) {
     BatchAction.AllowData -> Icons.Rounded.SignalCellularAlt
     BatchAction.BlockWakeups -> Icons.Rounded.AlarmOff
     BatchAction.AllowWakeups -> Icons.Rounded.Alarm
+    BatchAction.Backup -> Icons.Rounded.Backup
     BatchAction.Uninstall -> Icons.Rounded.DeleteForever
 }
 
@@ -289,43 +284,16 @@ private fun BatchAction.shortLabel(): String = when (this) {
     BatchAction.AllowData -> "Allow data"
     BatchAction.BlockWakeups -> "Block wake"
     BatchAction.AllowWakeups -> "Allow wake"
+    BatchAction.Backup -> "Back up"
     BatchAction.Uninstall -> "Uninstall"
 }
 
 /** Floating pill with every batch action, or the progress while one runs. */
 @Composable
 private fun BatchBar(progress: BatchProgress?, onAction: (BatchAction) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 6.dp,
-        modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-    ) {
-        AnimatedContent(progress == null, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "batchBar") { idle ->
-            if (idle) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    items(BatchAction.entries) { a ->
-                        RoundAction(a.icon(), a.shortLabel(), { onAction(a) }, danger = a == BatchAction.Uninstall)
-                    }
-                }
-            } else {
-                val p = progress ?: return@AnimatedContent
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Text(
-                        if (p.current.isEmpty()) "Finishing…" else "${p.action.doing} ${p.current} (${p.done + 1}/${p.total})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    LinearWavyProgressIndicator(
-                        progress = { if (p.total == 0) 0f else p.done.toFloat() / p.total },
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    )
-                }
-            }
+    SelectionActionBar(progress) {
+        items(BatchAction.entries) { a ->
+            RoundAction(a.icon(), a.shortLabel(), { onAction(a) }, danger = a == BatchAction.Uninstall)
         }
     }
 }

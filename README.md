@@ -37,8 +37,13 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
   tap it for the rating, warnings and description
 - **Block wake-ups from other apps**; collapsible process list
 
+### v0.5.0
+- **Backup & restore**: APK + data (optional external data and OBB), batch backup/restore,
+  clones included, own folder or a picked one
+- **Batch selection** in the app list
+
 ### Planned
-- **v0.5.0:** Backup and restore with data, logcat viewer
+- Logcat viewer
 
 ## Requirements
 - Android 14 (API 34) or newer
