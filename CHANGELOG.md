@@ -1,16 +1,5 @@
 # Changelog
 
-## v0.5.4
-- Settings > Tools > Clear caches: clears the cache of all user apps, all system apps or both,
-  and shows how much each frees first
-- Apps: "Unused" filter: apps with an icon that weren't opened for 30+ days, longest unused first.
-  New installs and a fresh flash (short usage history) don't count as unused, and an app whose
-  clone is used doesn't either
-- Wakelocks: the first tab is now called "Android" and says since when Android has been counting.
-  Android (and some apps or system services) can start that count over at any time; it was
-  wrongly called "Since unplug"
-- Batch: Block trackers / Allow trackers for many selected apps at once (under Background)
-
 ## v0.5.3
 - Encrypted backups: Settings > Backups > Encrypt backups. APKs and app data of new backups are
   encrypted with the backup password (AES-256, streamed, so big apps work too). Restoring asks
@@ -30,6 +19,15 @@
 - Batch results: a new result replaces the one still showing, and starting a new task closes it
 - Settings > Tools: export your setup (settings and all blocks) to a file and import it again,
   for example after a clean flash
+- Settings > Tools > Clear caches: clears the cache of all user apps, all system apps or both,
+  and shows how much each frees first
+- Apps: "Unused" filter: apps with an icon that weren't opened for 30+ days, longest unused first.
+  New installs and a fresh flash (short usage history) don't count as unused, and an app whose
+  clone is used doesn't either
+- Wakelocks: the first tab is now called "Android" and says since when Android has been counting.
+  Android (and some apps or system services) can start that count over at any time; it was
+  wrongly called "Since unplug"
+- Batch: Block trackers / Allow trackers for many selected apps at once (under Background)
 
 ## v0.5.2
 - Wakelocks: tap an app's icon to open its details
