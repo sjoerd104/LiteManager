@@ -7,10 +7,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,11 +37,13 @@ import java.util.Date
 
 /** App size, last use and data use for the selected copy ([user]) of [app]. */
 @Composable
-fun UsageSection(app: AppInfo, user: Int) {
+fun UsageSection(app: AppInfo, user: Int, holder: MutableState<AppUsageInfo?> = remember { mutableStateOf(null) }) {
     val context = LocalContext.current
-    val info by produceState<AppUsageInfo?>(null, app.packageName, user) {
-        value = AppUsage.info(context, app.packageName, Users.uidFor(user, app.uid), user)
+    // Read once per page (see BackgroundSection), so scrolling back doesn't redo it.
+    LaunchedEffect(app.packageName, user) {
+        if (holder.value == null) holder.value = AppUsage.info(context, app.packageName, Users.uidFor(user, app.uid), user)
     }
+    val info by holder
     Tile {
         val i = info
         if (i == null) {
@@ -66,26 +69,35 @@ fun UsageSection(app: AppInfo, user: Int) {
  * that blocks the components (services, receivers, activities, providers) belonging to them.
  */
 @Composable
-fun TrackersSection(app: AppInfo) {
+fun TrackersSection(
+    app: AppInfo,
+    foundHolder: MutableState<List<FoundTracker>?> = remember { mutableStateOf(null) },
+    compsHolder: MutableState<Pair<Int, Int>?> = remember { mutableStateOf(null) },
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
-    val found by produceState<List<FoundTracker>?>(null, app.packageName, app.versionCode) {
-        value = withContext(Dispatchers.IO) {
+    // Both kept by the page (see BackgroundSection), so scrolling back doesn't redo them.
+    LaunchedEffect(app.packageName, app.versionCode) {
+        if (foundHolder.value != null) return@LaunchedEffect
+        foundHolder.value = withContext(Dispatchers.IO) {
             val ai = runCatching { context.packageManager.getApplicationInfo(app.packageName, PackageManager.ApplicationInfoFlags.of(0)) }.getOrNull()
             val apks = listOfNotNull(ai?.sourceDir) + ai?.splitSourceDirs.orEmpty()
             runCatching { Trackers.scanApks(context, "${app.packageName}:${app.versionCode}", apks) }.getOrDefault(emptyList())
         }
     }
     // Tracker components and how many are blocked; read again after blocking.
-    val comps by produceState<Pair<Int, Int>?>(null, app.packageName, reload) {
-        value = runCatching {
+    LaunchedEffect(app.packageName, reload) {
+        if (reload == 0 && compsHolder.value != null) return@LaunchedEffect
+        compsHolder.value = runCatching {
             Components.load(context, app.packageName).filter { it.tracker != null && !it.blockedByOther }
                 .let { list -> list.size to list.count { it.isBlocked } }
         }.getOrNull()
     }
+    val found by foundHolder
+    val comps by compsHolder
     Tile {
         val all = found
         val list = all?.filter { it.confirmed }

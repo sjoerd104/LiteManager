@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,15 +36,26 @@ import kotlinx.coroutines.launch
  * main app's, with one line summing up the clones.
  */
 @Composable
-fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> String, onChanged: () -> Unit) {
+fun BackgroundSection(
+    app: AppInfo,
+    userIds: List<Int>,
+    userLabel: (Int) -> String,
+    onChanged: () -> Unit,
+    /**
+     * Kept by the page, not by this list item: the list drops items scrolled out of view, and
+     * reading everything again made the tile shrink and grow when scrolling back.
+     */
+    statesHolder: MutableState<Map<Int, BackgroundState>?> = remember { mutableStateOf(null) },
+) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
-    var states by remember { mutableStateOf<Map<Int, BackgroundState>?>(null) }
+    var states by statesHolder
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(app.packageName, userIds, reload) {
+        if (reload == 0 && states != null) return@LaunchedEffect
         states = BackgroundControl.states(app.packageName, app.uid, userIds)
     }
 

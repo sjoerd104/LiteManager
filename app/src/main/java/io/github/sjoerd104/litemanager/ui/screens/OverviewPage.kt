@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.sjoerd104.litemanager.data.ApkTools
 import io.github.sjoerd104.litemanager.data.AppInfo
+import io.github.sjoerd104.litemanager.data.AppUsageInfo
+import io.github.sjoerd104.litemanager.data.FoundTracker
+import io.github.sjoerd104.litemanager.root.BackgroundState
 import io.github.sjoerd104.litemanager.root.CmdResult
 import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.root.Users
@@ -132,6 +135,13 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             snackbar.showSnackbar(if (r.isSuccess) done ?: r.message else "Failed: ${r.message}")
         }
     }
+
+    // Section data lives here, not in the list items: items scrolled out of view are dropped, and
+    // loading them again made them shrink and grow when scrolling back up.
+    val bgStates = remember(app.packageName, userIds) { mutableStateOf<Map<Int, BackgroundState>?>(null) }
+    val usageInfo = remember(app.packageName, user) { mutableStateOf<AppUsageInfo?>(null) }
+    val trackersFound = remember(app.packageName, app.versionCode) { mutableStateOf<List<FoundTracker>?>(null) }
+    val trackerComps = remember(app.packageName) { mutableStateOf<Pair<Int, Int>?>(null) }
 
     val systemWarning = "${app.label} is a system app. Removing the wrong system app can break features " +
         "or cause a bootloop. Only continue if you know what it does."
@@ -314,14 +324,14 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
 
         if (app.isInstalled) {
             item(key = "bg-label") { SectionLabel("Background") }
-            item(key = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }) }
+            item(key = "bg") { BackgroundSection(app, userIds, vm::userLabel, onChanged = { vm.refreshBlocked() }, statesHolder = bgStates) }
         }
 
         if (app.isInstalled) {
             item(key = "usage-label") { SectionLabel("Storage and usage") }
-            item(key = "usage") { UsageSection(app, user) }
+            item(key = "usage") { UsageSection(app, user, usageInfo) }
             item(key = "trackers-label") { SectionLabel("Trackers") }
-            item(key = "trackers") { TrackersSection(app) }
+            item(key = "trackers") { TrackersSection(app, trackersFound, trackerComps) }
         }
 
         item(key = "info-label") { SectionLabel("Details") }

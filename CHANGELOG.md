@@ -28,6 +28,8 @@
   Android (and some apps or system services) can start that count over at any time; it was
   wrongly called "Since unplug"
 - Batch: Block trackers / Allow trackers for many selected apps at once (under Background)
+- App details: scrolling back up no longer makes the Background, Storage and Trackers tiles
+  shrink and grow (they kept loading again)
 
 ## v0.5.2
 - Wakelocks: tap an app's icon to open its details
