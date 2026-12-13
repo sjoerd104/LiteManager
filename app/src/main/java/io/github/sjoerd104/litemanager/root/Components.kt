@@ -193,7 +193,6 @@ object Components {
         } else if (tag == null) {
             return Root.exec("pm disable --user 0 '$p/$cls'")
         }
-        tag ?: return CmdResult(0, emptyList(), emptyList())
 
         val (mine, _) = readIfw(p)
         val updated = mine.toMutableMap()
