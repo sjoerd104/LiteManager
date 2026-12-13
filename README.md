@@ -53,5 +53,3 @@ GPLv3 section 13 allows combining it with this GPLv3 app). Refresh it with
 
 ## License
 GPL-3.0-or-later. See [LICENSE](LICENSE).
-
-Made by @Sjoerd104
