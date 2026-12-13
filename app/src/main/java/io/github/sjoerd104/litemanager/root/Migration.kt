@@ -36,29 +36,6 @@ object Migration {
         return listOf(OLD_ID + suffix, "$OLD_ID.debug", OLD_ID).distinct()
     }
 
-    /**
-     * One-time cleanup (0.5.0 test builds): one build put restored apps on ColorOS's
-     * system-managed "power control white list" by mistake, which greys out the
-     * Allow / Smart / Restrict choice. Only GitHub was restored with that build, so only GitHub
-     * is taken off again. Remove before the first public release.
-     */
-    suspend fun cleanupOnce(context: Context) {
-        val marker = File(context.noBackupFilesDir, "pc_whitelist_cleanup_done")
-        if (marker.exists()) return
-        if (Rom.detect().isColorOS) {
-            for (pkg in listOf("com.github.android")) {
-                val apk = Backups.q(context.applicationInfo.sourceDir)
-                runCatching {
-                    Root.exec(
-                        "( CLASSPATH=$apk app_process /system/bin ${ProviderCall::class.java.name} " +
-                            "com.oplus.powermanager power_control_remove_white_list pc_white_list $pkg 2>&1 )",
-                    )
-                }
-            }
-        }
-        runCatching { marker.createNewFile() }
-    }
-
     /** Once per install: adopt blocks that exist on the phone but aren't in the saved lists. */
     suspend fun adoptOnce(context: Context) {
         val marker = File(context.noBackupFilesDir, "adopt_checked")

@@ -41,10 +41,7 @@ fun RootGate(content: @Composable () -> Unit) {
         // Settings from the old app ID were copied in. They may already be loaded in
         // memory, so start fresh once to pick them up.
         if (granted && Migration.runOnce(context) && restartApp(context)) return@LaunchedEffect
-        if (granted) {
-            Migration.adoptOnce(context)
-            Migration.cleanupOnce(context)
-        }
+        if (granted) Migration.adoptOnce(context)
         state = if (granted) RootState.Granted else RootState.Denied
     }
 
