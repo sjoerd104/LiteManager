@@ -234,7 +234,12 @@ private fun AppShell(settings: AppSettings) {
     // Once after an update: this version's changelog.
     var whatsNew by remember { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(Unit) { whatsNew = WhatsNew.pending(context) }
-    whatsNew?.let { (version, notes) -> WhatsNewDialog(version, notes, onDismiss = { whatsNew = null }) }
+    whatsNew?.let { (version, notes) ->
+        WhatsNewDialog(version, notes, onDismiss = {
+            WhatsNew.markSeen(context)
+            whatsNew = null
+        })
+    }
 
     val updateDialog by Updater.dialog.collectAsStateWithLifecycle()
     updateDialog?.let { UpdateDialog(it, onDismiss = { Updater.dialog.value = null }) }

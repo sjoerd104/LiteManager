@@ -20,24 +20,43 @@ object WhatsNew {
     }
 
     /**
-     * Returns (version, notes) when this build is newer than the one that last opened;
-     * null on a fresh install or when there's nothing to show. Remembers this build either way.
+     * Returns (version, notes) when this build is newer than the last one whose notes were seen;
+     * null on a fresh install or when there's nothing to show. The notes keep coming back until
+     * [markSeen] (the dialog was closed): if the screen is rebuilt right after an update (the
+     * updater starts the app again), they mustn't be counted as seen after a split second.
      */
     fun pending(context: Context): Pair<String, String>? {
-        val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
-        val seen = prefs.getLong("seen_version_code", -1L)
+        val prefs = prefs(context)
+        val seen = prefs.getLong(KEY, -1L)
         val current = BuildConfig.VERSION_CODE.toLong()
         if (seen == current) return null
-        prefs.edit().putLong("seen_version_code", current).apply()
-        if (seen > current) return null
+        if (seen > current) {
+            markSeen(context)
+            return null
+        }
         if (seen < 0) {
             // First start of a build with this feature: only an update (not a fresh install) counts.
-            val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull() ?: return null
-            if (info.firstInstallTime == info.lastUpdateTime) return null
+            val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+            if (info == null || info.firstInstallTime == info.lastUpdateTime) {
+                markSeen(context)
+                return null
+            }
         }
         val version = Updater.currentVersion
         val text = runCatching { context.assets.open("CHANGELOG.md").bufferedReader().use { it.readText() } }.getOrNull()
-            ?: return null
-        return section(text, version)?.let { version to it }
+        val notes = text?.let { section(it, version) }
+        if (notes == null) {
+            markSeen(context)
+            return null
+        }
+        return version to notes
     }
+
+    /** This build's notes were shown and closed. */
+    fun markSeen(context: Context) {
+        prefs(context).edit().putLong(KEY, BuildConfig.VERSION_CODE.toLong()).apply()
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
+    private const val KEY = "seen_version_code"
 }
