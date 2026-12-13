@@ -6,44 +6,28 @@ LiteManager does a small set of things well, without the extras: no file manager
 no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or APatch).
 
 ## Features
-
-### v0.1.0
-- App list with search and filters (user / system / frozen / uninstalled)
-- App details: version, package, UID, install paths
-- Force stop, clear cache, clear data
-- Freeze and unfreeze
-- Uninstall, including system apps for the current user (can be restored)
-
-### v0.2.0
-- **Block background**: one switch that stops background running, wakelocks
-  and background syncing (app ops, restricted standby bucket, battery whitelist)
-- **Block background data**: no internet in the background
-- Permissions: grant or revoke runtime permissions
-- App ops: set any op to allow / ignore / deny / default
-
-### v0.3.0
-- New UI (floating bar, grouped tiles, tabs, animations), themes and accent colours
-- **Running apps** with memory per app and force stop
-- **Wakelocks** per app: since unplug, since last full charge, or since reset
-- **Component blocking** with the Intent Firewall (no changes to the app itself)
+- **Apps**: search and filters (user / system / frozen / uninstalled), details, bloatware info
+  from android-debloat-list
+- **Actions**: force stop, clear cache or data, freeze, uninstall (system apps too, restorable);
+  for one app or many selected apps at once
+- **Background control**: block background running, wakelocks and syncing; block background
+  data; block wake-ups from other apps. Set again after every reboot
+- **App clones** (ColorOS app cloner or any extra Android user): blocks cover every clone;
+  actions, permissions and app ops per copy
+- **Permissions and app ops**: grant, revoke or set any op
+- **Components**: block with the Intent Firewall (no changes to the app itself)
+- **Running apps and processes** with memory, force stop and kill
+- **Wakelocks** per app: since unplug, since last full charge or since reset
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
+- **Backup & restore** (Swift Backup style): APK, data, optional external data and OBB,
+  permissions, battery and background settings, device ID; batch backup and restore
+- **Logins**: Android accounts backed up encrypted with a password, so they come back
+  after a clean flash
+- **Logcat viewer**: live log with filters and search; a Logs button per app
+- **Updates**: optional daily check for a new release on GitHub, installed with root
+- Material 3 Expressive look: light / dark / AMOLED, Material You or accent colours
 
-### v0.4.0
-- **App clones** (ColorOS App cloner, or any extra Android user): background blocks cover
-  the main app and every clone; actions, permissions and app ops per copy;
-  clones shown in the app list and on the Running screen
-
-- **Bloatware info**: a "Bloatware" badge in app details for apps on android-debloat-list;
-  tap it for the rating, warnings and description
-- **Block wake-ups from other apps**; collapsible process list
-
-### v0.5.0
-- **Backup & restore**: APK + data (optional external data and OBB), batch backup/restore,
-  clones included, own folder or a picked one;
-  plus logins (Android accounts) encrypted with a backup password, which also come back after a clean flash
-- **Batch selection** in the app list
-- **Logcat viewer**: live log with pause, level filter, search, tap a line to copy, share;
-  each app has a Logs button that shows only its lines
+Internet is only used for the update check.
 
 ## Requirements
 - Android 14 (API 34) or newer

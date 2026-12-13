@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Code
@@ -78,6 +80,7 @@ import io.github.sjoerd104.litemanager.ui.components.GroupTile
 import io.github.sjoerd104.litemanager.ui.components.ScreenScaffold
 import io.github.sjoerd104.litemanager.ui.components.SectionLabel
 import io.github.sjoerd104.litemanager.ui.components.SwitchTileRow
+import io.github.sjoerd104.litemanager.data.Updater
 import io.github.sjoerd104.litemanager.ui.components.TileRow
 import io.github.sjoerd104.litemanager.ui.components.listPadding
 import io.github.sjoerd104.litemanager.ui.theme.Accents
@@ -99,6 +102,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
     val crashFile = remember { CrashLog.file(context.applicationContext as android.app.Application) }
     var crash by remember { mutableStateOf(runCatching { crashFile.takeIf { it.exists() }?.readText() }.getOrNull()) }
     var crashDialog by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
     val aboutCount = if (crash != null) 5 else 4
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
     // Android's folder picker; the folder is turned into a path root can write to.
@@ -260,6 +264,45 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
             item(key = "logcat") {
                 GroupTile(0, 1, onClick = onOpenLogs) {
                     TileRow("Logcat", subtitle = "Live system log, with filters and search. Each app also has its own Logs button", icon = Icons.AutoMirrored.Rounded.Subject)
+                }
+            }
+
+            item(key = "updates") { SectionLabel("Updates") }
+            item(key = "update-check") {
+                GroupTile(0, 2, onClick = {
+                    if (!checking) {
+                        checking = true
+                        scope.launch {
+                            runCatching { Updater.latest() }
+                                .onSuccess { r ->
+                                    when {
+                                        r == null -> snackbar.showSnackbar("No release published yet")
+                                        Updater.isNewer(r.version, Updater.currentVersion) -> Updater.dialog.value = r
+                                        else -> snackbar.showSnackbar("You have the latest version (${Updater.currentVersion})")
+                                    }
+                                }
+                                .onFailure { snackbar.showSnackbar("Couldn't check: ${it.message}") }
+                            checking = false
+                        }
+                    }
+                }) {
+                    TileRow(
+                        "Check for updates",
+                        subtitle = if (checking) "Checking…" else "Looks at the latest release on GitHub",
+                        icon = Icons.Rounded.SystemUpdate,
+                    )
+                }
+            }
+            item(key = "update-auto") {
+                GroupTile(1, 2) {
+                    SwitchTileRow(
+                        "Check automatically",
+                        if (Updater.canInstall) "About once a day, when LiteManager opens. Internet is only used for this"
+                        else "Off in test builds; they come from GitHub Actions",
+                        s.autoUpdateCheck && Updater.canInstall,
+                        enabled = Updater.canInstall,
+                        icon = Icons.Rounded.Autorenew,
+                    ) { scope.launch { store.setAutoUpdateCheck(it) } }
                 }
             }
 

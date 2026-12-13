@@ -72,6 +72,8 @@ import io.github.sjoerd104.litemanager.ui.components.LocalBottomBarClearance
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import io.github.sjoerd104.litemanager.ui.screens.AppDetailScreen
 import io.github.sjoerd104.litemanager.ui.screens.LogsScreen
+import io.github.sjoerd104.litemanager.ui.screens.UpdateDialog
+import io.github.sjoerd104.litemanager.data.Updater
 import io.github.sjoerd104.litemanager.ui.screens.AppsScreen
 import io.github.sjoerd104.litemanager.ui.screens.BackupsScreen
 import io.github.sjoerd104.litemanager.ui.screens.RunningScreen
@@ -210,6 +212,22 @@ private fun AppShell(settings: AppSettings) {
     val appsSelected = vm.selected.collectAsStateWithLifecycle().value.isNotEmpty()
     val backupsSelected = vm.selectedBackups.collectAsStateWithLifecycle().value.isNotEmpty()
     val selecting = (appsSelected && backStack.last() == Route.Apps) || (backupsSelected && backStack.last() == Route.Backups)
+
+    // New release: checked about once a day (release builds, if not turned off in Settings).
+    LaunchedEffect(Unit) {
+        context.getSystemService(android.app.NotificationManager::class.java)?.cancel(UpdatedReceiver.ID)
+        if (!Updater.autoCheckDue(context) || !SettingsStore(context).current().autoUpdateCheck) return@LaunchedEffect
+        val release = runCatching { Updater.checkNewer(context) }.getOrNull() ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(
+            message = "LiteManager ${release.version} is available",
+            actionLabel = "View",
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) Updater.dialog.value = release
+    }
+    val updateDialog by Updater.dialog.collectAsStateWithLifecycle()
+    updateDialog?.let { UpdateDialog(it, onDismiss = { Updater.dialog.value = null }) }
 
     // Batch results (done / failed) show wherever the user is when the batch ends.
     // A restore that put an old device ID (SSAID) back needs a reboot before those apps open.
