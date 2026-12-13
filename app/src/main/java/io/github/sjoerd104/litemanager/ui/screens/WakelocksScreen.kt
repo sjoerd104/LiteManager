@@ -1,5 +1,10 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.wakelocks.TagNames
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.ClipEntry
+import android.content.ClipData
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -35,7 +40,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -130,6 +134,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     var loading by remember { mutableStateOf(vm.wakelockCache == null) }
     // Rows open independently. Closing one when opening another made the list jump when the
     // closed one was long and partly scrolled off the top.
+    val clipboard = LocalClipboard.current
     var expanded by rememberSaveable { mutableStateOf(intArrayOf()) }
 
     suspend fun read() {
@@ -253,6 +258,12 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             expanded = g.uid in expanded,
                             onToggle = { expanded = if (g.uid in expanded) expanded.filter { it != g.uid }.toIntArray() else expanded + g.uid },
                             onOpenApp = onOpenApp,
+                            onCopyTag = { tag ->
+                                scope.launch {
+                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("wakelock tag", tag)))
+                                    snackbar.showSnackbar("Tag copied")
+                                }
+                            },
                             // No placement animation: rows below an opening or closing row move
                             // with it frame by frame instead of trailing behind on a spring.
                             modifier = Modifier.animateItem(placementSpec = null),
@@ -284,6 +295,7 @@ private fun WakeGroupTile(
     expanded: Boolean,
     onToggle: () -> Unit,
     onOpenApp: (String) -> Unit,
+    onCopyTag: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "arrow")
@@ -313,20 +325,59 @@ private fun WakeGroupTile(
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.rotate(arrow))
         }
         AnimatedVisibility(expanded, enter = Expand.enter, exit = Expand.exit) {
-            Column(Modifier.padding(top = 10.dp)) {
-                g.tags.take(30).forEach { (tag, stat) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(tag, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.width(8.dp))
-                        Text("${formatMs(stat.ms)} • ${stat.count}×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.padding(top = 12.dp)) {
+                // The tags sit in an inset block; each bar is relative to the app's biggest tag.
+                val top = g.tags.maxOfOrNull { it.second.ms }?.coerceAtLeast(1L) ?: 1L
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(vertical = 4.dp),
+                ) {
+                    g.tags.take(30).forEach { (tag, stat) ->
+                        TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) })
+                    }
+                    if (g.tags.size > 30) {
+                        Text(
+                            "+${g.tags.size - 30} more",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        )
                     }
                 }
-                if (g.tags.size > 30) Text("+${g.tags.size - 30} more", style = MaterialTheme.typography.labelSmall)
                 if (g.packageName != null) {
-                    TextButton(onClick = { onOpenApp(g.packageName) }, modifier = Modifier.padding(top = 4.dp)) {
-                        Text("Open details & block")
-                    }
+                    FilledTonalButton(
+                        onClick = { onOpenApp(g.packageName) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) { Text("Open details & block") }
                 }
+            }
+        }
+    }
+}
+
+/** One tag: short name, what it is, its share as a thin bar, and time and count on the right. Tap copies the full tag. */
+@Composable
+private fun TagRow(tag: String, stat: WakeStat, fraction: Float, onCopy: () -> Unit) {
+    val name = remember(tag) { TagNames.describe(tag) }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Copy tag", onClick = onCopy).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            name.detail?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(
+                Modifier.padding(top = 6.dp).fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(3.dp)
+                    .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(formatMs(stat.ms), style = MaterialTheme.typography.labelLarge)
+            if (stat.count > 0) {
+                Text("${stat.count}×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
