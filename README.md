@@ -5,13 +5,14 @@
 A lightweight, root-only app manager for Android 14+.
 
 LiteManager does a small set of things well, without the extras: no file manager,
-no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or APatch).
+no terminal, no code editor.
 
 ## Features
-- **Apps**: search and filters (user / system / frozen / uninstalled), details, bloatware info
-  from android-debloat-list
-- **Actions**: force stop, clear cache or data, freeze, uninstall (system apps too, restorable);
-  for one app or many selected apps at once
+- **Apps**: search, filters (user / system / frozen / uninstalled / unused for 30+ days) and
+  sorting (name, last updated, install date, size), details, bloatware info from android-debloat-list
+- **Actions**: force stop, clear cache or data, freeze, uninstall (system apps too, restorable),
+  uninstall updates of system apps; for one app or many selected apps at once. Clear the cache
+  of all apps in one go
 - **Background control**: block background running, wakelocks and syncing; block background
   data; block wake-ups from other apps. Set again after every reboot
 - **App clones** (ColorOS app cloner or any extra Android user): blocks cover every clone;
@@ -23,16 +24,17 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 - **Storage and usage**: app/data/cache size, last used, Wi-Fi and mobile data per app; sort by size
 - **Export/import setup**: all settings and blocks to one file, e.g. for after a clean flash
 - **Running apps and processes** with memory, force stop and kill
-- **Wakelocks** per app: Android's own count, since last full charge or since reset
+- **Wakelocks** per app and per tag: Android's own count, since last full charge or since reset
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
-- **Backup & restore** (Swift Backup style): APK, data, optional external data and OBB,
-  permissions, battery and background settings, device ID; batch backup and restore
+- **Backup & restore**: APK, data, optional external data and OBB, permissions, battery and
+  background settings, device ID; batch backup and restore, to internal storage or any folder
 - **Logins**: Android accounts backed up encrypted with a password, so they come back
   after a clean flash
 - **Encrypted backups** (optional): APKs and data encrypted with the same password
 - **Logcat viewer**: live log with filters and search; a Logs button per app
 - **Updates**: optional daily check for a new release on GitHub, installed with root
-- Material 3 Expressive look: light / dark / AMOLED, Material You or accent colours
+- Material 3 Expressive look: light / dark / AMOLED, Material You or accent colours. Made for
+  one hand: no buttons in the top bar, pull down to refresh
 
 Internet is only used for the update check.
 
@@ -40,7 +42,10 @@ Internet is only used for the update check.
 
 ## Requirements
 - Android 14 (API 34) or newer
-- Root access
+- Root with Magisk, KernelSU, KernelSU-Next or APatch. Grant LiteManager root when it asks;
+  on KernelSU (-Next) and APatch, allow it in the manager app
+- Works on any skin; on ColorOS / OxygenOS / realme UI it also shows ColorOS's own battery
+  setting per app and handles the app cloner's clones
 
 ## Download
 Get the latest APK from [Releases](../../releases). LiteManager checks for new releases itself
@@ -53,10 +58,12 @@ EF:F8:0B:D8:F5:45:83:A3:23:73:6F:7C:79:49:DB:72:DC:41:68:0C:61:DF:D5:6A:E4:55:B5
 ```
 
 ## Building
+Needs JDK 17 or newer.
 ```
 ./gradlew assembleDebug
 ```
-Release builds are made by GitHub Actions when a `v*` tag is pushed.
+Release builds are made by GitHub Actions when a `v*` tag is pushed (creating a release on
+GitHub does that).
 
 ## Credits
 Inspired by [App Manager](https://github.com/MuntashirAkon/AppManager) by Muntashir Al-Islam.
