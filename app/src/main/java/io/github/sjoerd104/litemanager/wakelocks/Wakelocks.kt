@@ -20,6 +20,8 @@ data class Snapshot(
     /** "Time on battery" since Android's counter last reset; goes down when Android resets its stats. */
     val timeOnBatteryMs: Long,
     val stats: WakeMap,
+    /** When Android last started its count over ("Start clock time"); null if not shown. */
+    val startedAt: Long? = null,
 )
 
 object WakelockParser {
@@ -28,6 +30,7 @@ object WakelockParser {
     // The tag may itself contain ": ", so the tag is matched lazily up to the last ": <duration> (".
     private val LINE = Regex("""^ {2}Wake lock (\S+) (.+?): ((?:\d+d )?(?:\d+h )?(?:\d+m )?(?:\d+s )?\d+ms) \((\d+) times\)""")
     private val TIME_ON_BATTERY = Regex("""^\s*Time on battery: (.+?) \(""")
+    private val START_CLOCK = Regex("""^\s*Start clock time: (\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)""")
     private val PART = Regex("""(\d+)(ms|d|h|m|s)""")
 
     /** "4h 46m 49s 416ms" → milliseconds. */
@@ -58,16 +61,24 @@ object WakelockParser {
      */
     fun parse(lines: List<String>, time: Long): Snapshot {
         var tob = 0L
+        var started: Long? = null
         val stats = HashMap<String, WakeStat>()
         for (line in lines) {
             if (tob == 0L) TIME_ON_BATTERY.find(line)?.let { tob = parseDuration(it.groupValues[1]) }
+            if (started == null) START_CLOCK.find(line)?.let { m ->
+                val (y, mo, d, h, mi, s) = m.destructured
+                started = java.util.Calendar.getInstance().apply {
+                    set(y.toInt(), mo.toInt() - 1, d.toInt(), h.toInt(), mi.toInt(), s.toInt())
+                    set(java.util.Calendar.MILLISECOND, 0)
+                }.timeInMillis
+            }
             val m = LINE.find(line) ?: continue
             val uid = parseUid(m.groupValues[1]) ?: continue
             val key = wakeKey(uid, m.groupValues[2])
             val stat = WakeStat(parseDuration(m.groupValues[3]), m.groupValues[4].toInt())
             stats[key] = stats[key]?.plus(stat) ?: stat
         }
-        return Snapshot(time, tob, stats)
+        return Snapshot(time, tob, stats, started)
     }
 }
 

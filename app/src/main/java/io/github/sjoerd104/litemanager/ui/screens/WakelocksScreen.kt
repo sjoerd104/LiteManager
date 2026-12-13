@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
-enum class WakeRange(val title: String) { Unplug("Since unplug"), FullCharge("Full charge"), Reset("Since reset") }
+enum class WakeRange(val title: String) { Unplug("Android"), FullCharge("Full charge"), Reset("Since reset") }
 
 /** Wakelocks of one uid (an app, or a system component). */
 data class WakeGroup(val uid: Int, val packageName: String?, val name: String, val total: WakeStat, val tags: List<Pair<String, WakeStat>>)
@@ -179,7 +179,12 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         val fullAt = LedgerMath.lastFullCharge(l)
         val (stats, note) = when (range) {
-            WakeRange.Unplug -> s.stats to "Android's own counter: ${formatMs(s.timeOnBatteryMs)} on battery. It resets when you unplug after charging."
+            WakeRange.Unplug -> s.stats to buildString {
+                append("Android's own count")
+                s.startedAt?.let { append(" since ").append(date.format(Date(it))) }
+                append(": ${formatMs(s.timeOnBatteryMs)} on battery. Android decides when to start it over, usually after a big charge; ")
+                append("some apps and system services reset it too. Full charge and Since reset keep counting through that.")
+            }
             WakeRange.FullCharge -> if (fullAt == null) {
                 null to "No full charge seen yet. LiteManager checks every 15 minutes, so charge to 100% once with tracking on."
             } else {

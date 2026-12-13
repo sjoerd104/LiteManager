@@ -23,3 +23,16 @@ class UsageDumpTest {
         assertFalse("com.google.ar.lens" in r)
     }
 }
+
+class StartClockTest {
+    @Test fun readsStartClock() {
+        val s = io.github.sjoerd104.litemanager.wakelocks.WakelockParser.parse(
+            listOf("  Time on battery: 3m 19s 369ms (100.0%) realtime, 2m 17s 602ms (69.0%) uptime", "  Start clock time: 2026-12-13-18-05-28"),
+            0L,
+        )
+        val c = java.util.Calendar.getInstance().apply { timeInMillis = s.startedAt!! }
+        assertEquals(18, c.get(java.util.Calendar.HOUR_OF_DAY))
+        assertEquals(5, c.get(java.util.Calendar.MINUTE))
+        assertEquals(199_369L, s.timeOnBatteryMs)
+    }
+}

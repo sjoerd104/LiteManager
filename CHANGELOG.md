@@ -6,6 +6,9 @@
 - Apps: "Unused" filter: apps with an icon that weren't opened for 30+ days, longest unused first.
   New installs and a fresh flash (short usage history) don't count as unused, and an app whose
   clone is used doesn't either
+- Wakelocks: the first tab is now called "Android" and says since when Android has been counting.
+  Android (and some apps or system services) can start that count over at any time; it was
+  wrongly called "Since unplug"
 - Batch: Block trackers / Allow trackers for many selected apps at once (under Background)
 
 ## v0.5.3
@@ -54,7 +57,7 @@ First release.
 - **Components**: block activities, services and receivers with the Intent Firewall,
   providers with pm disable
 - **Running apps and processes** with memory, force stop and kill
-- **Wakelocks** per app: since unplug, since last full charge or since reset
+- **Wakelocks** per app: Android's own count, since last full charge or since reset
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
 - **Backup & restore**, like Swift Backup: APK, data, optional external data and OBB,
   permissions, battery and background settings, device ID (SSAID); clones included;
