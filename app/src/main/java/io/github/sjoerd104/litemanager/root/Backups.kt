@@ -48,7 +48,7 @@ data class BackupMeta(
  *
  * - meta.json, base.apk + split APKs
  * - data.tar.gz (/data/user/<u>/<pkg>), user_de.tar.gz (/data/user_de/<u>/<pkg>),
- *   both without cache and code_cache
+ *   both without cache, code_cache and oat
  * - optional external.tar.gz (Android/data/<pkg> without cache) and obb.tar.gz
  *
  * Restore follows Neo Backup's approach: keep the app's own data folder (so Android's
@@ -64,7 +64,11 @@ object Backups {
     private const val EXT_DATA_RW_GID = 1078
     private const val EXT_OBB_RW_GID = 1079
     private const val MEDIA_CONTEXT = "u:object_r:media_rw_data_file:s0"
-    private val CACHE_DIRS = listOf("cache", "code_cache")
+    /**
+     * Top-level entries never saved (and left alone on restore): caches, and "oat" (ART's
+     * compiled copy of code the app loads itself; rebuilt by Android, and stale after an update).
+     */
+    private val CACHE_DIRS = listOf("cache", "code_cache", "oat")
 
     // ---- pure helpers (unit tested) ----
 
