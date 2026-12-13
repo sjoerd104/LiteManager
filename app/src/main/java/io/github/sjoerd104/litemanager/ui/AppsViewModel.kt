@@ -117,7 +117,18 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         if (usageLoading) return
         usageLoading = true
         viewModelScope.launch {
-            _usage.value = AppUsage.forList(getApplication())
+            var u = AppUsage.forList(getApplication())
+            // Apps with clones: a clone that's used means the app is used.
+            val cloned = _clones.value.keys
+            if (cloned.isNotEmpty()) {
+                val other = AppUsage.lastUsedAnyUser(cloned)
+                if (other.isNotEmpty()) {
+                    val merged = u.lastUsed.toMutableMap()
+                    other.forEach { (p, t) -> merged[p] = maxOf(merged[p] ?: 0L, t) }
+                    u = AppUsage.ListUsage(merged, u.launchable, u.historyStart)
+                }
+            }
+            _usage.value = u
             usageLoading = false
         }
     }

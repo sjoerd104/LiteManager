@@ -100,6 +100,34 @@ object AppUsage {
         ListUsage(last, launchable, historyStart)
     }
 
+    /**
+     * Last use of [packages] in any user, from `dumpsys usagestats` (root). Android only lets an
+     * app read its own user's history, so this is how a clone that's used counts too.
+     */
+    suspend fun lastUsedAnyUser(packages: Collection<String>): Map<String, Long> = withContext(Dispatchers.IO) {
+        val names = packages.filter { Regex("^[A-Za-z0-9_.]+$").matches(it) }
+        if (names.isEmpty()) return@withContext emptyMap()
+        val pattern = names.joinToString("|") { it.replace(".", "\\.") }
+        val lines = Root.exec("dumpsys usagestats | grep -E 'package=($pattern) .*lastTimeUsed'").out
+        parseLastUsed(lines)
+    }
+
+    private val DUMP_LINE = Regex("""package=(\S+) .*?lastTimeUsed="([^"]+)".*?lastTimeVisible="([^"]+)""")
+
+    /** Newest lastTimeUsed / lastTimeVisible per package from `dumpsys usagestats` lines (local time). */
+    fun parseLastUsed(lines: List<String>): Map<String, Long> {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        val out = HashMap<String, Long>()
+        for (line in lines) {
+            val m = DUMP_LINE.find(line) ?: continue
+            val t = listOf(m.groupValues[2], m.groupValues[3]).mapNotNull { runCatching { fmt.parse(it)?.time }.getOrNull() }
+                .maxOrNull() ?: continue
+            if (t < 24L * 60 * 60 * 1000) continue // "1970-01-01": never
+            out[m.groupValues[1]] = maxOf(out[m.groupValues[1]] ?: 0L, t)
+        }
+        return out
+    }
+
     /** Last use per app from every usage summary Android keeps, plus how far back they go. */
     private fun lastUsedAll(usm: UsageStatsManager, now: Long, only: String? = null): Pair<Map<String, Long>, Long?> {
         val last = HashMap<String, Long>()
