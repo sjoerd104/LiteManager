@@ -5,8 +5,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.ZipFile
 
-/** One tracker found in an app: its name, and how many of the app's classes belong to it. */
-data class FoundTracker(val name: String, val classes: Int)
+/**
+ * One tracker found in an app: its name and how many of the app's classes belong to it.
+ * [confirmed] is false for entries on Exodus' stand-by list (marked ² in App Manager's list):
+ * libraries still being looked at, like Google Play Billing, that may not track at all.
+ */
+data class FoundTracker(val name: String, val classes: Int, val confirmed: Boolean = true)
 
 /**
  * Tracker detection like App Manager's: class names in the app's code (and component names)
@@ -14,7 +18,7 @@ data class FoundTracker(val name: String, val classes: Int)
  * the Exodus Privacy database).
  */
 class TrackerSignatures(lines: List<String>) {
-    private class Sig(val prefix: String, val name: String)
+    private class Sig(val prefix: String, val name: String, val confirmed: Boolean)
 
     /** Signatures by their first two name parts ("com.facebook"), matched with startsWith. */
     private val byKey = HashMap<String, MutableList<Sig>>()
@@ -25,10 +29,12 @@ class TrackerSignatures(lines: List<String>) {
         for (line in lines) {
             if (line.isBlank() || line.startsWith("#")) continue
             val sig = line.substringBefore('\t').trim()
-            val name = line.substringAfter('\t', "").trim()
+            val raw = line.substringAfter('\t', "").trim()
+            val confirmed = !raw.startsWith("²")
+            val name = raw.removePrefix("²").trim()
             if (sig.isEmpty() || name.isEmpty()) continue
-            if (sig.startsWith(".")) anywhere += Sig(sig, name)
-            else byKey.getOrPut(key(sig)) { mutableListOf() } += Sig(sig, name)
+            if (sig.startsWith(".")) anywhere += Sig(sig, name, confirmed)
+            else byKey.getOrPut(key(sig)) { mutableListOf() } += Sig(sig, name, confirmed)
         }
     }
 
@@ -39,17 +45,23 @@ class TrackerSignatures(lines: List<String>) {
         return if (second < 0) name else name.substring(0, second)
     }
 
-    /** The tracker [className] belongs to, or null. */
-    fun match(className: String): String? {
-        byKey[key(className)]?.let { list -> list.firstOrNull { className.startsWith(it.prefix) }?.let { return it.name } }
-        return anywhere.firstOrNull { className.contains(it.prefix) }?.name
+    private fun find(className: String): Sig? {
+        byKey[key(className)]?.let { list -> list.firstOrNull { className.startsWith(it.prefix) }?.let { return it } }
+        return anywhere.firstOrNull { className.contains(it.prefix) }
     }
 
-    /** Trackers in [classNames], most classes first. */
+    /**
+     * The confirmed tracker [className] belongs to, or null. Stand-by entries don't count:
+     * blocking e.g. Google Play Billing's components would break in-app purchases.
+     */
+    fun match(className: String): String? = find(className)?.takeIf { it.confirmed }?.name
+
+    /** Trackers in [classNames] (confirmed and stand-by), most classes first. */
     fun scan(classNames: Sequence<String>): List<FoundTracker> {
-        val counts = HashMap<String, Int>()
-        for (c in classNames) match(c)?.let { counts[it] = (counts[it] ?: 0) + 1 }
-        return counts.map { FoundTracker(it.key, it.value) }.sortedWith(compareByDescending<FoundTracker> { it.classes }.thenBy { it.name })
+        val counts = HashMap<Pair<String, Boolean>, Int>()
+        for (c in classNames) find(c)?.let { s -> (s.name to s.confirmed).let { k -> counts[k] = (counts[k] ?: 0) + 1 } }
+        return counts.map { FoundTracker(it.key.first, it.value, it.key.second) }
+            .sortedWith(compareByDescending<FoundTracker> { it.classes }.thenBy { it.name })
     }
 }
 

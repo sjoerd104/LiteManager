@@ -85,6 +85,9 @@ import io.github.sjoerd104.litemanager.ui.screens.rememberApkInstaller
 import io.github.sjoerd104.litemanager.ui.theme.LiteManagerTheme
 import io.github.sjoerd104.litemanager.ui.theme.Motion
 import io.github.sjoerd104.litemanager.wakelocks.WakelockTracker
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Screens in the back stack. The first entry is always one of the four top-level tabs. */
@@ -238,8 +241,11 @@ private fun AppShell(settings: AppSettings) {
 
     // Batch results (done / failed) show wherever the user is when the batch ends.
     // A restore that put an old device ID (SSAID) back needs a reboot before those apps open.
+    // collectLatest: a new result replaces the one still showing (e.g. "wrong password" from
+    // the try before), instead of waiting until that one is closed.
     LaunchedEffect(Unit) {
-        BatchRunner.results.collect { message ->
+        BatchRunner.results.collectLatest { message ->
+            snackbar.currentSnackbarData?.dismiss()
             val needsReboot = REBOOT_NOTE in message
             val result = snackbar.showSnackbar(
                 message = message,
@@ -249,6 +255,10 @@ private fun AppShell(settings: AppSettings) {
             )
             if (result == SnackbarResult.ActionPerformed && needsReboot) Root.exec("svc power reboot || reboot")
         }
+    }
+    // A new batch starting closes the old result, so it can't be mistaken for the new one.
+    LaunchedEffect(Unit) {
+        BatchRunner.progress.map { it != null }.distinctUntilChanged().collect { running -> if (running) snackbar.currentSnackbarData?.dismiss() }
     }
 
     CompositionLocalProvider(

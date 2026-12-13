@@ -9,11 +9,15 @@
   everything again (the refresh button still does)
 - Trackers (like App Manager): app details show which known trackers are in the app's code
   (Firebase Analytics, Facebook Ads, …; App Manager's list based on Exodus Privacy) and block
-  their components with one tap. The Components tab marks tracker components and can filter them
+  their components with one tap. The Components tab marks tracker components and can filter them.
+  Libraries Exodus hasn't confirmed as trackers (like Google Play Billing) are listed apart and
+  never blocked, so in-app purchases keep working
 - Components: tap an activity to open it (also hidden ones, with root) or add it to the home screen
 - Storage and usage in app details: app, data and cache size, screen time today and the last
-  7 days, last used, Wi-Fi and mobile data of the last 30 days. Apps can be sorted by size
+  7 days (counted like Digital Wellbeing), last used, Wi-Fi and mobile data of the last 30 days.
+  Apps can be sorted by size
 - System apps with updates: "Updates" button to go back to the version that came with the phone
+- Batch results: a new result replaces the one still showing, and starting a new task closes it
 - Settings > Tools: export your setup (settings and all blocks) to a file and import it again,
   for example after a clean flash
 

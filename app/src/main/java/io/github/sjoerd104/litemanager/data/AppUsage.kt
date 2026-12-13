@@ -4,6 +4,7 @@ import android.app.AppOpsManager
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
 import android.app.usage.StorageStatsManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.net.ConnectivityManager
@@ -17,7 +18,7 @@ import java.util.Calendar
 
 /** Size of an app on internal storage. */
 data class AppStorage(val appBytes: Long, val dataBytes: Long, val cacheBytes: Long) {
-    val total get() = appBytes + dataBytes
+    val total get() = appBytes + dataBytes + cacheBytes
 }
 
 /** Screen time and data use; null parts couldn't be read. */
@@ -54,7 +55,8 @@ object AppUsage {
     fun storage(context: Context, pkg: String, user: Int = 0): AppStorage? = runCatching {
         val ssm = context.getSystemService(StorageStatsManager::class.java)
         val s = ssm.queryStatsForPackage(StorageManager.UUID_DEFAULT, pkg, UserHandle.getUserHandleForUid(user * 100_000))
-        AppStorage(s.appBytes, s.dataBytes, s.cacheBytes)
+        // dataBytes includes the cache; Settings shows them apart.
+        AppStorage(s.appBytes, (s.dataBytes - s.cacheBytes).coerceAtLeast(0), s.cacheBytes)
     }.getOrNull()
 
     /** Total size (app + data) of each package, for sorting the app list. */
@@ -70,19 +72,56 @@ object AppUsage {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
         val usm = context.getSystemService(UsageStatsManager::class.java)
-        fun fg(start: Long) = runCatching { usm.queryAndAggregateUsageStats(start, now)[pkg] }.getOrNull()
-        val today = fg(startOfDay)
-        val week = fg(now - 7 * DAY)
         // Screen time is only kept for the user LiteManager runs as.
         val forMain = user == 0
+        val week = if (forMain) runCatching { foreground(usm, pkg, now - 7 * DAY, now) }.getOrNull() else null
         AppUsageInfo(
             storage = storage(context, pkg, user),
-            todayMs = if (forMain) today?.totalTimeInForeground ?: 0L else null,
-            weekMs = if (forMain) week?.totalTimeInForeground ?: 0L else null,
-            lastUsed = if (forMain) week?.lastTimeUsed?.takeIf { it > 0 } else null,
+            todayMs = week?.let { w -> w.sessions.sumOf { overlap(it, startOfDay, now) } },
+            weekMs = week?.let { w -> w.sessions.sumOf { it.last - it.first } },
+            lastUsed = week?.lastUsed,
             wifi30d = traffic(context, wifi = true, uid, now - 30 * DAY, now),
             mobile30d = traffic(context, wifi = false, uid, now - 30 * DAY, now),
         )
+    }
+
+    private class Foreground(val sessions: List<LongRange>, val lastUsed: Long?)
+
+    private fun overlap(r: LongRange, start: Long, end: Long) = (minOf(r.last, end) - maxOf(r.first, start)).coerceAtLeast(0)
+
+    /**
+     * Time on screen, from Android's usage events (screens of the app shown / hidden), the way
+     * Digital Wellbeing counts it. The summed-up statistics include whole days or weeks around
+     * the asked period, so they come out far too high.
+     */
+    private fun foreground(usm: UsageStatsManager, pkg: String, start: Long, end: Long): Foreground {
+        val events = usm.queryEvents(start, end)
+        val e = UsageEvents.Event()
+        val shown = HashSet<String>()
+        val sessions = ArrayList<LongRange>()
+        var since = -1L
+        var last: Long? = null
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            if (e.packageName != pkg) continue
+            val cls = e.className ?: ""
+            when (e.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    if (shown.isEmpty()) since = e.timeStamp
+                    shown += cls
+                    last = e.timeStamp
+                }
+                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    if (shown.remove(cls) && shown.isEmpty() && since >= 0) {
+                        sessions += since..e.timeStamp
+                        since = -1
+                    }
+                    last = e.timeStamp
+                }
+            }
+        }
+        if (shown.isNotEmpty() && since >= 0) sessions += since..end // still on screen
+        return Foreground(sessions, last)
     }
 
     /** Bytes sent + received by [uid] on a network type, or null when Android won't say. */

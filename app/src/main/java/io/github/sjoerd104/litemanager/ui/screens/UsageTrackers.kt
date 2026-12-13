@@ -14,6 +14,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -88,24 +89,33 @@ fun TrackersSection(app: AppInfo) {
         }.getOrNull()
     }
     Tile {
-        val list = found
+        val all = found
+        val list = all?.filter { it.confirmed }
+        val standBy = all?.filterNot { it.confirmed }.orEmpty()
         when {
             list == null -> Text("Scanning the app's code…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             list.isEmpty() -> Text("No known trackers found.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> list.take(15).forEach { InfoRow(it.name, "${it.classes} class${if (it.classes == 1) "" else "es"}") }
+            else -> list.take(15).forEach { TrackerRow(it) }
         }
         if (list != null && list.size > 15) {
             Text("and ${list.size - 15} more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (standBy.isNotEmpty()) {
+            Text(
+                "Not confirmed as trackers: " + standBy.joinToString { it.name },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
         val c = comps
         if (c != null && c.first > 0) {
             val allBlocked = c.second == c.first
-            Row(Modifier.padding(top = 4.dp)) {
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "${c.first} tracker component${if (c.first == 1) "" else "s"}, ${c.second} blocked",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
                 )
                 TextButton(
                     enabled = !busy,
@@ -130,7 +140,7 @@ fun TrackersSection(app: AppInfo) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else if (!list.isNullOrEmpty() && c != null) {
+        } else if (!list.isNullOrEmpty() && c != null && c.first == 0) {
             Text(
                 "These trackers have no components to block; their code runs when the app calls it.",
                 style = MaterialTheme.typography.bodySmall,
@@ -138,5 +148,18 @@ fun TrackersSection(app: AppInfo) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun TrackerRow(t: FoundTracker) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        Text(
+            "${t.classes} class${if (t.classes == 1) "" else "es"}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
 }

@@ -20,6 +20,7 @@ class TrackersSetupTest {
             "com.facebook.ads\tFacebook Ads",
             ".adswizz.\tAdsWizz",
             "com.abtasty\tABTasty",
+            "com.android.billingclient.\t²Google Play Billing",
         ),
     )
 
@@ -30,6 +31,13 @@ class TrackersSetupTest {
         assertEquals("ABTasty", sigs.match("com.abtasty.Sdk"))
         assertNull(sigs.match("com.google.firebase.messaging.FirebaseMessagingService"))
         assertNull(sigs.match("com.example.App"))
+        // Stand-by list entries are found by a scan but never count as trackers to block.
+        assertNull(sigs.match("com.android.billingclient.api.ProxyBillingActivity"))
+    }
+
+    @Test fun standByIsMarked() {
+        val found = sigs.scan(sequenceOf("com.android.billingclient.api.A", "com.facebook.ads.B"))
+        assertEquals(setOf(Triple("Google Play Billing", 1, false), Triple("Facebook Ads", 1, true)), found.map { Triple(it.name, it.classes, it.confirmed) }.toSet())
     }
 
     @Test fun scanCounts() {
