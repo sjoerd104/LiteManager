@@ -92,7 +92,7 @@ object PackageActions {
     /** Re-installs a system app that was uninstalled for user 0. */
     /**
      * Removes the updates of a system app, so the version that came with the phone is used
-     * again (like Settings > Uninstall updates; its data is cleared). Falls back to a plain
+     * again (like Settings > Uninstall updates; its data may be cleared). Falls back to a plain
      * `pm uninstall`, which does the same for an updated system app.
      */
     suspend fun uninstallUpdates(pkg: String): CmdResult {

@@ -220,8 +220,8 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             RoundAction(Icons.Rounded.History, "Updates", {
                                 confirm = Confirm(
                                     "Uninstall updates?",
-                                    "${app.label} goes back to the version that came with the phone, and its data is cleared. " +
-                                        "The Play Store may update it again later.",
+                                    "${app.label} goes back to the version that came with the phone. Its data may be cleared, " +
+                                        "and the Play Store may update it again later.",
                                     "Uninstall updates",
                                     "Updates uninstalled",
                                 ) { PackageActions.uninstallUpdates(app.packageName) }
