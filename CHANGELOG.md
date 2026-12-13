@@ -33,8 +33,8 @@
   own Allow / Smart / Restrict choice isn't part of backups: nothing outside ColorOS can set it
 - The ColorOS battery row in app details opens ColorOS's Allow / Smart / Restrict page for that app
 - Bloatware badge lines up with the other badges again
-- Going back from app details: the leaving screen is gone after 0.2 s instead of 0.4 s, so a
-  tap on the list right after going back opens the next app straight away
+- Going back is faster, and the leaving screen no longer catches taps: it shows a still picture
+  of itself while it animates out, so a tap on the list right after going back works the first time
 - Light mode: green and amber badges (Running, Frozen, Bloatware, …) have darker text
 - Sign-in warning: apps that keep keys locked to the phone (Keystore) get a "May need sign-in"
   badge and a note when backing up and restoring, because those keys can't be in any backup

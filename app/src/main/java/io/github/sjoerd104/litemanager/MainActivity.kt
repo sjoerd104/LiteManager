@@ -64,6 +64,7 @@ import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.RootGate
+import io.github.sjoerd104.litemanager.ui.components.PassThroughWhenLeaving
 import io.github.sjoerd104.litemanager.ui.components.BarItem
 import io.github.sjoerd104.litemanager.ui.components.FloatingBar
 import io.github.sjoerd104.litemanager.ui.components.FloatingBarHeight
@@ -237,20 +238,26 @@ private fun AppShell(settings: AppSettings) {
                 popTransitionSpec = { Motion.back() },
                 predictivePopTransitionSpec = { _ -> Motion.predictiveBack() },
                 entryProvider = entryProvider {
+                    // PassThroughWhenLeaving: a leaving screen stays on top during the animation;
+                    // this stops it from catching taps meant for the screen underneath.
                     entry<Route.Apps> {
-                        AppsScreen(
-                            vm,
-                            onOpenApp = { open(Route.App(it)) },
-                            onInstallApk = installApk,
-                        )
+                        PassThroughWhenLeaving {
+                            AppsScreen(
+                                vm,
+                                onOpenApp = { open(Route.App(it)) },
+                                onInstallApk = installApk,
+                            )
+                        }
                     }
-                    entry<Route.Running> { RunningScreen(vm, onOpenApp = { open(Route.App(it)) }) }
+                    entry<Route.Running> { PassThroughWhenLeaving { RunningScreen(vm, onOpenApp = { open(Route.App(it)) }) } }
                     entry<Route.Wakelocks> {
-                        WakelocksScreen(vm, onOpenApp = { open(Route.App(it)) }, onOpenSettings = { selectTab(TopLevel.indexOf(Route.Settings)) })
+                        PassThroughWhenLeaving {
+                            WakelocksScreen(vm, onOpenApp = { open(Route.App(it)) }, onOpenSettings = { selectTab(TopLevel.indexOf(Route.Settings)) })
+                        }
                     }
-                    entry<Route.Backups> { BackupsScreen(vm) }
-                    entry<Route.Settings> { SettingsScreen(vm) }
-                    entry<Route.App> { r -> AppDetailScreen(vm, r.pkg, onBack = goBack) }
+                    entry<Route.Backups> { PassThroughWhenLeaving { BackupsScreen(vm) } }
+                    entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm) } }
+                    entry<Route.App> { r -> PassThroughWhenLeaving { AppDetailScreen(vm, r.pkg, onBack = goBack) } }
                 },
             )
 
