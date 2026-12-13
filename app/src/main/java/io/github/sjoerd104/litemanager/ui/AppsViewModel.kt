@@ -196,11 +196,16 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         app.packageName.contains(needle, ignoreCase = true)
                     )
             }.let { list ->
-                when (s) {
-                    AppSort.Name -> list.sortedBy { it.label.lowercase() }
-                    AppSort.Updated -> list.sortedByDescending { it.lastUpdateTime }
-                    AppSort.Installed -> list.sortedByDescending { it.firstInstallTime }
-                    AppSort.Size -> list.sortedByDescending { sizes[it.packageName] ?: -1L }
+                when {
+                    // Unused with the default sort: longest unused first.
+                    f == AppFilter.Unused && s == AppSort.Name && usage != null ->
+                        list.sortedWith(compareBy<AppInfo> { idleSince(it, usage) }.thenBy { it.label.lowercase() })
+                    else -> when (s) {
+                        AppSort.Name -> list.sortedBy { it.label.lowercase() }
+                        AppSort.Updated -> list.sortedByDescending { it.lastUpdateTime }
+                        AppSort.Installed -> list.sortedByDescending { it.firstInstallTime }
+                        AppSort.Size -> list.sortedByDescending { sizes[it.packageName] ?: -1L }
+                    }
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

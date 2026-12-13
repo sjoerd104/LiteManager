@@ -197,7 +197,8 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                     } else {
                         Text(
                             buildString {
-                                append("$count apps • ${sort.title}")
+                                append("$count apps • ")
+                                append(if (filter == AppFilter.Unused && sort == AppSort.Name) "longest unused first" else sort.title)
                                 if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
                                 if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
                                 if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
