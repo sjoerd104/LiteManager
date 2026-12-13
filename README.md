@@ -20,7 +20,7 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 - **Components**: block with the Intent Firewall (no changes to the app itself); open any
   activity or add it to the home screen
 - **Trackers**: see which known trackers an app contains and block their components in one tap
-- **Storage and usage**: app/data/cache size, screen time, Wi-Fi and mobile data per app; sort by size
+- **Storage and usage**: app/data/cache size, last used, Wi-Fi and mobile data per app; sort by size
 - **Export/import setup**: all settings and blocks to one file, e.g. for after a clean flash
 - **Running apps and processes** with memory, force stop and kill
 - **Wakelocks** per app: since unplug, since last full charge or since reset

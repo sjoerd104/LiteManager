@@ -21,18 +21,16 @@ data class AppStorage(val appBytes: Long, val dataBytes: Long, val cacheBytes: L
     val total get() = appBytes + dataBytes + cacheBytes
 }
 
-/** Screen time and data use; null parts couldn't be read. */
+/** Size, last use and data use; null parts couldn't be read. */
 data class AppUsageInfo(
     val storage: AppStorage?,
-    val todayMs: Long?,
-    val weekMs: Long?,
     val lastUsed: Long?,
     val wifi30d: Long?,
     val mobile30d: Long?,
 )
 
 /**
- * App size, screen time and data use through Android's own statistics (the numbers Settings
+ * App size, last use and data use through Android's own statistics (the numbers Settings
  * shows). They need "usage access", which LiteManager gives itself with root once.
  */
 object AppUsage {
@@ -82,8 +80,6 @@ object AppUsage {
         val week = if (forMain) runCatching { foreground(usm, pkg, weekStart - DAY, now) }.getOrNull() else null
         AppUsageInfo(
             storage = storage(context, pkg, user),
-            todayMs = week?.let { w -> w.sessions.sumOf { overlap(it, startOfDay, now) } },
-            weekMs = week?.let { w -> w.sessions.sumOf { overlap(it, weekStart, now) } },
             lastUsed = week?.lastUsed,
             wifi30d = traffic(context, wifi = true, uid, now - 30 * DAY, now),
             mobile30d = traffic(context, wifi = false, uid, now - 30 * DAY, now),
