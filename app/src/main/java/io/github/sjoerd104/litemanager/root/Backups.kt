@@ -41,6 +41,13 @@ data class BackupMeta(
     val sizeBytes: Long,
     /** Folder of this backup; filled in when listing, not stored. */
     val dir: String = "",
+    /**
+     * Android Keystore keys the app had (locked to the phone, never in a backup). More than 0
+     * means it may ask to sign in again after a reinstall or clean flash.
+     */
+    val keystoreKeys: Int = 0,
+    /** Exempt from battery optimization ("Unrestricted"); set again on restore. */
+    val batteryUnrestricted: Boolean = false,
 ) {
     val parts get() = BackupParts(
         apk = apks.isNotEmpty(),
@@ -130,6 +137,8 @@ object Backups {
         .put("archives", JSONArray(m.archives))
         .put("permissions", JSONArray(m.permissions))
         .put("size", m.sizeBytes)
+        .put("keystoreKeys", m.keystoreKeys)
+        .put("batteryUnrestricted", m.batteryUnrestricted)
         .toString(1)
 
     fun metaFromJson(json: String, dir: String): BackupMeta? = runCatching {
@@ -147,6 +156,8 @@ object Backups {
             permissions = list("permissions"),
             sizeBytes = o.optLong("size"),
             dir = dir,
+            keystoreKeys = o.optInt("keystoreKeys"),
+            batteryUnrestricted = o.optBoolean("batteryUnrestricted"),
         )
     }.getOrNull()
 
@@ -213,7 +224,15 @@ object Backups {
      * Backs up [app] for [user] into [root]. Works in "<folder>.tmp" and swaps it in at the
      * end, so a failed backup never destroys the previous one.
      */
-    suspend fun backup(context: Context, app: AppInfo, user: Int, parts: BackupParts, root: String, password: String? = null): CmdResult {
+    suspend fun backup(
+        context: Context,
+        app: AppInfo,
+        user: Int,
+        parts: BackupParts,
+        root: String,
+        password: String? = null,
+        system: SystemSnapshot = SystemSnapshot.EMPTY,
+    ): CmdResult {
         val pkg = Root.checkPackage(app.packageName)
         val dir = "$root/${folderName(pkg, user)}"
         val tmp = "$dir.tmp"
@@ -276,7 +295,12 @@ object Backups {
         val grants = Permissions.parseUserGrants(Root.exec("dumpsys package $pkg").out, user)
             ?.filterValues { it }?.keys?.toList().orEmpty()
         val size = Root.exec("du -sk ${q(tmp)}").out.firstOrNull()?.trim()?.substringBefore('\t')?.substringBefore(' ')?.toLongOrNull()?.times(1024) ?: 0
-        val meta = BackupMeta(pkg, app.label, app.versionName, app.versionCode, user, System.currentTimeMillis(), apks, archives, grants, size)
+        val uid = user * 100_000 + app.uid % 100_000
+        val meta = BackupMeta(
+            pkg, app.label, app.versionName, app.versionCode, user, System.currentTimeMillis(), apks, archives, grants, size,
+            keystoreKeys = system.keystoreKeys[uid] ?: 0,
+            batteryUnrestricted = user == 0 && pkg in system.batteryUnrestricted,
+        )
         val b64 = Base64.getEncoder().encodeToString(metaToJson(meta).toByteArray())
         val write = Root.exec("echo $b64 | base64 -d > ${q("$tmp/meta.json")}")
         if (!write.isSuccess) return fail(tmp, "Writing meta.json failed: ${write.message}")
@@ -356,6 +380,11 @@ object Backups {
 
         for (perm in meta.permissions) {
             if (perm.matches(Regex("^[A-Za-z0-9_.]+$"))) Root.exec("pm grant --user $user $pkg $perm")
+        }
+
+        // Battery optimization exemption is per package, so only the main user's backup sets it.
+        if (meta.batteryUnrestricted && user == 0 && !AppState.setBatteryUnrestricted(pkg).isSuccess) {
+            notes += "battery setting not restored"
         }
 
         if (parts.accounts && BackupMeta.ACCOUNTS in meta.archives) {

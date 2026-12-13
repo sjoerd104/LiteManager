@@ -21,6 +21,10 @@
   after a clean flash or on another phone. Set the password in Settings > Backup password
   (kept on the phone with LiteManager's own Keystore key); after a clean flash you type it
   when restoring
+- Backups also save whether the app is exempt from battery optimization ("Unrestricted") and set
+  it again on restore, like Swift Backup
+- Sign-in warning: apps that keep keys locked to the phone (Keystore) get a "May need sign-in"
+  badge and a note when backing up and restoring, because those keys can't be in any backup
 - Settings > About shows the last crash (if any) with Share and Delete, so crashes can be
   reported without logcat; CI also keeps the preview build's R8 mapping to read them
 - Restoring an app that isn't installed explains which logins come back and that logins locked

@@ -17,6 +17,8 @@ import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.root.BackgroundControl
 import io.github.sjoerd104.litemanager.data.BackupPassword
 import io.github.sjoerd104.litemanager.root.Accounts
+import io.github.sjoerd104.litemanager.root.AppState
+import io.github.sjoerd104.litemanager.root.SystemSnapshot
 import io.github.sjoerd104.litemanager.root.BackupMeta
 import io.github.sjoerd104.litemanager.root.BackupParts
 import io.github.sjoerd104.litemanager.root.Backups
@@ -266,15 +268,16 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Backs up one app with [parts]: the main user, plus the data of each of its clones. */
-    private suspend fun backupApp(app: AppInfo, parts: BackupParts): CmdResult {
+    private suspend fun backupApp(app: AppInfo, parts: BackupParts, system: SystemSnapshot? = null): CmdResult {
         val dir = settings.current().backupDir
         val password = if (parts.accounts) BackupPassword.get(getApplication()) else null
-        val main = Backups.backup(getApplication(), app, 0, parts, dir, password)
+        val snap = system ?: AppState.snapshot(getApplication())
+        val main = Backups.backup(getApplication(), app, 0, parts, dir, password, snap)
         if (!main.isSuccess) return main
         if (parts.data || parts.external || parts.accounts) {
             for (user in userIdsFor(app.packageName).drop(1)) {
                 // Clones use the main app's APK, so only their data is saved.
-                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir, password)
+                val r = Backups.backup(getApplication(), app, user, parts.copy(apk = false, obb = false), dir, password, snap)
                 if (!r.isSuccess) return r
             }
         }
@@ -282,13 +285,21 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Backs up [apps] (from app details or a selection) in the background. */
+    private var batchSnapshot: SystemSnapshot? = null
+
     fun backup(apps: List<AppInfo>, parts: BackupParts): Boolean {
+        batchSnapshot = null
         val self = getApplication<Application>().packageName
         val list = apps.filter { it.isInstalled && it.packageName != self }.sortedBy { it.label.lowercase() }
         return BatchRunner.start(
             getApplication(), "Back up", "Backing up", list, { it.label },
-            work = { backupApp(it, parts) },
+            // Battery and Keystore state is read once for the whole batch.
+            work = {
+                val snap = batchSnapshot ?: AppState.snapshot(getApplication()).also { s -> batchSnapshot = s }
+                backupApp(it, parts, snap)
+            },
             after = {
+                batchSnapshot = null
                 refreshBackups()
                 _selected.value = emptySet()
             },
@@ -296,7 +307,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** How many of the apps in a backup dialog have each optional part. */
-    data class PartCounts(val external: Int, val obb: Int, val accounts: Int)
+    data class PartCounts(val external: Int, val obb: Int, val accounts: Int, val keystore: Int = 0)
 
     /** Which optional parts each of [apps] has, for the backup dialog. */
     suspend fun availableParts(apps: List<AppInfo>): PartCounts {
@@ -304,6 +315,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         var obb = 0
         var accounts = 0
         val counts = runCatching { Accounts.typeCounts() }.getOrDefault(emptyMap())
+        val snap = AppState.snapshot(getApplication())
+        var keystore = 0
         for (app in apps) {
             val a = Backups.available(app.packageName)
             if (a.external) ext++
@@ -312,8 +325,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { Accounts.accountTypes(getApplication(), app.packageName) }.getOrDefault(emptySet())
             }
             if (types.any { (counts[it] ?: 0) > 0 }) accounts++
+            if ((snap.keystoreKeys[app.uid] ?: 0) > 0) keystore++
         }
-        return PartCounts(ext, obb, accounts)
+        return PartCounts(ext, obb, accounts, keystore)
     }
 
     fun setBackupPassword(password: String?) {

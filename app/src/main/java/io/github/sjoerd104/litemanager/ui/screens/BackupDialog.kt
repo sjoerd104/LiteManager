@@ -83,6 +83,17 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
                         }
                     }
                 }
+                val keys = found?.keystore ?: 0
+                if (keys > 0) {
+                    Text(
+                        (if (one) "This app keeps" else "$keys of these apps keep") +
+                            " keys locked to this phone (Keystore). No backup can carry those, so after a reinstall " +
+                            "or clean flash ${if (one) "it" else "they"} may ask you to sign in again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
                 Text(
                     "Each app keeps one backup; this replaces the previous one once it's done.",
                     style = MaterialTheme.typography.bodySmall,

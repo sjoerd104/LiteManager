@@ -261,6 +261,7 @@ private fun BackupRow(
                     if (p.external) Badge("External")
                     if (p.obb) Badge("OBB")
                     if (p.accounts) Badge("Logins")
+                    if (meta.keystoreKeys > 0) Badge("May need sign-in", BadgeTone.Warning)
                     when {
                         installedVersion == null -> Badge("Not installed", BadgeTone.Danger)
                         installedVersion > meta.versionCode -> Badge("Older than installed", BadgeTone.Neutral)
@@ -327,10 +328,18 @@ fun RestoreDialog(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                if ((data || external || obb) && installedVersion == null) {
+                if (meta.keystoreKeys > 0) {
                     Text(
-                        "The app isn't installed. " + (if (has.accounts) "Logins saved as Android accounts come back with Logins. " else "") +
-                            "Logins locked to the phone's security chip (Keystore) can't move with any backup, so some apps will ask you to sign in again.",
+                        "This app kept ${meta.keystoreKeys} key${if (meta.keystoreKeys == 1) "" else "s"} locked to the phone (Keystore). " +
+                            "Those are never in a backup, so after a reinstall or clean flash it may ask you to sign in again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                if (installedVersion == null && has.accounts && !accounts) {
+                    Text(
+                        "The app isn't installed, so its Android accounts are gone. Tick Logins to bring them back.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
