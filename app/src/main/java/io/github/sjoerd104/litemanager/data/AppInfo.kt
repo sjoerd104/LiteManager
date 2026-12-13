@@ -28,7 +28,9 @@ enum class AppFilter(val title: String) {
     User("User"),
     System("System"),
     Frozen("Frozen"),
-    Uninstalled("Uninstalled");
+    Uninstalled("Uninstalled"),
+    /** Apps with an icon that weren't opened for [UNUSED_DAYS] days; refined with usage data in the list. */
+    Unused("Unused");
 
     fun matches(app: AppInfo): Boolean = when (this) {
         All -> app.isInstalled
@@ -36,5 +38,10 @@ enum class AppFilter(val title: String) {
         System -> app.isInstalled && app.isSystem
         Frozen -> app.isFrozen
         Uninstalled -> !app.isInstalled
+        Unused -> app.isInstalled && !app.isFrozen
+    }
+
+    companion object {
+        const val UNUSED_DAYS = 30
     }
 }

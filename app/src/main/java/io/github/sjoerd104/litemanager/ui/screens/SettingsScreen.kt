@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Lock
@@ -111,6 +112,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
     var crashDialog by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
     var setupBusy by remember { mutableStateOf(false) }
+    var clearCaches by remember { mutableStateOf(false) }
     val exportSetup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -156,6 +158,17 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
                 }
             }
         }
+    }
+
+    if (clearCaches) {
+        ClearCachesDialog(
+            vm,
+            onStarted = { started ->
+                clearCaches = false
+                if (!started) scope.launch { snackbar.showSnackbar("Another task is still running") }
+            },
+            onDismiss = { clearCaches = false },
+        )
     }
 
     ScreenScaffold(title = "Settings") { padding ->
@@ -311,12 +324,17 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
 
             item(key = "tools") { SectionLabel("Tools") }
             item(key = "logcat") {
-                GroupTile(0, 3, onClick = onOpenLogs) {
+                GroupTile(0, 4, onClick = onOpenLogs) {
                     TileRow("Logcat", subtitle = "Live system log, with filters and search. Each app also has its own Logs button", icon = Icons.AutoMirrored.Rounded.Subject)
                 }
             }
+            item(key = "clear-caches") {
+                GroupTile(1, 4, onClick = { clearCaches = true }) {
+                    TileRow("Clear caches", subtitle = "Of all user apps, system apps or both. Shows how much it frees first", icon = Icons.Rounded.CleaningServices)
+                }
+            }
             item(key = "setup-export") {
-                GroupTile(1, 3, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
+                GroupTile(2, 4, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
                     TileRow(
                         "Export setup",
                         subtitle = "Settings and all blocks (background, data, wake-ups, components) to a file. The backup password isn't included",
@@ -325,7 +343,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}) {
                 }
             }
             item(key = "setup-import") {
-                GroupTile(2, 3, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
+                GroupTile(3, 4, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
                     TileRow(
                         "Import setup",
                         subtitle = if (setupBusy) "Importing…" else "Sets everything from an exported file again. After a clean flash, restore your apps first",

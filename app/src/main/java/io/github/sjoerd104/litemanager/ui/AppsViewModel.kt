@@ -27,6 +27,7 @@ import io.github.sjoerd104.litemanager.root.BackupMeta
 import io.github.sjoerd104.litemanager.root.BackupParts
 import io.github.sjoerd104.litemanager.root.Backups
 import io.github.sjoerd104.litemanager.root.CmdResult
+import io.github.sjoerd104.litemanager.root.Components
 import io.github.sjoerd104.litemanager.root.Root
 import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.root.UserInstall
@@ -55,6 +56,8 @@ enum class BatchAction(val title: String, val doing: String, val needsConfirm: B
     AllowData("Allow background data", "Allowing data"),
     BlockWakeups("Block wake-ups", "Blocking wake-ups"),
     AllowWakeups("Allow wake-ups", "Allowing wake-ups"),
+    BlockTrackers("Block trackers", "Blocking trackers"),
+    AllowTrackers("Allow trackers", "Allowing trackers"),
     Uninstall("Uninstall", "Uninstalling", needsConfirm = true),
 }
 
@@ -63,6 +66,7 @@ enum class AppSort(val title: String) {
     Updated("Last updated"),
     Installed("Install date"),
     Size("Size"),
+    ScreenTime("Screen time"),
 }
 
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
@@ -94,6 +98,20 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     val sort: StateFlow<AppSort> = _sort.asStateFlow()
 
     /** App + data size per package; filled when sorting by size. */
+    /** Screen time, last use and which apps have an icon; filled for the Unused filter and screen time sort. */
+    private val _usage = MutableStateFlow<AppUsage.ListUsage?>(null)
+    val usage: StateFlow<AppUsage.ListUsage?> = _usage.asStateFlow()
+    private var usageLoading = false
+
+    private fun loadUsage() {
+        if (usageLoading) return
+        usageLoading = true
+        viewModelScope.launch {
+            _usage.value = AppUsage.forList(getApplication())
+            usageLoading = false
+        }
+    }
+
     private val _sizes = MutableStateFlow<Map<String, Long>>(emptyMap())
     val sizes: StateFlow<Map<String, Long>> = _sizes.asStateFlow()
     private var sizesLoading = false
@@ -142,10 +160,16 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The list shown on screen: filter + search + sort applied. */
     val visibleApps: StateFlow<List<AppInfo>> =
-        combine(allApps, _query, _filter, _sort, _sizes) { apps, q, f, s, sizes ->
+        combine(allApps, _query, _filter, _sort, combine(_sizes, _usage) { a, b -> a to b }) { apps, q, f, s, (sizes, usage) ->
             val needle = q.trim()
+            val unusedSince = System.currentTimeMillis() - AppFilter.UNUSED_DAYS * 24L * 60 * 60 * 1000
             apps.filter { app ->
                 f.matches(app) && (
+                    f != AppFilter.Unused || (
+                        usage != null && app.packageName in usage.launchable &&
+                            (usage.lastUsed[app.packageName] ?: 0L) < unusedSince
+                        )
+                    ) && (
                     needle.isEmpty() ||
                         app.label.contains(needle, ignoreCase = true) ||
                         app.packageName.contains(needle, ignoreCase = true)
@@ -156,6 +180,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     AppSort.Updated -> list.sortedByDescending { it.lastUpdateTime }
                     AppSort.Installed -> list.sortedByDescending { it.firstInstallTime }
                     AppSort.Size -> list.sortedByDescending { sizes[it.packageName] ?: -1L }
+                    AppSort.ScreenTime -> list.sortedByDescending { usage?.screenTime7d?.get(it.packageName) ?: 0L }
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -230,12 +255,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setFilter(value: AppFilter) {
         _filter.value = value
+        if (value == AppFilter.Unused) loadUsage()
     }
 
     fun setSort(value: AppSort) {
         _sort.value = value
         // Sizes are read fresh each time this sort is picked (they change all the time).
         if (value == AppSort.Size) loadSizes()
+        if (value == AppSort.ScreenTime) loadUsage()
     }
 
     fun app(packageName: String): AppInfo? = allApps.value.find { it.packageName == packageName }
@@ -259,6 +286,21 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * ([BatchRunner]), then clears the selection. LiteManager itself is always left out, so it
      * can't freeze, stop or uninstall itself halfway through. Returns false when nothing ran.
      */
+    /** Cache size per installed app (not LiteManager itself), for Settings > Clear caches. */
+    suspend fun cacheSizes(): Map<AppInfo, Long> {
+        val self = getApplication<Application>().packageName
+        val apps = allApps.value.filter { it.isInstalled && it.packageName != self }
+        val stats = AppUsage.storages(getApplication(), apps.map { it.packageName })
+        return apps.mapNotNull { a -> stats[a.packageName]?.cacheBytes?.takeIf { it > 0 }?.let { a to it } }.toMap()
+    }
+
+    /** Clears the cache of [apps] in the background, with the usual progress notification. */
+    fun clearCaches(apps: List<AppInfo>): Boolean = BatchRunner.start(
+        getApplication(), "Clear caches", "Clearing cache", apps.sortedBy { it.label.lowercase() }, { it.label },
+        work = { PackageActions.clearCache(it.packageName) },
+        after = { _sizes.value = emptyMap() },
+    )
+
     fun runBatch(action: BatchAction): Boolean {
         val self = getApplication<Application>().packageName
         val apps = _selected.value.mapNotNull(::app).filter { it.isInstalled && it.packageName != self }.sortedBy { it.label.lowercase() }
@@ -430,6 +472,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             BatchAction.AllowData -> BackgroundControl.setBackgroundData(context, pkg, app.uid, users, false)
             BatchAction.BlockWakeups -> BackgroundControl.setWakeupsBlocked(context, pkg, true)
             BatchAction.AllowWakeups -> BackgroundControl.setWakeupsBlocked(context, pkg, false)
+            BatchAction.BlockTrackers -> {
+                val comps = Components.load(context, pkg).filter { it.tracker != null && !it.blockedByOther && !it.isBlocked }
+                if (comps.isEmpty()) nothing else Components.setBlockedMany(pkg, comps, block = true)
+            }
+            BatchAction.AllowTrackers -> {
+                val comps = Components.load(context, pkg).filter { it.tracker != null && (it.blockedByUs || it.disabled) }
+                if (comps.isEmpty()) nothing else Components.setBlockedMany(pkg, comps, block = false)
+            }
             // Normally started through the backup dialog ([backup]); this keeps the default parts.
             BatchAction.Backup -> backupApp(app, settings.current().backupParts)
             BatchAction.Uninstall -> PackageActions.uninstall(pkg, app.isSystem)

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.4
+- Settings > Tools > Clear caches: clears the cache of all user apps, all system apps or both,
+  and shows how much each frees first
+- Apps: "Unused" filter (apps with an icon not opened for 30+ days, with how long ago) and
+  sort by screen time (last 7 days)
+- Batch: Block trackers / Allow trackers for many selected apps at once (under Background)
+
 ## v0.5.3
 - Encrypted backups: Settings > Backups > Encrypt backups. APKs and app data of new backups are
   encrypted with the backup password (AES-256, streamed, so big apps work too). Restoring asks

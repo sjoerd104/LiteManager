@@ -59,18 +59,19 @@ object AppUsage {
         AppStorage(s.appBytes, (s.dataBytes - s.cacheBytes).coerceAtLeast(0), s.cacheBytes)
     }.getOrNull()
 
-    /** Total size (app + data) of each package, for sorting the app list. */
-    suspend fun sizes(context: Context, packages: List<String>): Map<String, Long> = withContext(Dispatchers.IO) {
+    /** Total size (app + data + cache) of each package, for sorting the app list. */
+    suspend fun sizes(context: Context, packages: List<String>): Map<String, Long> =
+        storages(context, packages).mapValues { it.value.total }
+
+    suspend fun storages(context: Context, packages: List<String>): Map<String, AppStorage> = withContext(Dispatchers.IO) {
         if (!ensureAccess(context)) return@withContext emptyMap()
-        packages.mapNotNull { p -> storage(context, p)?.let { p to it.total } }.toMap()
+        packages.mapNotNull { p -> storage(context, p)?.let { p to it } }.toMap()
     }
 
     suspend fun info(context: Context, pkg: String, uid: Int, user: Int): AppUsageInfo = withContext(Dispatchers.IO) {
         ensureAccess(context)
         val now = System.currentTimeMillis()
-        val startOfDay = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val startOfDay = startOfDay()
         val usm = context.getSystemService(UsageStatsManager::class.java)
         // Screen time is only kept for the user LiteManager runs as.
         val forMain = user == 0
@@ -91,6 +92,32 @@ object AppUsage {
 
     private class Foreground(val sessions: List<LongRange>, val lastUsed: Long?)
 
+    /** Per app: screen time and when it was last used, for sorting and the Unused filter. */
+    class ListUsage(val screenTime7d: Map<String, Long>, val lastUsed: Map<String, Long>, val launchable: Set<String>)
+
+    suspend fun forList(context: Context): ListUsage = withContext(Dispatchers.IO) {
+        ensureAccess(context)
+        val usm = context.getSystemService(UsageStatsManager::class.java)
+        val now = System.currentTimeMillis()
+        val weekStart = startOfDay() - 6 * DAY
+        val all = runCatching { foregroundAll(usm, weekStart - DAY, now) }.getOrDefault(emptyMap())
+        val screen = all.mapValues { (_, f) -> f.sessions.sumOf { overlap(it, weekStart, now) } }.filterValues { it > 0 }
+        // Android keeps a yearly summary, so "last used" goes back far enough to call an app unused.
+        val last = runCatching { usm.queryAndAggregateUsageStats(now - 365 * DAY, now) }.getOrNull().orEmpty()
+            .mapValues { maxOf(it.value.lastTimeUsed, all[it.key]?.lastUsed ?: 0L) }
+            .filterValues { it > 0 }
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val launchable = runCatching {
+            context.packageManager.queryIntentActivities(launcher, android.content.pm.PackageManager.ResolveInfoFlags.of(0L))
+                .map { it.activityInfo.packageName }.toSet()
+        }.getOrDefault(emptySet())
+        ListUsage(screen, last, launchable)
+    }
+
+    private fun startOfDay() = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
     private fun overlap(r: LongRange, start: Long, end: Long) = (minOf(r.last, end) - maxOf(r.first, start)).coerceAtLeast(0)
 
     /**
@@ -98,34 +125,43 @@ object AppUsage {
      * Digital Wellbeing counts it. The summed-up statistics include whole days or weeks around
      * the asked period, so they come out far too high.
      */
-    private fun foreground(usm: UsageStatsManager, pkg: String, start: Long, end: Long): Foreground {
+    private fun foreground(usm: UsageStatsManager, pkg: String, start: Long, end: Long): Foreground =
+        foregroundAll(usm, start, end, only = pkg)[pkg] ?: Foreground(emptyList(), null)
+
+    /** Sessions per app (or only [only]) from the usage events. */
+    private fun foregroundAll(usm: UsageStatsManager, start: Long, end: Long, only: String? = null): Map<String, Foreground> {
+        class State {
+            val shown = HashSet<String>()
+            val sessions = ArrayList<LongRange>()
+            var since = -1L
+            var last: Long? = null
+        }
+        val states = HashMap<String, State>()
         val events = usm.queryEvents(start, end)
         val e = UsageEvents.Event()
-        val shown = HashSet<String>()
-        val sessions = ArrayList<LongRange>()
-        var since = -1L
-        var last: Long? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            if (e.packageName != pkg) continue
+            val pkg = e.packageName ?: continue
+            if (only != null && pkg != only) continue
+            val type = e.eventType
+            if (type != UsageEvents.Event.ACTIVITY_RESUMED && type != UsageEvents.Event.ACTIVITY_PAUSED &&
+                type != UsageEvents.Event.ACTIVITY_STOPPED
+            ) continue
+            val st = states.getOrPut(pkg) { State() }
             val cls = e.className ?: ""
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (shown.isEmpty()) since = e.timeStamp
-                    shown += cls
-                    last = e.timeStamp
-                }
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    if (shown.remove(cls) && shown.isEmpty() && since >= 0) {
-                        sessions += since..e.timeStamp
-                        since = -1
-                    }
-                    last = e.timeStamp
-                }
+            if (type == UsageEvents.Event.ACTIVITY_RESUMED) {
+                if (st.shown.isEmpty()) st.since = e.timeStamp
+                st.shown += cls
+            } else if (st.shown.remove(cls) && st.shown.isEmpty() && st.since >= 0) {
+                st.sessions += st.since..e.timeStamp
+                st.since = -1
             }
+            st.last = e.timeStamp
         }
-        if (shown.isNotEmpty() && since >= 0) sessions += since..end // still on screen
-        return Foreground(sessions, last)
+        return states.mapValues { (_, st) ->
+            if (st.shown.isNotEmpty() && st.since >= 0) st.sessions += st.since..end // still on screen
+            Foreground(st.sessions, st.last)
+        }
     }
 
     /** Bytes sent + received by [uid] on a network type, or null when Android won't say. */

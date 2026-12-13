@@ -54,6 +54,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GppGood
+import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Refresh
@@ -101,6 +103,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
     val filter by vm.filter.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
+    val usage by vm.usage.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val runningSet = remember(running) { running.map { it.packageName }.toSet() }
@@ -193,7 +196,13 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                         Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
                     } else {
                         Text(
-                            "$count apps • ${sort.title}" + if (sort == AppSort.Size && sizes.isEmpty()) " (reading sizes…)" else "",
+                            buildString {
+                                append("$count apps • ${sort.title}")
+                                if (sort == AppSort.ScreenTime) append(", 7 days")
+                                if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
+                                if ((sort == AppSort.ScreenTime || filter == AppFilter.Unused) && usage == null) append(" (reading usage…)")
+                                if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -211,7 +220,14 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                     blocked = app.packageName in blocked,
                     cloneCount = clones[app.packageName]?.size ?: 0,
                     selected = app.packageName in selected,
-                    size = if (sort == AppSort.Size) sizes[app.packageName] else null,
+                    extra = when {
+                        sort == AppSort.Size -> sizes[app.packageName]?.let { formatBytes(it) }
+                        sort == AppSort.ScreenTime -> usage?.let { u -> formatMs(u.screenTime7d[app.packageName] ?: 0L) }
+                        filter == AppFilter.Unused -> usage?.let { u ->
+                            u.lastUsed[app.packageName]?.let { "${(System.currentTimeMillis() - it) / (24L * 60 * 60 * 1000)} days" } ?: "never"
+                        }
+                        else -> null
+                    },
                     onClick = {
                         when {
                             batch != null -> Unit
@@ -280,7 +296,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
 }
 
 /** Actions that need a yes when system apps are selected. */
-private val RISKY_FOR_SYSTEM = setOf(BatchAction.Freeze, BatchAction.ForceStop, BatchAction.BlockBackground, BatchAction.BlockData, BatchAction.BlockWakeups)
+private val RISKY_FOR_SYSTEM = setOf(BatchAction.Freeze, BatchAction.ForceStop, BatchAction.BlockBackground, BatchAction.BlockData, BatchAction.BlockWakeups, BatchAction.BlockTrackers)
 
 private fun BatchAction.icon(): ImageVector = when (this) {
     BatchAction.ForceStop -> Icons.Rounded.StopCircle
@@ -293,6 +309,8 @@ private fun BatchAction.icon(): ImageVector = when (this) {
     BatchAction.AllowData -> Icons.Rounded.SignalCellularAlt
     BatchAction.BlockWakeups -> Icons.Rounded.AlarmOff
     BatchAction.AllowWakeups -> Icons.Rounded.Alarm
+    BatchAction.BlockTrackers -> Icons.Rounded.GppGood
+    BatchAction.AllowTrackers -> Icons.Rounded.GppMaybe
     BatchAction.Backup -> Icons.Rounded.Backup
     BatchAction.Uninstall -> Icons.Rounded.DeleteForever
 }
@@ -308,6 +326,8 @@ private fun BatchAction.shortLabel(): String = when (this) {
     BatchAction.AllowData -> "Allow data"
     BatchAction.BlockWakeups -> "Block wake"
     BatchAction.AllowWakeups -> "Allow wake"
+    BatchAction.BlockTrackers -> "Block trackers"
+    BatchAction.AllowTrackers -> "Allow trackers"
     BatchAction.Backup -> "Back up"
     BatchAction.Uninstall -> "Uninstall"
 }
@@ -317,6 +337,7 @@ private val BACKGROUND_ACTIONS = listOf(
     BatchAction.BlockBackground, BatchAction.AllowBackground,
     BatchAction.BlockData, BatchAction.AllowData,
     BatchAction.BlockWakeups, BatchAction.AllowWakeups,
+    BatchAction.BlockTrackers, BatchAction.AllowTrackers,
 )
 
 /** Floating pill with the batch actions, or the progress while one runs. */
@@ -358,8 +379,8 @@ private fun AppRow(
     blocked: Boolean,
     cloneCount: Int,
     selected: Boolean,
-    /** Shown instead of the version when sorting by size. */
-    size: Long? = null,
+    /** Shown instead of the version: size, screen time or days unused, depending on sort and filter. */
+    extra: String? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -394,7 +415,7 @@ private fun AppRow(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            size?.let { formatBytes(it) } ?: app.versionName,
+                            extra ?: app.versionName,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
