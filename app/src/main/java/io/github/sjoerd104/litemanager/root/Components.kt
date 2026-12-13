@@ -21,15 +21,20 @@ data class AppComponent(
     /** Full class name. */
     val className: String,
     val exported: Boolean,
-    /** False when disabled with `pm disable` (or in the manifest). */
-    val enabled: Boolean,
+    /** Turned off with `pm disable` or by the app at runtime (an explicit "disabled" state). */
+    val disabled: Boolean,
+    /**
+     * Off in the app's own manifest and never switched on: libraries like WorkManager ship
+     * components this way and enable them only when needed. Not a block, so not counted as one.
+     */
+    val offByApp: Boolean,
     /** Blocked by LiteManager's own Intent Firewall rules. */
     val blockedByUs: Boolean,
     /** Blocked by a rule file from another app (e.g. App Manager). */
     val blockedByOther: Boolean,
 ) {
     val shortName get() = className.substringAfterLast('.')
-    val isBlocked get() = blockedByUs || blockedByOther || !enabled
+    val isBlocked get() = blockedByUs || blockedByOther || disabled
 }
 
 /**
@@ -155,13 +160,11 @@ object Components {
         fun make(type: ComponentType, ci: ComponentInfo, exported: Boolean): AppComponent {
             val state = runCatching { pm.getComponentEnabledSetting(ComponentName(pkg, ci.name)) }
                 .getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-            val enabled = when (state) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> ci.enabled
-                else -> false
-            }
+            val disabled = state != PackageManager.COMPONENT_ENABLED_STATE_ENABLED &&
+                state != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            val offByApp = state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && !ci.enabled
             val ours = type.ifwTag?.let { mine[it]?.contains(ci.name) } == true
-            return AppComponent(type, ci.name, exported, enabled, ours, ci.name in others)
+            return AppComponent(type, ci.name, exported, disabled, offByApp, ours, ci.name in others)
         }
 
         buildList {
@@ -206,7 +209,7 @@ object Components {
 
     /**
      * Blocks or allows one component. Activities, services and receivers go through
-     * our IFW rule file; providers (and anything disabled with pm) use pm enable/disable.
+     * our IFW rule file; providers (and anything explicitly disabled) use pm enable/disable.
      */
     suspend fun setBlocked(context: Context, pkg: String, c: AppComponent, block: Boolean): CmdResult {
         val p = Root.checkPackage(pkg)
@@ -215,7 +218,8 @@ object Components {
         val tag = c.type.ifwTag
         if (!block) {
             // Allowing undoes every way it was blocked: turned off with pm, and/or our IFW rule.
-            if (!c.enabled) {
+            // Something the app itself left off in its manifest is not touched.
+            if (c.disabled) {
                 val r = Root.exec("pm enable --user 0 '$p/$cls'")
                 if (!r.isSuccess || tag == null || !c.blockedByUs) return r
             } else if (tag == null) {

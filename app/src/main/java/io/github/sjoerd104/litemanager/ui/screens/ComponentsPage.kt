@@ -126,11 +126,12 @@ fun ComponentsPage(packageName: String) {
                             },
                         )
                     }
-                    if (c.exported || c.blockedByOther || !c.enabled || c.blockedByUs) {
+                    if (c.exported || c.blockedByOther || c.disabled || c.offByApp || c.blockedByUs) {
                         BadgeRow(Modifier.padding(top = 6.dp)) {
                             if (c.exported) Badge("Exported")
                             if (c.blockedByUs) Badge("Blocked", BadgeTone.Accent)
-                            if (!c.enabled) Badge("Disabled", BadgeTone.Warning)
+                            if (c.disabled) Badge("Disabled", BadgeTone.Warning)
+                            if (c.offByApp) Badge("Off by app")
                             if (c.blockedByOther) Badge("Blocked by other app's rules", BadgeTone.Neutral)
                         }
                     }

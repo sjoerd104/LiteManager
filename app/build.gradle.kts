@@ -105,4 +105,6 @@ dependencies {
     implementation(libs.libsu.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    // Real org.json for unit tests; Android's copy is only a stub on the JVM.
+    testImplementation(libs.org.json)
 }

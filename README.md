@@ -33,6 +33,10 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
   the main app and every clone; actions, permissions and app ops per copy;
   clones shown in the app list and on the Running screen
 
+- **Bloatware info**: a "Bloatware" badge in app details for apps on android-debloat-list;
+  tap it for the rating, warnings and description
+- **Block wake-ups from other apps**; collapsible process list
+
 ### Planned
 - **v0.5.0:** Backup and restore with data, logcat viewer
 
@@ -53,6 +57,10 @@ Release builds are made by GitHub Actions when a `v*` tag is pushed.
 Inspired by [App Manager](https://github.com/MuntashirAkon/AppManager) by Muntashir Al-Islam.
 LiteManager is written from scratch and shares no code with it.
 Root access through [libsu](https://github.com/topjohnwu/libsu) by topjohnwu.
+Bloatware descriptions from [android-debloat-list](https://github.com/MuntashirAkon/android-debloat-list)
+by Muntashir Al-Islam (AGPL-3.0-or-later, bundled as `app/src/main/assets/debloat.json`;
+GPLv3 section 13 allows combining it with this GPLv3 app). Refresh it with
+`python3 scripts/update_debloat_list.py /path/to/android-debloat-list`.
 
 ## License
 GPL-3.0-or-later. See [LICENSE](LICENSE).

@@ -12,6 +12,13 @@
 - Block wake-ups from other apps: new switch in Background. Other apps can't start or bind
   the app's services or send broadcasts straight to it; Android and the app itself still can.
   Set again after every reboot, so components added by an update are covered
+- Bloatware: app details show a "Bloatware" badge for apps on android-debloat-list (the list
+  App Manager uses); tap it for the rating (safe / replace / caution / unsafe), warnings,
+  description, dependencies and links
+- Processes in app details are collapsed by default; tap the header to show them
+- Components: parts that the app itself leaves off in its manifest (e.g. WorkManager's) show
+  as "Off by app" and no longer count as blocked; allowing a blocked one no longer forces
+  such parts on
 - Components: receivers note that the Intent Firewall only stops broadcasts sent to them by name
 - Processes: app details show each running process (name, PID, memory) with a kill button
 - Background: shows ColorOS's own battery choice for the app (Allowed / Smart / Restricted),

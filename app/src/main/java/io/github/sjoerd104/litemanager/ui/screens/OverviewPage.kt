@@ -2,6 +2,21 @@ package io.github.sjoerd104.litemanager.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,6 +94,8 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     val clones by vm.clones.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val copies = running.filter { it.packageName == app.packageName }.sortedBy { it.userId }
+    var processesOpen by rememberSaveable { mutableStateOf(false) }
+    val procArrow by animateFloatAsState(if (processesOpen) 180f else 0f, label = "procArrow")
 
     // While a finger is on the action row (or it's still flinging), the pager must not take
     // over the scroll. Then the row stops at its end with the normal overscroll effect.
@@ -225,18 +242,37 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
         if (copies.isNotEmpty()) {
             val count = copies.sumOf { it.processes.size }
             item(key = "proc-label") {
-                SectionLabel("Processes", trailing = "$count running • ${formatKb(copies.sumOf { it.rssKb })}")
+                // Tap to show or hide the list; hidden by default.
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { processesOpen = !processesOpen },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SectionLabel(
+                        "Processes",
+                        modifier = Modifier.weight(1f),
+                        trailing = "$count running • ${formatKb(copies.sumOf { it.rssKb })}",
+                    )
+                    Icon(
+                        Icons.Rounded.ExpandMore,
+                        contentDescription = if (processesOpen) "Hide processes" else "Show processes",
+                        modifier = Modifier.padding(end = 16.dp, top = 12.dp).rotate(procArrow),
+                    )
+                }
             }
             item(key = "procs") {
-                Tile {
-                    copies.forEach { copy ->
-                        ProcessRows(
-                            copy,
-                            userLabel = if (copy.userId == 0) null else vm.userLabel(copy.userId),
-                            onKill = { proc ->
-                                perform(null) { PackageActions.killProcess(app.packageName, proc.pid) }
-                            },
-                        )
+                AnimatedVisibility(processesOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Tile {
+                        copies.forEach { copy ->
+                            ProcessRows(
+                                copy,
+                                userLabel = if (copy.userId == 0) null else vm.userLabel(copy.userId),
+                                onKill = { proc ->
+                                    perform(null) { PackageActions.killProcess(app.packageName, proc.pid) }
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import io.github.sjoerd104.litemanager.data.BloatInfo
+import io.github.sjoerd104.litemanager.data.Debloat
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,7 +51,6 @@ import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.components.Badge
-import io.github.sjoerd104.litemanager.ui.components.BadgeRow
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
 import kotlinx.coroutines.launch
@@ -160,6 +164,10 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
 
 @Composable
 private fun Header(vm: AppsViewModel, app: AppInfo, isBlocked: Boolean, isRunning: Boolean, cloneCount: Int) {
+    val context = LocalContext.current
+    val bloat by produceState<BloatInfo?>(null, app.packageName) { value = Debloat.info(context, app.packageName) }
+    var showBloat by remember { mutableStateOf(false) }
+    bloat?.takeIf { showBloat }?.let { BloatDialog(it, app.label) { showBloat = false } }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -177,7 +185,12 @@ private fun Header(vm: AppsViewModel, app: AppInfo, isBlocked: Boolean, isRunnin
             SelectionContainer {
                 Text(app.packageName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            BadgeRow(Modifier.padding(top = 6.dp)) {
+            // Wraps to a second line when there are many badges (e.g. Blocked + Running + clones + Bloatware).
+            FlowRow(
+                Modifier.padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Badge(app.versionName.ifEmpty { "?" }, BadgeTone.Neutral)
                 Badge(if (app.isSystem) "System" else "User", if (app.isSystem) BadgeTone.Neutral else BadgeTone.Accent)
                 if (app.isUpdatedSystem) Badge("Updated")
@@ -186,6 +199,7 @@ private fun Header(vm: AppsViewModel, app: AppInfo, isBlocked: Boolean, isRunnin
                 if (isBlocked) Badge("Blocked", BadgeTone.Accent)
                 if (isRunning) Badge("Running", BadgeTone.Good)
                 if (cloneCount > 0) Badge(if (cloneCount == 1) "1 clone" else "$cloneCount clones", BadgeTone.Accent)
+                bloat?.let { Badge("Bloatware", it.removal.tone(), onClick = { showBloat = true }) }
             }
         }
     }

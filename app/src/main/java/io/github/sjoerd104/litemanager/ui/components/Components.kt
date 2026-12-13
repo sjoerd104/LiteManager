@@ -179,7 +179,7 @@ enum class BadgeTone { Neutral, Accent, Warning, Danger, Good }
 
 /** Small rounded tag like App Manager's (System, Frozen, Running, ...). */
 @Composable
-fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral) {
+fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral, onClick: (() -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
     val (bg, fg) = when (tone) {
         BadgeTone.Neutral -> cs.surfaceContainerHighest to cs.onSurfaceVariant
@@ -189,7 +189,7 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral) {
         BadgeTone.Good -> Color(0x3347C26A) to Color(0xFF7FD99A)
     }
     val animatedBg by animateColorAsState(bg, label = "badge")
-    Surface(color = animatedBg, shape = RoundedCornerShape(6.dp)) {
+    val label: @Composable () -> Unit = {
         Text(
             text,
             color = fg,
@@ -197,6 +197,11 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral) {
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
+    }
+    if (onClick != null) {
+        Surface(onClick = onClick, color = animatedBg, shape = RoundedCornerShape(6.dp), content = label)
+    } else {
+        Surface(color = animatedBg, shape = RoundedCornerShape(6.dp), content = label)
     }
 }
 
