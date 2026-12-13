@@ -1,5 +1,10 @@
 # LiteManager
 
+[![Latest release](https://img.shields.io/github/v/release/sjoerd104/LiteManager?label=release)](https://github.com/sjoerd104/LiteManager/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/sjoerd104/LiteManager/total)](https://github.com/sjoerd104/LiteManager/releases)
+[![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)](#requirements)
+[![License: GPL-3.0](https://img.shields.io/github/license/sjoerd104/LiteManager)](LICENSE)
+
 ![LiteManager](docs/images/banner.jpg)
 
 A lightweight, root-only app manager for Android 14+.
@@ -36,7 +41,7 @@ no terminal, no code editor.
 - Material 3 Expressive look: light / dark / AMOLED, Material You or accent colours. Made for
   one hand: no buttons in the top bar, pull down to refresh
 
-Internet is only used for the update check.
+No ads, no analytics, no trackers. Internet is only used for the update check.
 
 ![Screens: apps, app details, running, wakelocks, logcat, backups, settings](docs/images/gallery.png)
 
@@ -49,13 +54,23 @@ Internet is only used for the update check.
 
 ## Download
 Get the latest APK from [Releases](../../releases). LiteManager checks for new releases itself
-(can be turned off in Settings), or use [Obtainium](https://github.com/ImranR98/Obtainium) with
-this repository's URL.
+(can be turned off in Settings), or add it to [Obtainium](https://github.com/ImranR98/Obtainium)
+in one tap:
+
+[![Add to Obtainium](https://img.shields.io/badge/Obtainium-Add%20LiteManager-6750A4)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/sjoerd104/LiteManager)
 
 Release APKs are signed with this certificate (SHA-256), so you can check that an APK is the real one:
 ```
 EF:F8:0B:D8:F5:45:83:A3:23:73:6F:7C:79:49:DB:72:DC:41:68:0C:61:DF:D5:6A:E4:55:B5:81:2B:8D:0E:C8
 ```
+
+## Reporting a problem
+Open an [issue](../../issues/new) with:
+- your phone, Android version and skin (e.g. OxygenOS 16, One UI 8, HyperOS 3)
+- your root manager and its version
+- what you did, what you expected and what happened
+- if you can, a log: open Settings > Tools > Logcat (or the app's Logs button), do the thing
+  again, then tap Share
 
 ## Building
 Needs JDK 17 or newer.
