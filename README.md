@@ -39,7 +39,7 @@ no terminal, no code editor. It needs root (Magisk, KernelSU, KernelSU-Next or A
 
 ### v0.5.0
 - **Backup & restore**: APK + data (optional external data and OBB), batch backup/restore,
-  clones included, own folder or a picked one
+  clones included, own folder or a picked one;
   plus logins (Android accounts) encrypted with a backup password, which also come back after a clean flash
 - **Batch selection** in the app list
 
