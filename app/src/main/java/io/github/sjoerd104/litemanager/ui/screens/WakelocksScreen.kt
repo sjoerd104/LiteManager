@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -283,7 +284,7 @@ private fun WakeGroupTile(
     onOpenApp: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val arrow by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
+    val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "arrow")
     val bar by animateFloatAsState(fraction, label = "bar")
     GroupTile(index, count, modifier, onClick = onToggle) {
         Row(verticalAlignment = Alignment.CenterVertically) {

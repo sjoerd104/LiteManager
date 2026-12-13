@@ -2,25 +2,26 @@ package io.github.sjoerd104.litemanager.ui.components
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.Alignment
 
 /**
- * Quick open and close for sections that unfold inside a list item. The default springs have a
- * long tail, which made closing a tall section look slow.
+ * Open and close for a section that unfolds inside a list item. Both directions start moving
+ * at full speed on the tap (Material's emphasized decelerate curve), so it feels immediate.
+ * Closing only clips the content as it shrinks, so the card never sits there empty.
  */
 object Expand {
-    private const val MS = 240
+    private val Decelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     val enter: EnterTransition =
-        expandVertically(tween(MS, easing = FastOutSlowInEasing), expandFrom = androidx.compose.ui.Alignment.Top) +
-            fadeIn(tween(MS / 2, delayMillis = MS / 4))
+        expandVertically(tween(300, easing = Decelerate), expandFrom = Alignment.Top) +
+            fadeIn(tween(150, easing = LinearEasing))
 
     val exit: ExitTransition =
-        shrinkVertically(tween(MS, easing = FastOutSlowInEasing), shrinkTowards = androidx.compose.ui.Alignment.Top) +
-            fadeOut(tween(MS / 2))
+        shrinkVertically(tween(220, easing = Decelerate), shrinkTowards = Alignment.Top)
 }
