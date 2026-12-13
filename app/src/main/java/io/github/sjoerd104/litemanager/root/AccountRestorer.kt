@@ -47,7 +47,7 @@ object AccountRestorer {
             .getMethod("asInterface", IBinder::class.java).invoke(null, binder)!!
         val methods = service.javaClass.methods
         fun find(name: String, vararg counts: Int): Method? =
-            counts.firstNotNullOfOrNull { n -> methods.firstOrNull { it.name == name && it.parameterCount == n } }
+            counts.asSequence().mapNotNull { n -> methods.firstOrNull { it.name == name && it.parameterCount == n } }.firstOrNull()
 
         val add = find("addAccountExplicitly", 4, 3) ?: error("addAccountExplicitly not found")
         val setPassword = find("setPassword", 2)
