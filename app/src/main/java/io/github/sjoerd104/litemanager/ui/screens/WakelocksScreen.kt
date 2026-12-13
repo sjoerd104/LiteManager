@@ -37,6 +37,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -253,7 +256,11 @@ private fun WakeGroupTile(
     GroupTile(index, count, modifier, onClick = onToggle) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (g.packageName != null) {
-                AppIcon(vm.repository, g.packageName, 36.dp)
+                // Tap the icon to open the app's details (tapping the row expands it).
+                AppIcon(
+                    vm.repository, g.packageName, 36.dp,
+                    Modifier.clip(RoundedCornerShape(26)).clickable(onClickLabel = "Open app details") { onOpenApp(g.packageName) },
+                )
             } else {
                 Box(Modifier.size(36.dp))
             }

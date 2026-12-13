@@ -181,12 +181,13 @@ object Updater {
             [ ${'$'}r = 0 ] && am start -n $component > /dev/null 2>&1
             echo "LM_EXIT:${'$'}r" >> $tmp/log
         """.trimIndent()
+        // One chain, so nothing starts when copying fails.
         val prep = Root.exec(
-            "rm -rf $tmp && mkdir -p $tmp && cp '${file.path}' $tmp/update.apk && chmod 644 $tmp/update.apk",
-            "cat > $tmp/run.sh <<'LMEOF'\n$script\nLMEOF",
-            "nohup sh $tmp/run.sh < /dev/null > /dev/null 2>&1 &",
+            "rm -rf $tmp && mkdir -p $tmp && cp '${file.path}' $tmp/update.apk && chmod 644 $tmp/update.apk && " +
+                "cat > $tmp/run.sh <<'LMEOF'\n$script\nLMEOF",
         )
-        if (!prep.isSuccess) return prep.err.firstOrNull() ?: "Couldn't start the install"
+        if (!prep.isSuccess) return prep.err.firstOrNull() ?: "Couldn't prepare the install"
+        Root.exec("nohup sh $tmp/run.sh < /dev/null > /dev/null 2>&1 &")
         // On success Android closes this app before the loop ends.
         repeat(240) {
             delay(500)
