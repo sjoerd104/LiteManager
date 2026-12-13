@@ -9,6 +9,10 @@
     and app ops then act on that copy
   - Force stop stops the main app and all clones
   - App list and app details show how many clones an app has; Running shows clones separately
+- Block wake-ups from other apps: new switch in Background. Other apps can't start or bind
+  the app's services or send broadcasts straight to it; Android and the app itself still can.
+  Set again after every reboot, so components added by an update are covered
+- Components: receivers note that the Intent Firewall only stops broadcasts sent to them by name
 - Processes: app details show each running process (name, PID, memory) with a kill button
 - Background: shows ColorOS's own battery choice for the app (Allowed / Smart / Restricted),
   only on ColorOS / OxygenOS; a restricted standby bucket set by ColorOS no longer shows as

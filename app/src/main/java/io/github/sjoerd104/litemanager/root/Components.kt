@@ -40,12 +40,18 @@ object IfwRules {
 
     private val TAG_BLOCK = Regex("""<(activity|service|broadcast)\b[^>]*>(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
     private val FILTER = Regex("""<component-filter\s+name\s*=\s*"([^"]+)"""")
+    private val CONDITIONS = listOf("<not", "<sender", "<intent-filter", "<or", "<and", "<port")
 
-    /** All blocked components per IFW tag, from one rule file. Names are "pkg/full.Class". */
+    /**
+     * All blocked components per IFW tag, from one rule file. Names are "pkg/full.Class".
+     * Rules with extra conditions (only for some senders, only some intents) don't block a
+     * component outright, so they're skipped; LiteManager's own "block wake-ups" file is one.
+     */
     fun parse(xml: String): Map<String, Set<String>> {
         val out = HashMap<String, MutableSet<String>>()
         for (block in TAG_BLOCK.findAll(xml)) {
             if (!block.value.contains("block=\"true\"")) continue
+            if (CONDITIONS.any { block.groupValues[2].contains(it) }) continue
             val set = out.getOrPut(block.groupValues[1]) { mutableSetOf() }
             FILTER.findAll(block.groupValues[2]).forEach { set += it.groupValues[1] }
         }
@@ -65,6 +71,31 @@ object IfwRules {
     }
 
     fun fileFor(pkg: String) = "/data/system/ifw/litemanager_$pkg.xml"
+
+    /** LiteManager's "block wake-ups from other apps" rules for one app. */
+    fun wakeupsFileFor(pkg: String) = "/data/system/ifw/litemanager_wakeups_$pkg.xml"
+
+    /**
+     * Blocks starting/binding [services] and sending broadcasts to [receivers] (class names of
+     * [pkg]) unless the sender is Android itself or signed like the app (the app, its clones,
+     * its sister apps). So system jobs, alarms, widgets and the app itself still work.
+     *
+     * The sender type is spelled `system|signature` in AOSP's SenderFilter; an unknown value
+     * makes Android skip the whole file. Like every IFW receiver rule, it only catches
+     * broadcasts aimed at the component: Android checks broadcasts against the intent as
+     * sent, so an implicit broadcast has no component to match.
+     */
+    fun buildWakeups(pkg: String, services: Collection<String>, receivers: Collection<String>): String = buildString {
+        append("<rules>\n")
+        for ((tag, classes) in listOf("service" to services, "broadcast" to receivers)) {
+            if (classes.isEmpty()) continue
+            append("  <").append(tag).append(" block=\"true\" log=\"false\">\n")
+            append("    <not><sender type=\"system|signature\" /></not>\n")
+            for (cls in classes.sorted()) append("    <component-filter name=\"").append(pkg).append('/').append(cls).append("\" />\n")
+            append("  </").append(tag).append(">\n")
+        }
+        append("</rules>\n")
+    }
 
     private const val MARKER = "##FILE "
 
@@ -202,12 +233,21 @@ object Components {
         return writeRules(p, updated)
     }
 
-    private suspend fun writeRules(pkg: String, rules: Map<String, Set<String>>): CmdResult {
-        val file = IfwRules.fileFor(pkg)
-        if (rules.values.all { it.isEmpty() }) return Root.exec("rm -f $file")
-        val b64 = Base64.getEncoder().encodeToString(IfwRules.build(pkg, rules).toByteArray())
+    private suspend fun writeRules(pkg: String, rules: Map<String, Set<String>>): CmdResult =
+        writeIfwFile(IfwRules.fileFor(pkg), if (rules.values.all { it.isEmpty() }) null else IfwRules.build(pkg, rules))
+
+    /** Writes (or with null [xml], removes) a rule file. Android picks up the change right away. */
+    internal suspend fun writeIfwFile(file: String, xml: String?): CmdResult {
+        if (xml == null) return Root.exec("rm -f $file")
+        val b64 = Base64.getEncoder().encodeToString(xml.toByteArray())
         return Root.exec(
             "echo $b64 | base64 -d > $file && chmod 644 $file && chown system:system $file && (restorecon $file 2>/dev/null; true)",
         )
+    }
+
+    /** Class names of the exported services and receivers: what other apps can start or wake. */
+    internal fun exportedEntryPoints(context: Context, pkg: String): Pair<List<String>, List<String>>? {
+        val lists = packageInfo(context.packageManager, pkg) ?: return null
+        return lists.services.filter { it.exported }.map { it.name } to lists.receivers.filter { it.exported }.map { it.name }
     }
 }

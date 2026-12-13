@@ -2,6 +2,7 @@ package io.github.sjoerd104.litemanager.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.SignalCellularOff
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,8 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
             reload++
             busy = false
             onChanged()
-            snackbar.showSnackbar(if (r.isSuccess) done else "Partly failed: ${r.err.joinToString("; ")}")
+            // A command's own note (e.g. "nothing to block") wins over the generic message.
+            snackbar.showSnackbar(if (r.isSuccess) r.out.firstOrNull() ?: done else "Partly failed: ${r.err.joinToString("; ")}")
         }
     }
 
@@ -59,7 +61,7 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
     val s = all?.get(0)
     val clones = all.orEmpty().filterKeys { it != 0 }
     val cloneNote = if (clones.isEmpty()) "" else " Includes ${clones.size} clone${if (clones.size == 1) "" else "s"}."
-    GroupTile(0, 3) {
+    GroupTile(0, 4) {
         SwitchTileRow(
             title = "Block background",
             subtitle = "No background running or wakelocks, restricted standby, off the battery whitelist. Works normally while open.$cloneNote",
@@ -75,7 +77,7 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
             }
         }
     }
-    GroupTile(1, 3) {
+    GroupTile(1, 4) {
         SwitchTileRow(
             title = "Block background data",
             subtitle = "No internet while in the background. Also stops push messages.$cloneNote",
@@ -88,7 +90,20 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
             }
         }
     }
-    GroupTile(2, 3) {
+    GroupTile(2, 4) {
+        SwitchTileRow(
+            title = "Block wake-ups from other apps",
+            subtitle = "Other apps can't start or bind its services, or send broadcasts straight to it. Android and the app itself still can.",
+            checked = s?.wakeupsBlocked == true,
+            enabled = s != null && !busy,
+            icon = Icons.Rounded.AlarmOff,
+        ) { block ->
+            change(if (block) "Wake-ups from other apps blocked" else "Wake-ups allowed again") {
+                BackgroundControl.setWakeupsBlocked(context, app.packageName, block)
+            }
+        }
+    }
+    GroupTile(3, 4) {
         if (s == null) {
             Text("Reading state…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -115,7 +130,7 @@ fun BackgroundSection(app: AppInfo, userIds: List<Int>, userLabel: (Int) -> Stri
                 )
             }
             Text(
-                "Both switches are set again after every reboot.",
+                "All switches are set again after every reboot.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

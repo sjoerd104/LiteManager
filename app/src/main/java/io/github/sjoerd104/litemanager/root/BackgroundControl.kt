@@ -19,6 +19,8 @@ data class BackgroundState(
     val backgroundDataBlocked: Boolean,
     /** ColorOS's own battery option for the app ("Allowed", "Smart", "Restricted"), null when not ColorOS. */
     val colorOsMode: String? = null,
+    /** Our "block wake-ups from other apps" rule file exists (it covers every user). */
+    val wakeupsBlocked: Boolean = false,
 ) {
     /** True when every part of "Block background" is in place. */
     val isBlocked: Boolean
@@ -81,6 +83,7 @@ object BackgroundControl {
     private const val KEY_WAS_WHITELISTED = "was_whitelisted"
     private const val KEY_BLOCKED = "blocked"
     private const val KEY_DATA_BLOCKED = "data_blocked"
+    private const val KEY_WAKEUPS_BLOCKED = "wakeups_blocked"
 
     /**
      * ColorOS's own per-app battery choice: `<allow>pkg</allow>` = Allow background activity,
@@ -103,6 +106,7 @@ object BackgroundControl {
         } else {
             null
         }
+        val wakeups = Root.exec("[ -f ${IfwRules.wakeupsFileFor(p)} ]").isSuccess
         return userIds.associateWith { user ->
             val ops = AppOps.parse(Root.exec("cmd appops get --user $user $p").out).associateBy { it.name }
             val bucket = Root.exec("am get-standby-bucket --user $user $p").out.firstOrNull()?.trim()?.toIntOrNull()
@@ -117,6 +121,7 @@ object BackgroundControl {
                 dozeWhitelisted = whitelisted,
                 backgroundDataBlocked = Users.uidFor(user, uid) in blacklist,
                 colorOsMode = colorOs,
+                wakeupsBlocked = wakeups,
             )
         }
     }
@@ -168,6 +173,27 @@ object BackgroundControl {
     }
 
     /**
+     * "Block wake-ups from other apps": an Intent Firewall rule so other apps can't start or
+     * bind the app's exported services or send to its exported receivers. Android itself and
+     * apps with the same signature still can (jobs, alarms, widgets, the app's own clones).
+     * Broadcasts are only caught when sent to the receiver by name (see [IfwRules.buildWakeups]).
+     */
+    suspend fun setWakeupsBlocked(context: Context, pkg: String, blocked: Boolean): CmdResult {
+        val p = Root.checkPackage(pkg)
+        editSet(context, KEY_WAKEUPS_BLOCKED, p, blocked)
+        val file = IfwRules.wakeupsFileFor(p)
+        if (!blocked) return Components.writeIfwFile(file, null)
+        val (services, receivers) = Components.exportedEntryPoints(context, p)
+            ?: return CmdResult(1, emptyList(), listOf("App not found"))
+        if (services.isEmpty() && receivers.isEmpty()) {
+            // Nothing other apps can reach: nothing to block, but keep the choice for updates.
+            Components.writeIfwFile(file, null)
+            return CmdResult(0, listOf("This app has no services or receivers other apps can reach"), emptyList())
+        }
+        return Components.writeIfwFile(file, IfwRules.buildWakeups(p, services, receivers))
+    }
+
+    /**
      * Sets every saved block again, in the main user and in every clone of the app.
      * Called after boot. Apps that were uninstalled in the meantime are dropped from the lists.
      */
@@ -191,6 +217,15 @@ object BackgroundControl {
                 continue
             }
             setBackgroundData(context, pkg, uid, Users.usersWith(pkg), true)
+        }
+        // Rewritten rather than kept as-is, so components added by an app update are covered.
+        for (pkg in getSet(context, KEY_WAKEUPS_BLOCKED)) {
+            if (uidOf(pkg) == null) {
+                editSet(context, KEY_WAKEUPS_BLOCKED, pkg, false)
+                Components.writeIfwFile(IfwRules.wakeupsFileFor(pkg), null)
+                continue
+            }
+            setWakeupsBlocked(context, pkg, true)
         }
     }
 

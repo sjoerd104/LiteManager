@@ -2,6 +2,7 @@ package io.github.sjoerd104.litemanager
 
 import io.github.sjoerd104.litemanager.root.IfwRules
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,5 +59,29 @@ class IfwRulesTest {
         val (mine, others) = IfwRules.ownAndOthers(lines, pkg, own)
         assertEquals(setOf("a.One", "a.Two"), mine["broadcast"])
         assertEquals(setOf("x.Other"), others)
+    }
+
+    /** The wake-up rule only blocks other senders, so it must not count as a full block. */
+    @Test
+    fun wakeupRuleIsNotAFullBlock() {
+        val xml = IfwRules.buildWakeups("com.x", listOf("com.x.PushService"), listOf("com.x.PushReceiver", "com.x.A\$B"))
+        // AOSP SenderFilter only knows "system", "signature", "system|signature" and "userId".
+        assertTrue(xml.contains("<not><sender type=\"system|signature\" /></not>"))
+        assertTrue(xml.contains("<service block=\"true\""))
+        assertTrue(xml.contains("<broadcast block=\"true\""))
+        assertTrue(xml.contains("com.x/com.x.A\$B"))
+        assertTrue(IfwRules.parse(xml).isEmpty())
+
+        val lines = ("##FILE /data/system/ifw/litemanager_wakeups_com.x.xml\n" + xml).lines()
+        val (mine, others) = IfwRules.ownAndOthers(lines, "com.x", IfwRules.fileFor("com.x"))
+        assertTrue(mine.isEmpty())
+        assertTrue(others.isEmpty())
+    }
+
+    @Test
+    fun wakeupRuleSkipsEmptyTypes() {
+        val xml = IfwRules.buildWakeups("com.x", emptyList(), listOf("com.x.R"))
+        assertFalse(xml.contains("<service"))
+        assertTrue(xml.contains("<broadcast"))
     }
 }

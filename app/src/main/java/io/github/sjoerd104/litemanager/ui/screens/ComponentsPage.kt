@@ -99,7 +99,15 @@ fun ComponentsPage(packageName: String) {
             val inType = shown.filter { it.type == t }
             if (inType.isEmpty()) return@forEach
             item(key = "label-${t.name}") {
-                SectionLabel(t.title, trailing = if (t.ifwTag == null) "blocked with pm disable" else "${inType.count { it.isBlocked }} blocked")
+                SectionLabel(
+                    t.title,
+                    trailing = when {
+                        t.ifwTag == null -> "blocked with pm disable"
+                        // The Intent Firewall only sees broadcasts sent to the component by name.
+                        t == ComponentType.Receiver -> "${inType.count { it.isBlocked }} blocked • direct broadcasts only"
+                        else -> "${inType.count { it.isBlocked }} blocked"
+                    },
+                )
             }
             itemsIndexed(inType, key = { _, c -> "${t.name}/${c.className}" }) { i, c ->
                 GroupTile(i, inType.size, Modifier.animateItem()) {
