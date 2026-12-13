@@ -13,9 +13,8 @@
   Libraries Exodus hasn't confirmed as trackers (like Google Play Billing) are listed apart and
   never blocked, so in-app purchases keep working
 - Components: tap an activity to open it (also hidden ones, with root) or add it to the home screen
-- Storage and usage in app details: app, data and cache size, screen time today and the last
-  7 days (counted like Digital Wellbeing), last used, Wi-Fi and mobile data of the last 30 days.
-  Apps can be sorted by size
+- Storage and usage in app details: app, data and cache size, last used, Wi-Fi and mobile data
+  of the last 30 days. Apps can be sorted by size
 - System apps with updates: "Updates" button to go back to the version that came with the phone
 - Batch results: a new result replaces the one still showing, and starting a new task closes it
 - Settings > Tools: export your setup (settings and all blocks) to a file and import it again,

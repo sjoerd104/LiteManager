@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
-/** App size, screen time and data use for the selected copy ([user]) of [app]. */
+/** App size, last use and data use for the selected copy ([user]) of [app]. */
 @Composable
 fun UsageSection(app: AppInfo, user: Int) {
     val context = LocalContext.current
@@ -52,12 +52,10 @@ fun UsageSection(app: AppInfo, user: Int) {
             InfoRow("Data", formatBytes(s.dataBytes))
             InfoRow("Cache", formatBytes(s.cacheBytes))
         }
-        i.todayMs?.let { InfoRow("Screen time today", formatMs(it)) }
-        i.weekMs?.let { InfoRow("Last 7 days", formatMs(it)) }
         i.lastUsed?.let { InfoRow("Last used", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))) }
         i.wifi30d?.let { InfoRow("Wi-Fi, 30 days", formatBytes(it)) }
         i.mobile30d?.let { InfoRow("Mobile data, 30 days", formatBytes(it)) }
-        if (i.storage == null && i.todayMs == null && i.wifi30d == null) {
+        if (i.storage == null && i.lastUsed == null && i.wifi30d == null) {
             Text("Android didn't give any numbers for this app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
