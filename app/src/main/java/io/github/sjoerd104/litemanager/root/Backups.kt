@@ -52,8 +52,6 @@ data class BackupMeta(
     val ssaid: String? = null,
     /** "Run in background" app op when it was set (allow / ignore); set again on restore. */
     val backgroundMode: String? = null,
-    /** ColorOS's own battery choice (Allowed / Smart / Restricted); can't be set from outside. */
-    val colorOsBattery: String? = null,
 ) {
     val parts get() = BackupParts(
         apk = apks.isNotEmpty(),
@@ -147,7 +145,6 @@ object Backups {
         .put("batteryUnrestricted", m.batteryUnrestricted)
         .apply { m.ssaid?.let { put("ssaid", it) } }
         .apply { m.backgroundMode?.let { put("backgroundMode", it) } }
-        .apply { m.colorOsBattery?.let { put("colorOsBattery", it) } }
         .toString(1)
 
     fun metaFromJson(json: String, dir: String): BackupMeta? = runCatching {
@@ -169,7 +166,6 @@ object Backups {
             batteryUnrestricted = o.optBoolean("batteryUnrestricted"),
             ssaid = o.optString("ssaid").takeIf { it.isNotEmpty() },
             backgroundMode = o.optString("backgroundMode").takeIf { it == "allow" || it == "ignore" },
-            colorOsBattery = o.optString("colorOsBattery").takeIf { it.isNotEmpty() },
         )
     }.getOrNull()
 
@@ -316,7 +312,6 @@ object Backups {
             backgroundMode = runCatching {
                 AppOps.get(pkg, user).firstOrNull { it.name == "RUN_ANY_IN_BACKGROUND" }?.mode
             }.getOrNull()?.takeIf { it == "allow" || it == "ignore" },
-            colorOsBattery = if (user == 0) system.colorOsMode(pkg) else null,
         )
         val b64 = Base64.getEncoder().encodeToString(metaToJson(meta).toByteArray())
         val write = Root.exec("echo $b64 | base64 -d > ${q("$tmp/meta.json")}")
@@ -402,18 +397,6 @@ object Backups {
         meta.backgroundMode?.let { mode ->
             if (!AppOps.set(pkg, "RUN_ANY_IN_BACKGROUND", mode, user).isSuccess) notes += "background setting not restored"
         }
-        // ColorOS's own Allow / Smart / Restrict choice can't be set from outside (its battery
-        // app's "power control white list" call is a different, system-managed list that greys
-        // the choice out), so the result tells the user to set it again.
-        if (user == 0 && meta.colorOsBattery != null && meta.colorOsBattery != "Smart") {
-            val now = Root.exec("cat ${BackgroundControl.COLOROS_BATTERY_FILE}").takeIf { it.isSuccess }
-                ?.let { BackgroundControl.parseColorOsMode(it.out.joinToString("\n"), pkg) }
-            if (now != meta.colorOsBattery) {
-                val choice = if (meta.colorOsBattery == "Allowed") "Allow background activity" else "Restrict background activity"
-                notes += "ColorOS battery not restored, it was \"$choice\": set it yourself (app details > ColorOS battery)"
-            }
-        }
-
         // Battery optimization exemption is per package, so only the main user's backup sets it.
         if (meta.batteryUnrestricted && user == 0 && !AppState.setBatteryUnrestricted(pkg).isSuccess) {
             notes += "battery setting not restored"

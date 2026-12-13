@@ -30,8 +30,7 @@
 - After switching app ID or reinstalling LiteManager, apps that are still blocked are added to
   the saved lists again once, so their blocks keep being re-applied after reboots
 - Backups also keep the "Run in background" setting (allow / ignore) and set it again. ColorOS's
-  own Allow / Smart / Restrict choice is saved too, but can't be set from outside, so the result
-  says which choice to set yourself
+  own Allow / Smart / Restrict choice isn't part of backups: nothing outside ColorOS can set it
 - The ColorOS battery row in app details opens ColorOS's Allow / Smart / Restrict page for that app
 - Bloatware badge lines up with the other badges again
 - Sign-in warning: apps that keep keys locked to the phone (Keystore) get a "May need sign-in"
