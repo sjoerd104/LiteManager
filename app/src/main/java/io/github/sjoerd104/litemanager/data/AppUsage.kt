@@ -44,6 +44,7 @@ object AppUsage {
         hasAccess(context)
     }
 
+    @Suppress("DEPRECATION") // its replacement needs API 36; this one works on all supported versions
     private fun hasAccess(context: Context): Boolean {
         val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
         return ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName) ==
@@ -79,14 +80,15 @@ object AppUsage {
             todayMs = if (forMain) today?.totalTimeInForeground ?: 0L else null,
             weekMs = if (forMain) week?.totalTimeInForeground ?: 0L else null,
             lastUsed = if (forMain) week?.lastTimeUsed?.takeIf { it > 0 } else null,
-            wifi30d = traffic(context, ConnectivityManager.TYPE_WIFI, uid, now - 30 * DAY, now),
-            mobile30d = traffic(context, ConnectivityManager.TYPE_MOBILE, uid, now - 30 * DAY, now),
+            wifi30d = traffic(context, wifi = true, uid, now - 30 * DAY, now),
+            mobile30d = traffic(context, wifi = false, uid, now - 30 * DAY, now),
         )
     }
 
     /** Bytes sent + received by [uid] on a network type, or null when Android won't say. */
     @Suppress("DEPRECATION") // TYPE_WIFI / TYPE_MOBILE are still what NetworkStatsManager takes.
-    private fun traffic(context: Context, type: Int, uid: Int, start: Long, end: Long): Long? = runCatching {
+    private fun traffic(context: Context, wifi: Boolean, uid: Int, start: Long, end: Long): Long? = runCatching {
+        val type = if (wifi) ConnectivityManager.TYPE_WIFI else ConnectivityManager.TYPE_MOBILE
         val nsm = context.getSystemService(NetworkStatsManager::class.java)
         nsm.queryDetailsForUid(type, null, start, end, uid).use { stats ->
             var total = 0L
