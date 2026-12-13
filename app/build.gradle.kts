@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.litemanager"
         minSdk = 34
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.2"
+        versionCode = 8
+        versionName = "0.5.3"
     }
 
     // Release signing comes from environment variables (GitHub Secrets in CI).
