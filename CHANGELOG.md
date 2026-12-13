@@ -1,35 +1,17 @@
 # Changelog
 
 ## v0.5.3
-- Encrypted backups: Settings > Backups > Encrypt backups. APKs and app data of new backups are
-  encrypted with the backup password (AES-256, streamed, so big apps work too). Restoring asks
-  for the password when it isn't saved on the phone or when the backup was made with another
-  one. Encrypted backups show an "Encrypted" badge. Older backups still restore as before
-- Wakelocks: going back from an app's details shows the list straight away instead of reading
-  everything again (the refresh button still does)
-- Trackers (like App Manager): app details show which known trackers are in the app's code
-  (Firebase Analytics, Facebook Ads, …; App Manager's list based on Exodus Privacy) and block
-  their components with one tap. The Components tab marks tracker components and can filter them.
-  Libraries Exodus hasn't confirmed as trackers (like Google Play Billing) are listed apart and
-  never blocked, so in-app purchases keep working
-- Components: tap an activity to open it (also hidden ones, with root) or add it to the home screen
-- Storage and usage in app details: app, data and cache size, last used, Wi-Fi and mobile data
-  of the last 30 days. Apps can be sorted by size
-- System apps with updates: "Updates" button to go back to the version that came with the phone
-- Batch results: a new result replaces the one still showing, and starting a new task closes it
-- Settings > Tools: export your setup (settings and all blocks) to a file and import it again,
-  for example after a clean flash
-- Settings > Tools > Clear caches: clears the cache of all user apps, all system apps or both,
-  and shows how much each frees first
-- Apps: "Unused" filter: apps with an icon that weren't opened for 30+ days, longest unused first.
-  New installs and a fresh flash (short usage history) don't count as unused, and an app whose
-  clone is used doesn't either
-- Wakelocks: the first tab is now called "Android" and says since when Android has been counting.
-  Android (and some apps or system services) can start that count over at any time; it was
-  wrongly called "Since unplug"
-- Batch: Block trackers / Allow trackers for many selected apps at once (under Background)
-- App details: scrolling back up no longer makes the Background, Storage and Trackers tiles
-  shrink and grow (they kept loading again)
+- Encrypted backups (optional): APKs and data encrypted with your backup password
+- Trackers: see which trackers an app contains and block them, per app or for many apps at once
+- Storage and usage in app details (size, cache, last used, data use); sort apps by size
+- "Unused" filter: apps you haven't opened for 30+ days
+- Clear caches of all user and/or system apps (Settings > Tools)
+- Export and import your setup, e.g. after a clean flash (Settings > Tools)
+- Components: open any activity or add it to the home screen
+- "Updates" button to uninstall updates of system apps
+- Wakelocks: first tab is now "Android" and shows since when Android has been counting
+- Fixes: smoother scrolling in app details, result messages replace each other, Wakelocks
+  shows straight away when going back
 
 ## v0.5.2
 - Wakelocks: tap an app's icon to open its details
