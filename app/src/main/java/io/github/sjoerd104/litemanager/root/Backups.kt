@@ -48,6 +48,8 @@ data class BackupMeta(
     val keystoreKeys: Int = 0,
     /** Exempt from battery optimization ("Unrestricted"); set again on restore. */
     val batteryUnrestricted: Boolean = false,
+    /** The app's Android ID (SSAID) on this user; written back after a clean flash. */
+    val ssaid: String? = null,
 ) {
     val parts get() = BackupParts(
         apk = apks.isNotEmpty(),
@@ -139,6 +141,7 @@ object Backups {
         .put("size", m.sizeBytes)
         .put("keystoreKeys", m.keystoreKeys)
         .put("batteryUnrestricted", m.batteryUnrestricted)
+        .apply { m.ssaid?.let { put("ssaid", it) } }
         .toString(1)
 
     fun metaFromJson(json: String, dir: String): BackupMeta? = runCatching {
@@ -158,6 +161,7 @@ object Backups {
             dir = dir,
             keystoreKeys = o.optInt("keystoreKeys"),
             batteryUnrestricted = o.optBoolean("batteryUnrestricted"),
+            ssaid = o.optString("ssaid").takeIf { it.isNotEmpty() },
         )
     }.getOrNull()
 
@@ -300,6 +304,7 @@ object Backups {
             pkg, app.label, app.versionName, app.versionCode, user, System.currentTimeMillis(), apks, archives, grants, size,
             keystoreKeys = system.keystoreKeys[uid] ?: 0,
             batteryUnrestricted = user == 0 && pkg in system.batteryUnrestricted,
+            ssaid = runCatching { Ssaid.get(pkg, user) }.getOrNull(),
         )
         val b64 = Base64.getEncoder().encodeToString(metaToJson(meta).toByteArray())
         val write = Root.exec("echo $b64 | base64 -d > ${q("$tmp/meta.json")}")
@@ -385,6 +390,13 @@ object Backups {
         // Battery optimization exemption is per package, so only the main user's backup sets it.
         if (meta.batteryUnrestricted && user == 0 && !AppState.setBatteryUnrestricted(pkg).isSuccess) {
             notes += "battery setting not restored"
+        }
+
+        // The app's Android ID goes with its data. Only differs after a clean flash.
+        if (parts.data && meta.ssaid != null) {
+            runCatching { Ssaid.restore(context, pkg, user, meta.ssaid) }
+                .onSuccess { written -> if (written) notes += "old device ID back, ${Ssaid.REBOOT_NOTE} it" }
+                .onFailure { notes += "device ID not restored: ${it.message}" }
         }
 
         if (parts.accounts && BackupMeta.ACCOUNTS in meta.archives) {

@@ -23,6 +23,12 @@
   when restoring
 - Backups also save whether the app is exempt from battery optimization ("Unrestricted") and set
   it again on restore, like Swift Backup
+- Device ID (SSAID) per app, like Swift Backup: saved with the app data and written back when
+  it differs (only after a clean flash; on the same phone Android gives the same one back).
+  Needs a reboot before opening the app; the result has a Reboot button
+- Batch results show per-app notes (logins restored, wrong password, device ID, …)
+- After switching app ID or reinstalling LiteManager, apps that are still blocked are added to
+  the saved lists again once, so their blocks keep being re-applied after reboots
 - Sign-in warning: apps that keep keys locked to the phone (Keystore) get a "May need sign-in"
   badge and a note when backing up and restoring, because those keys can't be in any backup
 - Settings > About shows the last crash (if any) with Share and Delete, so crashes can be

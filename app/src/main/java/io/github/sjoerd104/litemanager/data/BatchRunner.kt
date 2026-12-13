@@ -69,22 +69,26 @@ object BatchRunner {
             runCatching { app.startForegroundService(Intent(app, BatchService::class.java)) }
                 .onFailure { Log.w("LiteManager", "Progress notification not shown", it) }
             val failed = mutableListOf<String>()
+            val notes = mutableListOf<String>()
             items.forEachIndexed { i, item ->
                 _progress.value = BatchProgress(title, doing, i, items.size, label(item))
                 val r = runCatching { work(item) }.getOrElse { CmdResult(1, emptyList(), listOf(it.message ?: it.toString())) }
                 if (!r.isSuccess) {
-                    failed += label(item)
+                    failed += if (items.size == 1) "${label(item)} (${r.message})" else label(item)
                     Log.w("LiteManager", "$title failed for ${label(item)}: ${r.message}")
+                } else {
+                    // Results like "Restored GitHub (logins restored)": keep the part in brackets.
+                    r.out.firstOrNull()?.substringAfter(" (", "")?.removeSuffix(")")?.takeIf { it.isNotBlank() }
+                        ?.let { notes += "${label(item)}: $it" }
                 }
             }
             _progress.value = BatchProgress(title, doing, items.size, items.size, "")
             runCatching { after() }
             _progress.value = null
             val ok = items.size - failed.size
-            _results.tryEmit(
-                if (failed.isEmpty()) "$title: done for $ok app${if (ok == 1) "" else "s"}"
-                else "$title: $ok done, failed for ${failed.joinToString()}",
-            )
+            val summary = if (failed.isEmpty()) "$title: done for $ok app${if (ok == 1) "" else "s"}"
+            else "$title: $ok done, failed for ${failed.joinToString()}"
+            _results.tryEmit(if (notes.isEmpty()) summary else "$summary. ${notes.joinToString("; ")}")
         }
         return true
     }

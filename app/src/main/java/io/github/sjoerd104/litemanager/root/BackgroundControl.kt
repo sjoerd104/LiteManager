@@ -243,6 +243,38 @@ object BackgroundControl {
         }
     }
 
+    /**
+     * Adds apps that are blocked right now but missing from the saved lists, so they're set
+     * again after reboots. Covers a fresh LiteManager install (new app ID, reinstall) that
+     * couldn't copy the old lists. "Block background" is recognised by LiteManager's own pair
+     * of settings (run in background + wakelocks both "ignore"), wake-up blocks by their files,
+     * background data by Android's block list. Returns how many apps were added.
+     */
+    suspend fun adoptCurrentState(context: Context): Int {
+        fun pkgs(lines: List<String>) = lines.map { it.trim().removePrefix("package:") }
+            .filter { runCatching { Root.checkPackage(it) }.isSuccess && it.contains('.') }.toSet()
+        val self = context.packageName
+        val bg = pkgs(Root.exec("cmd appops query-op --user 0 RUN_ANY_IN_BACKGROUND ignore").out) intersect
+            pkgs(Root.exec("cmd appops query-op --user 0 WAKE_LOCK ignore").out)
+        val wake = parseWakeupFiles(Root.exec("ls /data/system/ifw/").out)
+        val data = parseUids(Root.exec("cmd netpolicy list restrict-background-blacklist").out)
+            .filter { it % 100_000 >= 10_000 }
+            .flatMap { context.packageManager.getPackagesForUid(it % 100_000)?.toList().orEmpty() }.toSet()
+        var added = 0
+        for ((key, found) in listOf(KEY_BLOCKED to bg, KEY_WAKEUPS_BLOCKED to wake, KEY_DATA_BLOCKED to data)) {
+            val have = getSet(context, key)
+            for (p in found - have - self) {
+                editSet(context, key, p, true)
+                added++
+            }
+        }
+        return added
+    }
+
+    /** Package names from LiteManager's wake-up rule files in /data/system/ifw. */
+    fun parseWakeupFiles(names: List<String>): Set<String> =
+        names.mapNotNull { Regex("""^litemanager_wakeups_(.+)\.xml$""").find(it.trim())?.groupValues?.get(1) }.toSet()
+
     /** Packages the user turned "Block background" on for. */
     fun blockedPackages(context: Context): Set<String> = getSet(context, KEY_BLOCKED)
 

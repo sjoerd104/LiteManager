@@ -36,6 +36,14 @@ object Migration {
         return listOf(OLD_ID + suffix, "$OLD_ID.debug", OLD_ID).distinct()
     }
 
+    /** Once per install: adopt blocks that exist on the phone but aren't in the saved lists. */
+    suspend fun adoptOnce(context: Context) {
+        val marker = File(context.noBackupFilesDir, "adopt_checked")
+        if (marker.exists()) return
+        runCatching { BackgroundControl.adoptCurrentState(context) }
+        runCatching { marker.createNewFile() }
+    }
+
     suspend fun runOnce(context: Context): Boolean {
         val marker = File(context.noBackupFilesDir, MARKER)
         if (marker.exists()) return false

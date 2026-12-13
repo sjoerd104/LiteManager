@@ -35,6 +35,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import io.github.sjoerd104.litemanager.root.Ssaid.REBOOT_NOTE
+import io.github.sjoerd104.litemanager.root.Root
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
@@ -199,7 +203,19 @@ private fun AppShell(settings: AppSettings) {
     val selecting = (appsSelected && backStack.last() == Route.Apps) || (backupsSelected && backStack.last() == Route.Backups)
 
     // Batch results (done / failed) show wherever the user is when the batch ends.
-    LaunchedEffect(Unit) { BatchRunner.results.collect { snackbar.showSnackbar(it) } }
+    // A restore that put an old device ID (SSAID) back needs a reboot before those apps open.
+    LaunchedEffect(Unit) {
+        BatchRunner.results.collect { message ->
+            val needsReboot = REBOOT_NOTE in message
+            val result = snackbar.showSnackbar(
+                message = message,
+                actionLabel = if (needsReboot) "Reboot" else null,
+                withDismissAction = needsReboot || message.length > 60,
+                duration = if (needsReboot || message.length > 60) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed && needsReboot) Root.exec("svc power reboot || reboot")
+        }
+    }
 
     CompositionLocalProvider(
         LocalSnackbar provides snackbar,
