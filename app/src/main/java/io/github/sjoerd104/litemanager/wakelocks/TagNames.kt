@@ -18,6 +18,8 @@ object TagNames {
             }
             t.startsWith("*gms_scheduler*/") -> component(t.removePrefix("*gms_scheduler*/"), "Play services task")
             t.startsWith("*gms_scheduler*:") -> Name("Play services scheduler", t.substringAfter(':'))
+            t.startsWith("NotificationManagerService:post:") ->
+                Name("Notification posted", t.removePrefix("NotificationManagerService:post:"))
             t.startsWith("IntentOp:") -> component(t.removePrefix("IntentOp:"), "Intent operation")
             t.startsWith("GmsAlarm:") -> {
                 val rest = t.removePrefix("GmsAlarm:")

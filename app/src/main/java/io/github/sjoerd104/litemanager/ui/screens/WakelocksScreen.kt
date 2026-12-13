@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -319,10 +321,16 @@ private fun WakeGroupTile(
     onCopyTag: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "arrow")
+    val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "arrow")
     val bar by animateFloatAsState(fraction, label = "bar")
-    GroupTile(index, count, modifier, onClick = onToggle) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    GroupTile(index, count, modifier) {
+        // Only the header reacts to the tap (its press highlight reaches the tile's edges), so
+        // the highlight doesn't spread over the list that opens under it.
+        Row(
+            Modifier.bleed(horizontal = 18.dp, top = 14.dp, bottom = 8.dp).clickable(onClick = onToggle)
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (g.packageName != null) {
                 // Tap the icon to open the app's details (tapping the row expands it).
                 AppIcon(
@@ -425,11 +433,30 @@ private const val TAG_PREVIEW = 8
 private fun Modifier.rollIn(index: Int): Modifier {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(durationMillis = 220, delayMillis = 30 + index * 28, easing = LinearOutSlowInEasing))
+        progress.animateTo(1f, tween(durationMillis = 150, delayMillis = 10 + index * 14, easing = LinearOutSlowInEasing))
     }
-    val shift = with(LocalDensity.current) { 10.dp.toPx() }
+    val shift = with(LocalDensity.current) { 8.dp.toPx() }
     return graphicsLayer {
         alpha = progress.value
         translationY = (1f - progress.value) * -shift
+    }
+}
+
+/**
+ * Lets this element reach past its parent's padding ([horizontal] on both sides, [top], [bottom])
+ * without changing the layout, e.g. so a press highlight fills a tile to its edges. Pad the
+ * content back in after this.
+ */
+private fun Modifier.bleed(horizontal: Dp, top: Dp, bottom: Dp): Modifier = layout { measurable, constraints ->
+    val h = horizontal.roundToPx()
+    val t = top.roundToPx()
+    val b = bottom.roundToPx()
+    val wide = constraints.copy(
+        minWidth = constraints.minWidth + 2 * h,
+        maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + 2 * h else constraints.maxWidth,
+    )
+    val placeable = measurable.measure(wide)
+    layout(placeable.width - 2 * h, (placeable.height - t - b).coerceAtLeast(0)) {
+        placeable.place(-h, -t)
     }
 }

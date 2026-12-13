@@ -12,7 +12,7 @@ import kotlin.math.exp
  * can't pull it away from the finger, and an opening row near the bottom comes into view
  * while it opens. A drag by the user cancels it (user input outranks this scroll).
  */
-suspend fun LazyListState.keepInView(key: Any, startOffset: Int, marginPx: Int, durationMs: Long = 700) {
+suspend fun LazyListState.keepInView(key: Any, startOffset: Int, marginPx: Int, durationMs: Long = 500) {
     scroll {
         var start = -1L
         var last = 0L
@@ -42,4 +42,4 @@ suspend fun LazyListState.keepInView(key: Any, startOffset: Int, marginPx: Int, 
 }
 
 /** Time constant of the ease into view, in ms (about 95% there after three of these). */
-private const val EASE_MS = 110f
+private const val EASE_MS = 70f

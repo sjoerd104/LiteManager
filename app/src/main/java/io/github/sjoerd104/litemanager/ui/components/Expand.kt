@@ -22,14 +22,14 @@ object Expand {
     private val Decelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     val enter: EnterTransition =
-        expandVertically(tween(320, easing = Decelerate), expandFrom = Alignment.Top) +
-            fadeIn(tween(150, easing = LinearEasing))
+        expandVertically(tween(240, easing = Decelerate), expandFrom = Alignment.Top) +
+            fadeIn(tween(120, easing = LinearEasing))
 
     /** For a tile whose content arrives later: grows into place once, with the same feel. */
     val sizeSpec = tween<IntSize>(300, easing = Decelerate)
 
     val exit: ExitTransition =
-        shrinkVertically(tween(220, easing = Decelerate), shrinkTowards = Alignment.Top)
+        shrinkVertically(tween(200, easing = Decelerate), shrinkTowards = Alignment.Top)
 }
 
 /**
