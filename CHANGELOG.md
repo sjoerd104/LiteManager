@@ -17,6 +17,10 @@
 - Batch bar: the six background on/off actions are grouped under one "Background" button
 - Selected apps show a full check tile instead of a circle over the icon
 - The search box stays at the top while scrolling (Apps and Backups)
+- Smoother: new optimised "preview" build in CI (R8, not debuggable); LiteManager compiles
+  itself ahead of time with root after each update; lighter list rows (cached icons show in
+  the first frame, no per-row content animation); app details build the neighbouring tabs
+  only after the open animation; the bloatware list is read at start-up
 
 ## v0.4.0 (unreleased)
 - App clones: ColorOS app clones are separate Android users (997-999), so a block

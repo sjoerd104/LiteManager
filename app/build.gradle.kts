@@ -53,6 +53,16 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // Optimised test build: release code (R8, not debuggable, so animations run at full
+        // speed) signed with the public debug key under the debug app id, so it installs over
+        // the debug build. For testing only; real releases use the release key.
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-preview"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {

@@ -200,7 +200,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                     }
                 }
             }
-            itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
+            itemsIndexed(apps, key = { _, a -> a.packageName }, contentType = { _, _ -> "app" }) { i, app ->
                 AppRow(
                     vm = vm,
                     app = app,

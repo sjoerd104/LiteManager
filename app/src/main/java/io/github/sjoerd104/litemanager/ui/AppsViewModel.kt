@@ -10,16 +10,20 @@ import io.github.sjoerd104.litemanager.data.RunningApp
 import io.github.sjoerd104.litemanager.data.RunningApps
 import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.root.AndroidUser
+import io.github.sjoerd104.litemanager.BuildConfig
 import io.github.sjoerd104.litemanager.data.BatchProgress
+import io.github.sjoerd104.litemanager.data.Debloat
 import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.root.BackgroundControl
 import io.github.sjoerd104.litemanager.root.BackupMeta
 import io.github.sjoerd104.litemanager.root.BackupParts
 import io.github.sjoerd104.litemanager.root.Backups
 import io.github.sjoerd104.litemanager.root.CmdResult
+import io.github.sjoerd104.litemanager.root.Root
 import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.root.UserInstall
 import io.github.sjoerd104.litemanager.root.Users
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -123,6 +127,25 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refresh()
+        compileSelfOnce()
+    }
+
+    /**
+     * After each install or update, compiles LiteManager itself ahead of time with root
+     * (`cmd package compile -m speed`), so screens and animations run at full speed from the
+     * next start instead of warming up the JIT. Skipped for debug builds, which can't use it.
+     */
+    private fun compileSelfOnce() {
+        if (BuildConfig.DEBUG) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            val stamp = runCatching { app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0)).lastUpdateTime }.getOrDefault(0L)
+            val prefs = app.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            if (stamp == 0L || prefs.getLong("compiled_for", 0L) == stamp) return@launch
+            if (Root.exec("cmd package compile -m speed -f ${app.packageName}").isSuccess) {
+                prefs.edit().putLong("compiled_for", stamp).apply()
+            }
+        }
     }
 
     fun refresh() {
@@ -131,6 +154,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             allApps.value = repository.loadAll()
             _blocked.value = BackgroundControl.blockedPackages(getApplication())
             _loading.value = false
+            // Read the bundled bloatware list now, so opening an app doesn't parse 1 MB of
+            // JSON in the middle of the screen animation.
+            launch { Debloat.all(getApplication()) }
             refreshUsers()
             refreshRunning()
         }

@@ -13,7 +13,10 @@ import kotlinx.coroutines.withContext
 class AppRepository(context: Context) {
 
     private val pm: PackageManager = context.packageManager
-    private val iconCache = LruCache<String, Bitmap>(200)
+    // Sized in bytes (~24 MB, a few hundred list icons), so scrolling back rarely reloads icons.
+    private val iconCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
 
     private val flags = PackageManager.PackageInfoFlags.of(
         PackageManager.MATCH_UNINSTALLED_PACKAGES.toLong() or
@@ -29,6 +32,9 @@ class AppRepository(context: Context) {
     suspend fun load(packageName: String): AppInfo? = withContext(Dispatchers.IO) {
         runCatching { pm.getPackageInfo(packageName, flags) }.getOrNull()?.toAppInfo()
     }
+
+    /** The icon if it's already in memory, without loading anything. */
+    fun cachedIcon(packageName: String): Bitmap? = iconCache.get(packageName)
 
     /** App icon at roughly list size, cached in memory. */
     suspend fun icon(packageName: String, sizePx: Int): Bitmap? = withContext(Dispatchers.IO) {

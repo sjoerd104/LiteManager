@@ -188,7 +188,8 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Neutral, onClick: (() -> Uni
         BadgeTone.Danger -> cs.errorContainer to cs.onErrorContainer
         BadgeTone.Good -> Color(0x3347C26A) to Color(0xFF7FD99A)
     }
-    val animatedBg by animateColorAsState(bg, label = "badge")
+    // No colour animation: badges are in every list row and rarely change.
+    val animatedBg = bg
     val label: @Composable () -> Unit = {
         Text(
             text,

@@ -53,6 +53,7 @@ import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.components.Badge
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
 import io.github.sjoerd104.litemanager.ui.components.LocalSnackbar
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class DetailTab(val title: String) {
@@ -82,6 +83,12 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
     // The running list is only refreshed on the Running screen and after actions, so it can be
     // minutes old here; read it again so "Running" and the process list are current.
     LaunchedEffect(packageName) { vm.refreshRunning() }
+
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(450)
+        settled = true
+    }
 
     val tabs = if (app?.isInstalled == true) DetailTab.entries else listOf(DetailTab.Overview)
     val pager = rememberPagerState { tabs.size }
@@ -151,6 +158,12 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit) 
                 beyondViewportPageCount = 1,
                 userScrollEnabled = !actionRowBusy,
             ) { page ->
+                // Neighbouring tabs are built only after the open animation, so it isn't
+                // competing with loading permissions or components.
+                if (page != pager.currentPage && !settled) {
+                    Box(Modifier.fillMaxSize())
+                    return@HorizontalPager
+                }
                 when (tabs[page]) {
                     DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it })
                     DetailTab.Permissions -> PermissionsPage(app.packageName, user)
