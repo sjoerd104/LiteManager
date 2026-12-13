@@ -14,7 +14,6 @@ import android.os.storage.StorageManager
 import io.github.sjoerd104.litemanager.root.Root
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Calendar
 
 /** Size of an app on internal storage. */
 data class AppStorage(val appBytes: Long, val dataBytes: Long, val cacheBytes: Long) {
@@ -69,18 +68,12 @@ object AppUsage {
     suspend fun info(context: Context, pkg: String, uid: Int, user: Int): AppUsageInfo = withContext(Dispatchers.IO) {
         ensureAccess(context)
         val now = System.currentTimeMillis()
-        val startOfDay = startOfDay()
         val usm = context.getSystemService(UsageStatsManager::class.java)
-        // Screen time is only kept for the user LiteManager runs as.
+        // Usage history is only kept for the user LiteManager runs as.
         val forMain = user == 0
-        // "Last 7 days" like Settings: today plus the 6 days before, from midnight (not 168 hours
-        // back). Events are read from a day earlier, so a session already running at midnight
-        // counts from midnight on.
-        val weekStart = startOfDay - 6 * DAY
-        val week = if (forMain) runCatching { foreground(usm, pkg, weekStart - DAY, now) }.getOrNull() else null
         AppUsageInfo(
             storage = storage(context, pkg, user),
-            lastUsed = week?.lastUsed,
+            lastUsed = if (forMain) lastUsedAll(usm, now, only = pkg).first[pkg] else null,
             wifi30d = traffic(context, wifi = true, uid, now - 30 * DAY, now),
             mobile30d = traffic(context, wifi = false, uid, now - 30 * DAY, now),
         )
@@ -88,42 +81,55 @@ object AppUsage {
 
     private class Foreground(val sessions: List<LongRange>, val lastUsed: Long?)
 
-    /** Per app: screen time and when it was last used, for sorting and the Unused filter. */
-    class ListUsage(val screenTime7d: Map<String, Long>, val lastUsed: Map<String, Long>, val launchable: Set<String>)
+    /**
+     * Per app: when it was last used, and which apps have an icon. [historyStart] is how far
+     * back Android's usage history goes (it starts over after a clean flash).
+     */
+    class ListUsage(val lastUsed: Map<String, Long>, val launchable: Set<String>, val historyStart: Long?)
 
     suspend fun forList(context: Context): ListUsage = withContext(Dispatchers.IO) {
         ensureAccess(context)
         val usm = context.getSystemService(UsageStatsManager::class.java)
         val now = System.currentTimeMillis()
-        val weekStart = startOfDay() - 6 * DAY
-        val all = runCatching { foregroundAll(usm, weekStart - DAY, now) }.getOrDefault(emptyMap())
-        val screen = all.mapValues { (_, f) -> f.sessions.sumOf { overlap(it, weekStart, now) } }.filterValues { it > 0 }
-        // Android keeps a yearly summary, so "last used" goes back far enough to call an app unused.
-        val last = runCatching { usm.queryAndAggregateUsageStats(now - 365 * DAY, now) }.getOrNull().orEmpty()
-            .mapValues { maxOf(it.value.lastTimeUsed, all[it.key]?.lastUsed ?: 0L) }
-            .filterValues { it > 0 }
+        val (last, historyStart) = lastUsedAll(usm, now)
         val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
         val launchable = runCatching {
             context.packageManager.queryIntentActivities(launcher, android.content.pm.PackageManager.ResolveInfoFlags.of(0L))
                 .map { it.activityInfo.packageName }.toSet()
         }.getOrDefault(emptySet())
-        ListUsage(screen, last, launchable)
+        ListUsage(last, launchable, historyStart)
     }
 
-    private fun startOfDay() = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
+    /** Last use per app from every usage summary Android keeps, plus how far back they go. */
+    private fun lastUsedAll(usm: UsageStatsManager, now: Long, only: String? = null): Pair<Map<String, Long>, Long?> {
+        val last = HashMap<String, Long>()
+        fun note(pkg: String, t: Long) {
+            if (t > 0 && t <= now) last[pkg] = maxOf(last[pkg] ?: 0L, t)
+        }
+        var historyStart: Long? = null
+        // Days, weeks, months and years each on their own: the combined query skips some,
+        // which made apps look unused that weren't.
+        for (interval in listOf(UsageStatsManager.INTERVAL_DAILY, UsageStatsManager.INTERVAL_WEEKLY, UsageStatsManager.INTERVAL_MONTHLY, UsageStatsManager.INTERVAL_YEARLY)) {
+            val list = runCatching { usm.queryUsageStats(interval, now - 2 * 365 * DAY, now) }.getOrNull().orEmpty()
+            for (st in list) {
+                if (st.firstTimeStamp > 0) historyStart = minOf(historyStart ?: st.firstTimeStamp, st.firstTimeStamp)
+                if (only != null && st.packageName != only) continue
+                note(st.packageName, st.lastTimeUsed)
+                note(st.packageName, st.lastTimeVisible)
+            }
+        }
+        // The last days from the detailed events too (most up to date).
+        runCatching { foregroundAll(usm, now - 8 * DAY, now, only) }.getOrNull()?.forEach { (pkg, f) -> f.lastUsed?.let { note(pkg, it) } }
+        return last to historyStart
+    }
 
-    private fun overlap(r: LongRange, start: Long, end: Long) = (minOf(r.last, end) - maxOf(r.first, start)).coerceAtLeast(0)
+
 
     /**
      * Time on screen, from Android's usage events (screens of the app shown / hidden), the way
      * Digital Wellbeing counts it. The summed-up statistics include whole days or weeks around
      * the asked period, so they come out far too high.
      */
-    private fun foreground(usm: UsageStatsManager, pkg: String, start: Long, end: Long): Foreground =
-        foregroundAll(usm, start, end, only = pkg)[pkg] ?: Foreground(emptyList(), null)
-
     /** Sessions per app (or only [only]) from the usage events. */
     private fun foregroundAll(usm: UsageStatsManager, start: Long, end: Long, only: String? = null): Map<String, Foreground> {
         class State {

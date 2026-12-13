@@ -198,9 +198,8 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                         Text(
                             buildString {
                                 append("$count apps • ${sort.title}")
-                                if (sort == AppSort.ScreenTime) append(", 7 days")
                                 if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
-                                if ((sort == AppSort.ScreenTime || filter == AppFilter.Unused) && usage == null) append(" (reading usage…)")
+                                if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
                                 if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
                             },
                             style = MaterialTheme.typography.labelMedium,
@@ -222,9 +221,9 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
                     selected = app.packageName in selected,
                     extra = when {
                         sort == AppSort.Size -> sizes[app.packageName]?.let { formatBytes(it) }
-                        sort == AppSort.ScreenTime -> usage?.let { u -> formatMs(u.screenTime7d[app.packageName] ?: 0L) }
                         filter == AppFilter.Unused -> usage?.let { u ->
-                            u.lastUsed[app.packageName]?.let { "${(System.currentTimeMillis() - it) / (24L * 60 * 60 * 1000)} days" } ?: "never"
+                            val days = (System.currentTimeMillis() - AppsViewModel.idleSince(app, u)) / (24L * 60 * 60 * 1000)
+                            if (app.packageName in u.lastUsed) "$days days" else "$days+ days"
                         }
                         else -> null
                     },

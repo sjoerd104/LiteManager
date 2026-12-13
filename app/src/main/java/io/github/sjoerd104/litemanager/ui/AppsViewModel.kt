@@ -66,10 +66,20 @@ enum class AppSort(val title: String) {
     Updated("Last updated"),
     Installed("Install date"),
     Size("Size"),
-    ScreenTime("Screen time"),
 }
 
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
+
+    companion object {
+        /**
+         * Since when [app] is known not to have been used: its last use, or else the newest of
+         * its install/update time and the start of Android's usage history (so a fresh flash or
+         * a new install doesn't count as "unused for ages").
+         */
+        fun idleSince(app: AppInfo, usage: AppUsage.ListUsage): Long =
+            usage.lastUsed[app.packageName]
+                ?: maxOf(app.firstInstallTime, app.lastUpdateTime, usage.historyStart ?: Long.MAX_VALUE)
+    }
 
     val repository = AppRepository(application)
 
@@ -98,7 +108,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     val sort: StateFlow<AppSort> = _sort.asStateFlow()
 
     /** App + data size per package; filled when sorting by size. */
-    /** Screen time, last use and which apps have an icon; filled for the Unused filter and screen time sort. */
+    /** Last use and which apps have an icon; filled for the Unused filter. */
     private val _usage = MutableStateFlow<AppUsage.ListUsage?>(null)
     val usage: StateFlow<AppUsage.ListUsage?> = _usage.asStateFlow()
     private var usageLoading = false
@@ -167,7 +177,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 f.matches(app) && (
                     f != AppFilter.Unused || (
                         usage != null && app.packageName in usage.launchable &&
-                            (usage.lastUsed[app.packageName] ?: 0L) < unusedSince
+                            AppsViewModel.idleSince(app, usage) < unusedSince
                         )
                     ) && (
                     needle.isEmpty() ||
@@ -180,7 +190,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     AppSort.Updated -> list.sortedByDescending { it.lastUpdateTime }
                     AppSort.Installed -> list.sortedByDescending { it.firstInstallTime }
                     AppSort.Size -> list.sortedByDescending { sizes[it.packageName] ?: -1L }
-                    AppSort.ScreenTime -> list.sortedByDescending { usage?.screenTime7d?.get(it.packageName) ?: 0L }
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -262,7 +271,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _sort.value = value
         // Sizes are read fresh each time this sort is picked (they change all the time).
         if (value == AppSort.Size) loadSizes()
-        if (value == AppSort.ScreenTime) loadUsage()
     }
 
     fun app(packageName: String): AppInfo? = allApps.value.find { it.packageName == packageName }
