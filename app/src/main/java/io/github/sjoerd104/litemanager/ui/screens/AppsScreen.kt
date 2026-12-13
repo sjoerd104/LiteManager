@@ -85,6 +85,7 @@ import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppSort
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.SearchField
+import io.github.sjoerd104.litemanager.ui.StickySearch
 import io.github.sjoerd104.litemanager.ui.components.Badge
 import io.github.sjoerd104.litemanager.ui.components.BadgeRow
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
@@ -131,6 +132,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
         title = if (selecting) "${selected.size} selected" else "Apps",
         onBack = if (selecting && batch == null) vm::clearSelection else null,
         backIcon = Icons.Rounded.Close,
+        flatBar = true,
         actions = {
           if (selecting) {
             IconButton(onClick = { vm.selectAll(apps.map { it.packageName }) }, enabled = batch == null) {
@@ -157,9 +159,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onInstallApk: () 
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
             // Sticky: the search box stays at the top while scrolling through the list.
             stickyHeader(key = "search") {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    SearchField(query, vm::setQuery, "Search apps or packages")
-                }
+                StickySearch(query, vm::setQuery, "Search apps or packages")
             }
             item(key = "filters") {
                 Row(

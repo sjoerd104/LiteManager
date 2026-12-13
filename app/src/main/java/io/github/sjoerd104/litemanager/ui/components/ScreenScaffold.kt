@@ -42,6 +42,11 @@ fun ScreenScaffold(
     onBack: (() -> Unit)? = null,
     /** Icon for [onBack]; e.g. a close icon when it ends a selection instead of going back. */
     backIcon: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+    /**
+     * Keep the top bar the same colour when the list scrolls under it. Used with a sticky
+     * search box, which would otherwise sit on a differently coloured strip.
+     */
+    flatBar: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -64,7 +69,7 @@ fun ScreenScaffold(
                 scrollBehavior = scroll,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    scrolledContainerColor = if (flatBar) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
                 ),
             )
         },

@@ -59,6 +59,7 @@ import io.github.sjoerd104.litemanager.root.Backups
 import io.github.sjoerd104.litemanager.ui.AppIcon
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 import io.github.sjoerd104.litemanager.ui.SearchField
+import io.github.sjoerd104.litemanager.ui.StickySearch
 import io.github.sjoerd104.litemanager.ui.components.Badge
 import io.github.sjoerd104.litemanager.ui.components.BadgeRow
 import io.github.sjoerd104.litemanager.ui.components.BadgeTone
@@ -106,6 +107,7 @@ fun BackupsScreen(vm: AppsViewModel) {
             title = if (selecting) "${selected.size} selected" else "Backups",
             onBack = if (selecting && batch == null) vm::clearBackupSelection else null,
             backIcon = Icons.Rounded.Close,
+            flatBar = true,
             actions = {
                 if (selecting) {
                     IconButton(onClick = { vm.selectAllBackups(shown.map { it.dir }) }, enabled = batch == null) {
@@ -122,7 +124,7 @@ fun BackupsScreen(vm: AppsViewModel) {
             }
             LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = listPadding()) {
                 stickyHeader(key = "search") {
-                    Surface(color = MaterialTheme.colorScheme.surface) { SearchField(query, { query = it }, "Search backups") }
+                    StickySearch(query, { query = it }, "Search backups")
                 }
                 item(key = "where") {
                     Text(

@@ -5,7 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +24,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -58,6 +63,19 @@ fun SearchField(
             disabledIndicatorColor = Color.Transparent,
         ),
     )
+}
+
+/**
+ * Search box for a LazyColumn's stickyHeader: on the screen background, with a short fade
+ * below it so rows scrolling underneath don't end in a hard edge.
+ */
+@Composable
+fun StickySearch(query: String, onQueryChange: (String) -> Unit, placeholder: String) {
+    val bg = MaterialTheme.colorScheme.surface
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().background(bg)) { SearchField(query, onQueryChange, placeholder) }
+        Box(Modifier.fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0f)))))
+    }
 }
 
 /** Case-insensitive match on any of the given texts. Blank query matches everything. */
