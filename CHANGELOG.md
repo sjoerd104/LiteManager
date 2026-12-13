@@ -21,6 +21,8 @@
   after a clean flash or on another phone. Set the password in Settings > Backup password
   (kept on the phone with LiteManager's own Keystore key); after a clean flash you type it
   when restoring
+- Settings > About shows the last crash (if any) with Share and Delete, so crashes can be
+  reported without logcat; CI also keeps the preview build's R8 mapping to read them
 - Restoring an app that isn't installed explains which logins come back and that logins locked
   to the phone's security chip (Keystore) can't move with any backup
 - Batches run in the background with a progress notification; the result shows wherever you are

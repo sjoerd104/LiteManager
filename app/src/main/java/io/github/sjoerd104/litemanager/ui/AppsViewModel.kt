@@ -308,7 +308,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             val a = Backups.available(app.packageName)
             if (a.external) ext++
             if (a.obb) obb++
-            val types = withContext(Dispatchers.IO) { Accounts.accountTypes(getApplication(), app.packageName) }
+            val types = withContext(Dispatchers.IO) {
+                runCatching { Accounts.accountTypes(getApplication(), app.packageName) }.getOrDefault(emptySet())
+            }
             if (types.any { (counts[it] ?: 0) > 0 }) accounts++
         }
         return PartCounts(ext, obb, accounts)

@@ -6,6 +6,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.sjoerd104.litemanager.CrashLog
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material3.DropdownMenu
@@ -88,6 +95,10 @@ fun SettingsScreen(vm: AppsViewModel) {
     val snackbar = LocalSnackbar.current
     var locationMenu by remember { mutableStateOf(false) }
     var passwordDialog by remember { mutableStateOf(false) }
+    val crashFile = remember { CrashLog.file(context.applicationContext as android.app.Application) }
+    var crash by remember { mutableStateOf(runCatching { crashFile.takeIf { it.exists() }?.readText() }.getOrNull()) }
+    var crashDialog by remember { mutableStateOf(false) }
+    val aboutCount = if (crash != null) 5 else 4
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
     // Android's folder picker; the folder is turned into a path root can write to.
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -246,12 +257,12 @@ fun SettingsScreen(vm: AppsViewModel) {
 
             item(key = "about") { SectionLabel("About") }
             item(key = "version") {
-                GroupTile(0, 4) {
+                GroupTile(0, aboutCount) {
                     TileRow("LiteManager ${BuildConfig.VERSION_NAME}", subtitle = "by @Sjoerd104", icon = Icons.Rounded.Verified)
                 }
             }
             item(key = "system") {
-                GroupTile(1, 4) {
+                GroupTile(1, aboutCount) {
                     TileRow(
                         "System",
                         subtitle = rom?.let {
@@ -262,14 +273,14 @@ fun SettingsScreen(vm: AppsViewModel) {
                 }
             }
             item(key = "source") {
-                GroupTile(2, 4, onClick = {
+                GroupTile(2, aboutCount, onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, REPO_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }) {
                     TileRow("Source code", subtitle = "github.com/sjoerd104/LiteManager", icon = Icons.Rounded.Code)
                 }
             }
             item(key = "license") {
-                GroupTile(3, 4) {
+                GroupTile(3, aboutCount) {
                     TileRow(
                         "License",
                         subtitle = "GPL-3.0-or-later. Inspired by App Manager and KernelPilot. Root via libsu.",
@@ -277,7 +288,46 @@ fun SettingsScreen(vm: AppsViewModel) {
                     )
                 }
             }
+            if (crash != null) {
+                item(key = "crash") {
+                    GroupTile(4, aboutCount, onClick = { crashDialog = true }) {
+                        TileRow(
+                            "Last crash",
+                            subtitle = crash?.lineSequence()?.drop(1)?.firstOrNull()?.substringBefore(",") ?: "",
+                            icon = Icons.Rounded.BugReport,
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    if (crashDialog) {
+        AlertDialog(
+            onDismissRequest = { crashDialog = false },
+            icon = { Icon(Icons.Rounded.BugReport, contentDescription = null) },
+            title = { Text("Last crash") },
+            text = {
+                Text(
+                    crash.orEmpty().lines().take(14).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, crash)
+                    context.startActivity(Intent.createChooser(send, "Share crash log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }) { Text("Share") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    crashFile.delete()
+                    crash = null
+                    crashDialog = false
+                }) { Text("Delete") }
+            },
+        )
     }
 
     if (passwordDialog) {

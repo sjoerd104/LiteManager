@@ -51,6 +51,13 @@ jobs:
           name: LiteManager-preview
           path: app/build/outputs/apk/preview/*.apk
 
+      - name: Upload preview R8 mapping
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteManager-preview-mapping
+          path: app/build/outputs/mapping/preview/mapping.txt
+
       # ---- Release (only on version tags like v0.1.0) ----
 
       - name: Check release keystore

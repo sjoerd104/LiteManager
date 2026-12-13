@@ -80,7 +80,8 @@ object Accounts {
         }
     }
 
-    private val ACCOUNT_LINE = Regex("""^\s*Account \{name=.*, type=([^}]+)}\s*$""")
+    // "}" must be escaped: Android's regex engine (ICU) rejects a bare one, the JVM doesn't.
+    private val ACCOUNT_LINE = Regex("""^\s*Account \{name=.*, type=([^}]+)\}\s*$""")
 
     /** Number of accounts per account type in `dumpsys account` output (all users). */
     fun typeCounts(dumpsys: List<String>): Map<String, Int> =
