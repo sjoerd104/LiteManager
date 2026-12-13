@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -83,12 +81,7 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     }
     val total = shown.sumOf { it.rssKb }
 
-    ScreenScaffold(
-        title = "Running",
-        actions = {
-            IconButton(onClick = vm::refreshRunning) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh") }
-        },
-    ) { padding ->
+    ScreenScaffold(title = "Running") { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             // While pulled down, the pull spinner already shows progress.
             AnimatedVisibility(loading && running.isNotEmpty() && !pulling) {

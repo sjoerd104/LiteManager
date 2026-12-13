@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -42,7 +43,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -128,7 +128,6 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     var ledger by remember { mutableStateOf(vm.wakelockCache?.first) }
     var snap by remember { mutableStateOf(vm.wakelockCache?.second) }
     var loading by remember { mutableStateOf(vm.wakelockCache == null) }
-    var reload by remember { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
 
     suspend fun read() {
@@ -144,10 +143,10 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         loading = false
     }
 
-    LaunchedEffect(reload) {
+    LaunchedEffect(Unit) {
         // A reading from the last two minutes is shown as is (refresh and pulling down read again).
         val cached = vm.wakelockCache
-        if (reload == 0 && cached != null && System.currentTimeMillis() - cached.third < 2 * 60_000) {
+        if (cached != null && System.currentTimeMillis() - cached.third < 2 * 60_000) {
             loading = false
             return@LaunchedEffect
         }
@@ -169,14 +168,20 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                     }
                 }
             }) { Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset") }
-            IconButton(onClick = { reload++ }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh") }
         },
     ) { padding ->
         val l = ledger
         val s = snap
         if (s == null || l == null) {
-            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (loading) LoadingIndicator() else Text("No data", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (loading) {
+                Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            } else {
+                // Scrollable so pulling down can try again.
+                PullRefresh(onRefresh = { read() }, Modifier.padding(padding).fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+                        Text("No data", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 120.dp))
+                    }
+                }
             }
             return@ScreenScaffold
         }

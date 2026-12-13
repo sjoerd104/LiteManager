@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.AlertDialog
@@ -95,10 +94,9 @@ fun BackupsScreen(vm: AppsViewModel) {
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<BackupMeta?>(null) }
     var confirmDelete by remember { mutableStateOf<List<BackupMeta>?>(null) }
-    var reload by remember { mutableStateOf(0) }
     val selecting = selected.isNotEmpty()
 
-    LaunchedEffect(settings.backupDir, reload) { vm.refreshBackups() }
+    LaunchedEffect(settings.backupDir) { vm.refreshBackups() }
     BackHandler(enabled = selecting && batch == null) { vm.clearBackupSelection() }
 
     val list = backups
@@ -116,8 +114,6 @@ fun BackupsScreen(vm: AppsViewModel) {
                     IconButton(onClick = { vm.selectAllBackups(shown.map { it.dir }) }, enabled = batch == null) {
                         Icon(Icons.Rounded.SelectAll, contentDescription = "Select all shown")
                     }
-                } else {
-                    IconButton(onClick = { reload++ }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh") }
                 }
             },
         ) { padding ->
