@@ -18,6 +18,11 @@ object TagNames {
             }
             t.startsWith("*gms_scheduler*/") -> component(t.removePrefix("*gms_scheduler*/"), "Play services task")
             t.startsWith("*gms_scheduler*:") -> Name("Play services scheduler", t.substringAfter(':'))
+            // Held by Android's audio system (audioserver) and counted under the app whose sound
+            // it is; the app's own wakelock block can't stop these.
+            t == "AudioMix" || t == "AudioDirectOut" || t == "AudioOffload" || t == "AudioDup" ->
+                Name("Audio playback", "Held by Android's audio system for this app")
+            t == "AudioIn" -> Name("Audio recording", "Held by Android's audio system for this app")
             t.startsWith("NotificationManagerService:post:") ->
                 Name("Notification posted", t.removePrefix("NotificationManagerService:post:"))
             t.startsWith("IntentOp:") -> component(t.removePrefix("IntentOp:"), "Intent operation")

@@ -30,6 +30,7 @@ class TagNamesTest {
         assertEquals("Telephony radio" to "System", d("*telephony-radio*"))
         assertEquals("Sync" to "com.android.contacts • com.google", d("*sync*/com.android.contacts/com.google"))
         assertEquals("GCM_WORK" to null, d("GCM_WORK"))
+        assertEquals("Audio playback" to "Held by Android's audio system for this app", d("AudioMix"))
         assertEquals("Notification posted" to "com.whatsapp", d("NotificationManagerService:post:com.whatsapp"))
     }
 }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.5.6
+- Wakelocks: audio wakelocks (AudioMix, AudioIn) are named and marked as held by Android's audio system for the app
 - Fixes: Block background no longer shows as off after opening a blocked app
 
 ## v0.5.5
