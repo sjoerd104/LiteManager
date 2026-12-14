@@ -22,12 +22,15 @@ data class BackgroundState(
     /** Our "block wake-ups from other apps" rule file exists (it covers every user). */
     val wakeupsBlocked: Boolean = false,
 ) {
-    /** True when every part of "Block background" is in place. */
+    /**
+     * True when "Block background" is in place. The standby bucket isn't part of the test:
+     * Android moves an app to "active" every time it's opened (and lets it sink again later),
+     * so a blocked app that was just used would otherwise look unblocked.
+     */
     val isBlocked: Boolean
         get() = runAnyInBackground == "ignore" &&
             runInBackground == "ignore" &&
             wakeLock == "ignore" &&
-            bucket == BUCKET_RESTRICTED &&
             !dozeWhitelisted
 
     /**
@@ -237,8 +240,9 @@ object BackgroundControl {
                 editSet(context, KEY_BLOCKED, pkg, false)
                 continue
             }
-            val current = states(pkg, uid, Users.usersWith(pkg))
-            if (current.values.any { !it.isBlocked }) block(context, pkg, current)
+            // Always set again, so the restricted standby bucket comes back too (opening the app
+            // lifts it, and isBlocked doesn't look at it).
+            block(context, pkg, states(pkg, uid, Users.usersWith(pkg)))
         }
         for (pkg in getSet(context, KEY_DATA_BLOCKED)) {
             val uid = uidOf(pkg)

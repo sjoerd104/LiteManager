@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.5.6
+- Fixes: Block background no longer shows as off after opening a blocked app
+
 ## v0.5.5
 - Permission overview (Settings > Tools): which apps may use location, camera, microphone and more, with a switch per app
 - Blocked filter in Apps: every app you blocked something for, and what

@@ -39,6 +39,8 @@ class BackgroundControlTest {
     @Test
     fun blockedNeedsEveryPart() {
         assertTrue(state("ignore", "ignore", "ignore", 45).isBlocked)
+        // Opening the app moves it to the active bucket; it's still blocked.
+        assertTrue(state("ignore", "ignore", "ignore", 10).isBlocked)
         assertFalse(state("ignore", "ignore", "ignore", 45, whitelisted = true).isBlocked)
         assertFalse(state("ignore", "ignore", "allow", 45).isBlocked)
         assertTrue(state("ignore", "ignore", "allow", 45).isPartlyBlocked)
