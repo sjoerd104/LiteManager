@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.material.icons.rounded.Speed
 import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -115,6 +116,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
     var checking by remember { mutableStateOf(false) }
     var setupBusy by remember { mutableStateOf(false) }
     var clearCaches by remember { mutableStateOf(false) }
+    var optimiseAll by remember { mutableStateOf(false) }
     val exportSetup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -160,6 +162,27 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                 }
             }
         }
+    }
+
+    if (optimiseAll) {
+        AlertDialog(
+            onDismissRequest = { optimiseAll = false },
+            title = { Text("Optimise all apps") },
+            text = {
+                Text(
+                    "Runs Android's nightly app optimisation now, for every app that needs it. " +
+                        "This can take several minutes and uses a lot of power, so it's best on the charger. " +
+                        "You can leave LiteManager meanwhile; a notification shows it's still running.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    optimiseAll = false
+                    if (!vm.dexoptAll()) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                }) { Text("Start") }
+            },
+            dismissButton = { TextButton(onClick = { optimiseAll = false }) { Text("Cancel") } },
+        )
     }
 
     if (clearCaches) {
@@ -326,27 +349,32 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
 
             item(key = "tools") { SectionLabel("Tools") }
             item(key = "install-apk") {
-                GroupTile(0, 6, onClick = onInstallApk) {
+                GroupTile(0, 7, onClick = onInstallApk) {
                     TileRow("Install APK", subtitle = "Install an APK or split APKs (.apks, .apkm, .xapk) from a file", icon = Icons.Rounded.InstallMobile)
                 }
             }
             item(key = "permissions") {
-                GroupTile(1, 6, onClick = onOpenPermissions) {
+                GroupTile(1, 7, onClick = onOpenPermissions) {
                     TileRow("Permission overview", subtitle = "Which apps may use location, camera, microphone and more, with a switch per app", icon = Icons.Rounded.Shield)
                 }
             }
             item(key = "logcat") {
-                GroupTile(2, 6, onClick = onOpenLogs) {
+                GroupTile(2, 7, onClick = onOpenLogs) {
                     TileRow("Logcat", subtitle = "Live system log, with filters and search. Each app also has its own Logs button", icon = Icons.AutoMirrored.Rounded.Subject)
                 }
             }
             item(key = "clear-caches") {
-                GroupTile(3, 6, onClick = { clearCaches = true }) {
+                GroupTile(3, 7, onClick = { clearCaches = true }) {
                     TileRow("Clear caches", subtitle = "Of all user apps, system apps or both. Shows how much it frees first", icon = Icons.Rounded.CleaningServices)
                 }
             }
+            item(key = "optimise-all") {
+                GroupTile(4, 7, onClick = { optimiseAll = true }) {
+                    TileRow("Optimise all apps", subtitle = "Run Android's nightly app optimisation (dexopt) now", icon = Icons.Rounded.Speed)
+                }
+            }
             item(key = "setup-export") {
-                GroupTile(4, 6, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
+                GroupTile(5, 7, onClick = { exportSetup.launch("LiteManager-setup.json") }) {
                     TileRow(
                         "Export setup",
                         subtitle = "Settings and all blocks (background, data, wake-ups, components) to a file. The backup password isn't included",
@@ -355,7 +383,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                 }
             }
             item(key = "setup-import") {
-                GroupTile(5, 6, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
+                GroupTile(6, 7, onClick = { if (!setupBusy) importSetup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
                     TileRow(
                         "Import setup",
                         subtitle = if (setupBusy) "Importing…" else "Sets everything from an exported file again. After a clean flash, restore your apps first",

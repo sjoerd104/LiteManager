@@ -50,6 +50,7 @@ enum class BatchAction(val title: String, val doing: String, val needsConfirm: B
     Freeze("Freeze", "Freezing"),
     Unfreeze("Unfreeze", "Unfreezing"),
     ClearCache("Clear cache", "Clearing cache"),
+    Optimise("Optimise", "Optimising"),
     BlockBackground("Block background", "Blocking"),
     AllowBackground("Allow background", "Allowing"),
     BlockData("Block background data", "Blocking data"),
@@ -387,6 +388,21 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         after = { _sizes.value = emptyMap() },
     )
 
+    /** Optimises (or undoes it for) one app, with a progress notification like a batch. */
+    fun dexopt(app: AppInfo, mode: io.github.sjoerd104.litemanager.root.DexoptMode, after: () -> Unit = {}): Boolean = BatchRunner.start(
+        getApplication(), mode.title, if (mode == io.github.sjoerd104.litemanager.root.DexoptMode.Reset) "Undoing" else "Optimising",
+        listOf(app), { it.label },
+        work = { io.github.sjoerd104.litemanager.root.Dexopt.run(it.packageName, mode) },
+        after = { after() },
+    )
+
+    /** Android's nightly optimisation job for all apps, run now. */
+    fun dexoptAll(): Boolean = BatchRunner.start(
+        getApplication(), "Optimise all apps", "Optimising", listOf("All apps"), { it },
+        work = { io.github.sjoerd104.litemanager.root.Dexopt.all() },
+        after = {},
+    )
+
     fun runBatch(action: BatchAction): Boolean {
         val self = getApplication<Application>().packageName
         val apps = _selected.value.mapNotNull(::app).filter { it.isInstalled && it.packageName != self }.sortedBy { it.label.lowercase() }
@@ -573,6 +589,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 if (comps.isEmpty()) nothing else Components.setBlockedMany(pkg, comps, block = false)
             }
             // Normally started through the backup dialog ([backup]); this keeps the default parts.
+            BatchAction.Optimise -> io.github.sjoerd104.litemanager.root.Dexopt.run(pkg, io.github.sjoerd104.litemanager.root.DexoptMode.Optimise)
             BatchAction.Backup -> backupApp(app, settings.current().backupParts)
             BatchAction.Uninstall -> PackageActions.uninstall(pkg, app.isSystem)
         }

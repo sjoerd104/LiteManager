@@ -59,4 +59,27 @@ object TagNames {
         val simple = cls.substringAfterLast('.').ifEmpty { cls }
         return Name(simple, listOf(kind, pkg).filter { it.isNotEmpty() }.joinToString(" • "))
     }
+
+    /**
+     * Kernel wakelock name with a hint of what it belongs to, from common Qualcomm / Android
+     * names. Unknown names get no hint rather than a guess.
+     */
+    fun describeKernel(name: String): Name {
+        val n = name.lowercase()
+        val hint = when {
+            "bluetooth" in n || "qup_uart" in n || n == "bt_host_wake" || "hs_uart" in n -> "Bluetooth"
+            n.startsWith("wlan") || "cnss" in n || n == "qcom_rx_wakelock" || n.startsWith("wifi") || "pmo_wow" in n -> "Wi-Fi"
+            n.startsWith("ipa") || "rmnet" in n || "qrtr" in n || "smp2p" in n || "modem" in n || "mpss" in n -> "Modem / mobile network"
+            "gnss" in n || "gps" in n || "location" in n -> "GPS / location"
+            "alarm" in n || n.startsWith("alarmtimer") -> "Alarms"
+            "audio" in n -> "Audio"
+            "prox" in n || "pocket" in n || "pedometer" in n || "shaking" in n || "sensor" in n || "lux" in n || "ssc" in n -> "Sensors"
+            "ssusb" in n || "usb" in n -> "USB"
+            "fingerprint" in n || "goodix" in n || n.startsWith("fp_") -> "Fingerprint"
+            "netlink" in n -> "Network events"
+            n.startsWith("powermanagerservice.") -> "Android"
+            else -> null
+        }
+        return Name(name, hint)
+    }
 }

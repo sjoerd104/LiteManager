@@ -1,5 +1,11 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.wakelocks.wakeKey
+import io.github.sjoerd104.litemanager.wakelocks.StuckCounts
+import io.github.sjoerd104.litemanager.wakelocks.ALL_APPS_KERNEL_TAG
+import io.github.sjoerd104.litemanager.wakelocks.KERNEL_UID
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.layout
 import androidx.compose.material3.TextButton
@@ -96,7 +102,15 @@ import java.util.Date
 enum class WakeRange(val title: String) { Unplug("Android"), FullCharge("Full charge"), Reset("Since reset") }
 
 /** Wakelocks of one uid (an app, or a system component). */
-data class WakeGroup(val uid: Int, val packageName: String?, val name: String, val total: WakeStat, val tags: List<Pair<String, WakeStat>>)
+/** [stuck]: tags whose count can't be real (see [StuckCounts]); shown, but left out of [total]. */
+data class WakeGroup(
+    val uid: Int,
+    val packageName: String?,
+    val name: String,
+    val total: WakeStat,
+    val tags: List<Pair<String, WakeStat>>,
+    val stuck: Set<String> = emptySet(),
+)
 
 fun formatMs(ms: Long): String {
     val s = ms / 1000
@@ -116,7 +130,8 @@ private val SYSTEM_UIDS = mapOf(
 
 private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> {
     val pm = context.packageManager
-    return stats.entries.groupBy { keyUid(it.key) }.map { (uid, entries) ->
+    val stuckKeys = StuckCounts.find(stats)
+    return stats.entries.filter { keyUid(it.key) != KERNEL_UID }.groupBy { keyUid(it.key) }.map { (uid, entries) ->
         // An app clone (user 997 etc.) has the same app id as the main app, so look the
         // package up through the main user's uid; asking for another user's uid can fail.
         val user = uid / 100_000
@@ -124,10 +139,19 @@ private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, 
         val pkg = runCatching { pm.getPackagesForUid(appUid)?.firstOrNull() }.getOrNull()
         val base = pkg?.let { apps[it]?.label } ?: SYSTEM_UIDS[appUid] ?: pkg ?: "UID $uid"
         val name = if (user != 0) "$base (${userLabel(user)})" else base
-        val tags = entries.map { keyTag(it.key) to it.value }.sortedByDescending { it.second.ms }
-        WakeGroup(uid, pkg, name, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
-    }.filter { it.total.ms > 0 }.sortedByDescending { it.total.ms }
+        val stuck = entries.filter { it.key in stuckKeys }.map { keyTag(it.key) }.toSet()
+        // Real tags first (biggest first), stuck ones at the end.
+        val tags = entries.map { keyTag(it.key) to it.value }.sortedWith(compareBy<Pair<String, WakeStat>> { it.first in stuck }.thenByDescending { it.second.ms })
+        val total = tags.filter { it.first !in stuck }.fold(WakeStat(0, 0)) { a, b -> a + b.second }
+        WakeGroup(uid, pkg, name, total, tags, stuck)
+    }.filter { it.total.ms > 0 || it.stuck.isNotEmpty() }.sortedByDescending { it.total.ms }
 }
+
+/** Kernel wakelocks worth showing: all but the apps' combined one (in the summary) and Android's suspend bookkeeping. */
+private fun kernelRows(stats: WakeMap): List<Pair<String, WakeStat>> =
+    stats.filter { (k, v) ->
+        keyUid(k) == KERNEL_UID && v.ms > 0 && keyTag(k) != ALL_APPS_KERNEL_TAG && !keyTag(k).startsWith("SuspendControl.")
+    }.map { keyTag(it.key) to it.value }.sortedByDescending { it.second.ms }
 
 @Composable
 fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettings: () -> Unit) {
@@ -234,7 +258,10 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
             }
         }
         val groups = remember(stats, apps) { stats?.let { group(context, it, byPkg, vm::userLabel) }.orEmpty() }
-        val maxMs = groups.maxOfOrNull { it.total.ms } ?: 1L
+        val kernel = remember(stats) { stats?.let(::kernelRows).orEmpty() }
+        // All app wakelocks together, as the kernel saw them (overlaps counted once).
+        val allApps = stats?.get(wakeKey(KERNEL_UID, ALL_APPS_KERNEL_TAG))?.ms
+        val maxMs = groups.maxOfOrNull { it.total.ms }?.coerceAtLeast(1L) ?: 1L
 
         PullRefresh(onRefresh = { read() }, Modifier.padding(padding).fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding()) {
@@ -254,9 +281,15 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                         Column {
                             SectionLabel("Summary")
                             Tile {
-                                InfoRow("Awake time held", formatMs(groups.sumOf { it.total.ms }))
+                                InfoRow("Kept awake by apps", formatMs(allApps ?: groups.sumOf { it.total.ms }))
                                 InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
-                                InfoRow("Apps", groups.size.toString())
+                                InfoRow("Apps", groups.count { it.total.ms > 0 }.toString())
+                                Text(
+                                    "Only while the screen was off. Wakelocks while you use the phone aren't counted.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
                                 Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                                 if (range == WakeRange.Reset) {
                                     FilledTonalButton(onClick = ::resetNow, modifier = Modifier.padding(top = 10.dp)) {
@@ -291,6 +324,17 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             // with it frame by frame instead of trailing behind on a spring.
                             modifier = Modifier.animateItem(placementSpec = null),
                         )
+                    }
+                    if (kernel.isNotEmpty()) {
+                        item(key = "kernel-label") { SectionLabel("Kernel", trailing = "drivers and hardware") }
+                        item(key = "kernel-${range.name}") {
+                            KernelTile(kernel, onCopy = { tag ->
+                                scope.launch {
+                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("wakelock tag", tag)))
+                                    snackbar.showSnackbar("Name copied")
+                                }
+                            })
+                        }
                     }
                 } else if (range == WakeRange.FullCharge) {
                     item(key = "settings") {
@@ -344,7 +388,8 @@ private fun WakeGroupTile(
             Column(Modifier.weight(1f)) {
                 Text(g.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "${formatMs(g.total.ms)} • ${g.total.count}× • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}",
+                    if (g.total.ms == 0L && g.stuck.isNotEmpty()) "Stuck count only • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}"
+                    else "${formatMs(g.total.ms)} • ${g.total.count}× • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -359,7 +404,7 @@ private fun WakeGroupTile(
             var showAll by remember { mutableStateOf(false) }
             Column(Modifier.padding(top = 12.dp)) {
                 // The tags sit in an inset block; each bar is relative to the app's biggest tag.
-                val top = g.tags.maxOfOrNull { it.second.ms }?.coerceAtLeast(1L) ?: 1L
+                val top = g.tags.filter { it.first !in g.stuck }.maxOfOrNull { it.second.ms }?.coerceAtLeast(1L) ?: 1L
                 val first = g.tags.take(TAG_PREVIEW)
                 val rest = g.tags.drop(TAG_PREVIEW)
                 Column(
@@ -367,12 +412,12 @@ private fun WakeGroupTile(
                         .padding(vertical = 4.dp),
                 ) {
                     first.forEachIndexed { n, (tag, stat) ->
-                        TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }, Modifier.rollIn(n))
+                        TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }, Modifier.rollIn(n), stuck = tag in g.stuck)
                     }
                     if (rest.isNotEmpty()) {
                         AnimatedVisibility(showAll, enter = Expand.enter, exit = Expand.exit) {
                             Column {
-                                rest.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }) }
+                                rest.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }, stuck = tag in g.stuck) }
                             }
                         }
                         TextButton(
@@ -396,8 +441,18 @@ private fun WakeGroupTile(
 
 /** One tag: short name, what it is, its share as a thin bar, and time and count on the right. Tap copies the full tag. */
 @Composable
-private fun TagRow(tag: String, stat: WakeStat, fraction: Float, onCopy: () -> Unit, modifier: Modifier = Modifier) {
-    val name = remember(tag) { TagNames.describe(tag) }
+private fun TagRow(
+    tag: String,
+    stat: WakeStat,
+    fraction: Float,
+    onCopy: () -> Unit,
+    modifier: Modifier = Modifier,
+    stuck: Boolean = false,
+    kernel: Boolean = false,
+) {
+    val described = remember(tag, kernel) { if (kernel) TagNames.describeKernel(tag) else TagNames.describe(tag) }
+    // A stuck count is shown for what it is, without a bar, and doesn't count anywhere.
+    val name = if (stuck) described.copy(detail = "Stuck count, not real: left out of the totals") else described
     Row(
         modifier.fillMaxWidth().clickable(onClickLabel = "Copy tag", onClick = onCopy).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -407,14 +462,21 @@ private fun TagRow(tag: String, stat: WakeStat, fraction: Float, onCopy: () -> U
             name.detail?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(
-                Modifier.padding(top = 6.dp).fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(3.dp)
-                    .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
-            )
+            if (!stuck) {
+                Box(
+                    Modifier.padding(top = 6.dp).fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(3.dp)
+                        .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatMs(stat.ms), style = MaterialTheme.typography.labelLarge)
+            Text(
+                formatMs(stat.ms),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (stuck) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                textDecoration = if (stuck) TextDecoration.LineThrough else null,
+            )
             if (stat.count > 0) {
                 Text("${stat.count}×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -458,5 +520,27 @@ private fun Modifier.bleed(horizontal: Dp, top: Dp, bottom: Dp): Modifier = layo
     val placeable = measurable.measure(wide)
     layout(placeable.width - 2 * h, (placeable.height - t - b).coerceAtLeast(0)) {
         placeable.place(-h, -t)
+    }
+}
+
+/** The kernel's own wakelocks (Wi-Fi, Bluetooth, modem, sensors…) while the screen was off. */
+@Composable
+private fun KernelTile(rows: List<Pair<String, WakeStat>>, onCopy: (String) -> Unit) {
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val top = rows.firstOrNull()?.second?.ms?.coerceAtLeast(1L) ?: 1L
+    val first = rows.take(TAG_PREVIEW)
+    val rest = rows.drop(TAG_PREVIEW)
+    GroupTile(0, 1) {
+        Column(Modifier.fillMaxWidth()) {
+            first.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopy(tag) }, kernel = true) }
+            if (rest.isNotEmpty()) {
+                AnimatedVisibility(showAll, enter = Expand.enter, exit = Expand.exit) {
+                    Column { rest.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopy(tag) }, kernel = true) } }
+                }
+                TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(if (showAll) "Show fewer" else "Show all ${rows.size}")
+                }
+            }
+        }
     }
 }

@@ -1,5 +1,8 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.LoadingInfoRow
+import androidx.compose.material.icons.rounded.Speed
+import io.github.sjoerd104.litemanager.root.Dexopt
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.Box
 import io.github.sjoerd104.litemanager.root.BackgroundControl
@@ -109,6 +112,13 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     val backup = backups?.find { it.packageName == app.packageName && it.user == user }
     var showRestore by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
+    var showDexopt by remember { mutableStateOf(false) }
+    // Compiler state ("speed-profile (bg-dexopt)"); read on open and again after optimising.
+    var dexStatus by remember(app.packageName) { mutableStateOf<String?>(null) }
+    var dexRead by remember(app.packageName) { mutableStateOf(0) }
+    LaunchedEffect(app.packageName, dexRead) {
+        if (app.isInstalled) dexStatus = Dexopt.status(app.packageName) ?: "unknown"
+    }
     val copies = running.filter { it.packageName == app.packageName }.sortedBy { it.userId }
     var processesOpen by rememberSaveable { mutableStateOf(false) }
     val procArrow by animateFloatAsState(if (processesOpen) 180f else 0f, label = "procArrow")
@@ -213,6 +223,9 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                     }
                     item {
                         RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy)
+                    }
+                    item {
+                        RoundAction(Icons.Rounded.Speed, "Optimise", { showDexopt = true }, enabled = batch == null)
                     }
                     item {
                         RoundAction(Icons.Rounded.DeleteSweep, "Data", {
@@ -360,6 +373,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                 InfoRow("Version", "${app.versionName} (${app.versionCode})")
                 InfoRow("UID", if (isClone) Users.uidFor(user, app.uid).toString() else app.uid.toString())
                 if (userIds.size > 1) InfoRow("Clones", userIds.drop(1).joinToString { vm.userLabel(it) })
+                if (app.isInstalled) LoadingInfoRow("Optimised", dexStatus, placeholderWidth = 120.dp)
                 InfoRow("Target SDK", app.targetSdk.toString())
                 InfoRow("Min SDK", app.minSdk.toString())
                 InfoRow("Installed", date.format(Date(app.firstInstallTime)))
@@ -368,6 +382,18 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                 InfoRow("Data", if (isClone) app.dataDir.replace("/user/0/", "/user/$user/") else app.dataDir)
             }
         }
+    }
+
+    if (showDexopt) {
+        DexoptDialog(
+            status = dexStatus,
+            onConfirm = { mode ->
+                showDexopt = false
+                val started = vm.dexopt(app, mode, after = { dexStatus = null; dexRead++ })
+                if (!started) scope.launch { snackbar.showSnackbar("Another task is still running") }
+            },
+            onDismiss = { showDexopt = false },
+        )
     }
 
     if (showBackup) {

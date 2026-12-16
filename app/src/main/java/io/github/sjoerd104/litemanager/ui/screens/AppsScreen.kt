@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -305,6 +306,7 @@ private fun BatchAction.icon(): ImageVector = when (this) {
     BatchAction.Freeze -> Icons.Rounded.AcUnit
     BatchAction.Unfreeze -> Icons.Rounded.WbSunny
     BatchAction.ClearCache -> Icons.Rounded.CleaningServices
+    BatchAction.Optimise -> Icons.Rounded.Speed
     BatchAction.BlockBackground -> Icons.Rounded.Bedtime
     BatchAction.AllowBackground -> Icons.Rounded.LightMode
     BatchAction.BlockData -> Icons.Rounded.SignalCellularOff
@@ -322,6 +324,7 @@ private fun BatchAction.shortLabel(): String = when (this) {
     BatchAction.Freeze -> "Freeze"
     BatchAction.Unfreeze -> "Unfreeze"
     BatchAction.ClearCache -> "Cache"
+    BatchAction.Optimise -> "Optimise"
     BatchAction.BlockBackground -> "Block bg"
     BatchAction.AllowBackground -> "Allow bg"
     BatchAction.BlockData -> "Block data"

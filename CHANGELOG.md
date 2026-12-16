@@ -1,6 +1,8 @@
 # Changelog
 
 ## v0.5.6
+- Optimise apps (dexopt): per app in app details (like Android at night, full, or undo), for selected apps, or all apps at once in Settings > Tools
+- Wakelocks: kernel wakelocks (Wi-Fi, Bluetooth, modem, sensors…) and how long apps together kept the phone awake; stuck counts like AudioMix after a video are marked and left out
 - Wakelocks: audio wakelocks (AudioMix, AudioIn) are named and marked as held by Android's audio system for the app
 - Fixes: Block background no longer shows as off after opening a blocked app
 
