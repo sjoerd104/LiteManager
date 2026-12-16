@@ -20,7 +20,7 @@ object WakelockStore {
     private const val FILE = "wakelock_ledger.json"
 
     /** Only the lines we need, so the big dump never goes through the pipe. */
-    private const val COMMAND = """dumpsys batterystats --charged | grep -E '^  (Time on battery:|Start clock time:|Wake lock |Kernel Wake lock )'"""
+    private const val COMMAND = """dumpsys batterystats --charged | grep -E '^  (Time on battery:|Time on battery screen off:|Start clock time:|Wake lock |Kernel Wake lock )'"""
 
     suspend fun readNow(): Snapshot? {
         val r = Root.exec(COMMAND)

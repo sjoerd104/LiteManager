@@ -15,6 +15,12 @@ fun wakeKey(uid: Int, tag: String) = "$uid|$tag"
 /** Pseudo uid for kernel wakelocks ("Kernel Wake lock" lines); their tag is the kernel's name. */
 const val KERNEL_UID = -2
 
+/** Pseudo uid for totals kept alongside the wakelocks (screen-off time on battery). */
+const val TOTALS_UID = -3
+/** Time on battery with the screen off, and the part of it the phone was awake (not in deep sleep). */
+val SCREEN_OFF_KEY = wakeKey(TOTALS_UID, "screenOff")
+val SCREEN_OFF_AWAKE_KEY = wakeKey(TOTALS_UID, "screenOffAwake")
+
 /** The kernel wakelock that stands for all app (userspace) wakelocks together. */
 const val ALL_APPS_KERNEL_TAG = "PowerManagerService.WakeLocks"
 fun keyUid(key: String): Int = key.substringBefore('|').toIntOrNull() ?: -1
@@ -37,6 +43,8 @@ object WakelockParser {
     private val LINE = Regex("""^ {2}Wake lock (\S+) (.+?): ((?:\d+d )?(?:\d+h )?(?:\d+m )?(?:\d+s )?\d+ms) \((\d+) times\)""")
     // "  Kernel Wake lock qcom_rx_wakelock: 6m 24s 101ms (5379 times) realtime"
     private val KERNEL_LINE = Regex("""^ {2}Kernel Wake lock (.+?): ((?:\d+d )?(?:\d+h )?(?:\d+m )?(?:\d+s )?\d+ms) \((\d+) times\)""")
+    // "  Time on battery screen off: 44m 42s 465ms (26.0%) realtime, 7m 38s 319ms (4.4%) uptime"
+    private val SCREEN_OFF = Regex("""^\s*Time on battery screen off: (.+?) \(.*?\) realtime, (.+?) \(.*?\) uptime""")
     private val TIME_ON_BATTERY = Regex("""^\s*Time on battery: (.+?) \(""")
     private val START_CLOCK = Regex("""^\s*Start clock time: (\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)""")
     private val PART = Regex("""(\d+)(ms|d|h|m|s)""")
@@ -79,6 +87,11 @@ object WakelockParser {
                     set(y.toInt(), mo.toInt() - 1, d.toInt(), h.toInt(), mi.toInt(), s.toInt())
                     set(java.util.Calendar.MILLISECOND, 0)
                 }.timeInMillis
+            }
+            SCREEN_OFF.find(line)?.let { m ->
+                stats[SCREEN_OFF_KEY] = WakeStat(parseDuration(m.groupValues[1]), 0)
+                stats[SCREEN_OFF_AWAKE_KEY] = WakeStat(parseDuration(m.groupValues[2]), 0)
+                continue
             }
             val k = KERNEL_LINE.find(line)
             if (k != null) {
@@ -125,13 +138,14 @@ object LedgerMath {
     fun delta(old: Snapshot?, new: Snapshot): WakeMap {
         if (old == null) return emptyMap()
         if (new.timeOnBatteryMs < old.timeOnBatteryMs) return new.stats.filterValues { !it.isZero }
-        // Snapshots from before kernel wakelocks were read have none: the first one that has
-        // them is the starting point, not a change (else everything since Android's reset
-        // would land in this one step).
-        val oldHasKernel = old.stats.keys.any { keyUid(it) == KERNEL_UID }
+        // Snapshots from before kernel wakelocks and screen-off totals were read have none:
+        // the first one that has them is the starting point, not a change (else everything
+        // since Android's reset would land in this one step).
+        val oldPseudo = old.stats.keys.map { keyUid(it) }.filter { it < 0 }.toSet()
         val out = HashMap<String, WakeStat>()
         for ((k, v) in new.stats) {
-            if (!oldHasKernel && keyUid(k) == KERNEL_UID) continue
+            val uid = keyUid(k)
+            if (uid < 0 && uid !in oldPseudo) continue
             val d = v - (old.stats[k] ?: WakeStat(0, 0))
             if (!d.isZero) out[k] = d
         }
@@ -171,6 +185,6 @@ object StuckCounts {
      */
     fun find(stats: WakeMap): Set<String> {
         val all = stats[wakeKey(KERNEL_UID, ALL_APPS_KERNEL_TAG)]?.ms ?: return emptySet()
-        return stats.filter { (k, v) -> keyUid(k) != KERNEL_UID && v.ms > all + SLACK_MS }.keys
+        return stats.filter { (k, v) -> keyUid(k) >= 0 && v.ms > all + SLACK_MS }.keys
     }
 }

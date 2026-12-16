@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.wakelocks.SCREEN_OFF_AWAKE_KEY
+import io.github.sjoerd104.litemanager.wakelocks.SCREEN_OFF_KEY
 import io.github.sjoerd104.litemanager.wakelocks.wakeKey
 import io.github.sjoerd104.litemanager.wakelocks.StuckCounts
 import io.github.sjoerd104.litemanager.wakelocks.ALL_APPS_KERNEL_TAG
@@ -131,7 +133,7 @@ private val SYSTEM_UIDS = mapOf(
 private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> {
     val pm = context.packageManager
     val stuckKeys = StuckCounts.find(stats)
-    return stats.entries.filter { keyUid(it.key) != KERNEL_UID }.groupBy { keyUid(it.key) }.map { (uid, entries) ->
+    return stats.entries.filter { keyUid(it.key) >= 0 }.groupBy { keyUid(it.key) }.map { (uid, entries) ->
         // An app clone (user 997 etc.) has the same app id as the main app, so look the
         // package up through the main user's uid; asking for another user's uid can fail.
         val user = uid / 100_000
@@ -168,6 +170,8 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
     var loading by remember { mutableStateOf(vm.wakelockCache == null) }
     val clipboard = LocalClipboard.current
     var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
+    // 0 = apps, 1 = kernel
+    var view by rememberSaveable { mutableStateOf(0) }
     val listState = rememberLazyListState()
     val marginPx = with(LocalDensity.current) { 8.dp.roundToPx() }
     var revealJob by remember { mutableStateOf<Job?>(null) }
@@ -262,6 +266,8 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         // All app wakelocks together, as the kernel saw them (overlaps counted once).
         val allApps = stats?.get(wakeKey(KERNEL_UID, ALL_APPS_KERNEL_TAG))?.ms
         val maxMs = groups.maxOfOrNull { it.total.ms }?.coerceAtLeast(1L) ?: 1L
+        val screenOff = stats?.get(SCREEN_OFF_KEY)?.ms
+        val screenOffAwake = stats?.get(SCREEN_OFF_AWAKE_KEY)?.ms
 
         PullRefresh(onRefresh = { read() }, Modifier.padding(padding).fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding()) {
@@ -276,16 +282,38 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                         }
                     }
                 }
+                item(key = "view") {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        listOf("Apps", "Kernel").forEachIndexed { i, t ->
+                            SegmentedButton(
+                                selected = view == i,
+                                onClick = { view = i; expanded = null },
+                                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                            ) { Text(t, maxLines = 1) }
+                        }
+                    }
+                }
                 item(key = "summary") {
-                    AnimatedContent(range, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "summary") { _ ->
+                    AnimatedContent(range to view, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "summary") { _ ->
                         Column {
                             SectionLabel("Summary")
                             Tile {
-                                InfoRow("Kept awake by apps", formatMs(allApps ?: groups.sumOf { it.total.ms }))
-                                InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
-                                InfoRow("Apps", groups.count { it.total.ms > 0 }.toString())
+                                if (screenOff != null && screenOff > 0 && screenOffAwake != null) {
+                                    val sleep = ((screenOff - screenOffAwake).coerceAtLeast(0) * 100.0 / screenOff).toInt()
+                                    InfoRow("Screen off", formatMs(screenOff))
+                                    InfoRow("Deep sleep", "$sleep% (awake ${formatMs(screenOffAwake)})")
+                                }
+                                if (view == 0) {
+                                    InfoRow("Kept awake by apps", formatMs(allApps ?: groups.sumOf { it.total.ms }))
+                                    InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
+                                    InfoRow("Apps", groups.count { it.total.ms > 0 }.toString())
+                                } else {
+                                    InfoRow("Kernel wakelocks", kernel.size.toString())
+                                    InfoRow("Times held", kernel.sumOf { it.second.count }.toString())
+                                }
                                 Text(
-                                    "Only while the screen was off. Wakelocks while you use the phone aren't counted.",
+                                    "Only while the screen was off. Wakelocks while you use the phone aren't counted. " +
+                                        "Kernel wakelocks overlap each other, so they don't add up.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
@@ -302,7 +330,29 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                         }
                     }
                 }
-                if (stats != null) {
+                if (stats != null && view == 1) {
+                    item(key = "kernel-label") { SectionLabel("Kernel", trailing = "drivers and hardware") }
+                    if (kernel.isEmpty()) {
+                        item(key = "kernel-empty") {
+                            Text(
+                                "Nothing yet. Kernel wakelocks are counted from the first reading after updating " +
+                                    "LiteManager, and only while the screen is off.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                            )
+                        }
+                    } else {
+                        item(key = "kernel-${range.name}") {
+                            KernelTile(kernel, onCopy = { tag ->
+                                scope.launch {
+                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("wakelock tag", tag)))
+                                    snackbar.showSnackbar("Name copied")
+                                }
+                            })
+                        }
+                    }
+                } else if (stats != null) {
                     item(key = "list-label") { SectionLabel("By app", trailing = "tap for details") }
                     itemsIndexed(groups, key = { _, g -> "${range.name}-${g.uid}" }) { i, g ->
                         WakeGroupTile(
@@ -324,17 +374,6 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             // with it frame by frame instead of trailing behind on a spring.
                             modifier = Modifier.animateItem(placementSpec = null),
                         )
-                    }
-                    if (kernel.isNotEmpty()) {
-                        item(key = "kernel-label") { SectionLabel("Kernel", trailing = "drivers and hardware") }
-                        item(key = "kernel-${range.name}") {
-                            KernelTile(kernel, onCopy = { tag ->
-                                scope.launch {
-                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("wakelock tag", tag)))
-                                    snackbar.showSnackbar("Name copied")
-                                }
-                            })
-                        }
                     }
                 } else if (range == WakeRange.FullCharge) {
                     item(key = "settings") {
@@ -484,6 +523,9 @@ private fun TagRow(
     }
 }
 
+/** Kernel wakelocks shown before "Show all". */
+private const val KERNEL_PREVIEW = 20
+
 /** Tags shown when a row opens; the rest sit behind "Show all". */
 private const val TAG_PREVIEW = 8
 
@@ -528,8 +570,8 @@ private fun Modifier.bleed(horizontal: Dp, top: Dp, bottom: Dp): Modifier = layo
 private fun KernelTile(rows: List<Pair<String, WakeStat>>, onCopy: (String) -> Unit) {
     var showAll by rememberSaveable { mutableStateOf(false) }
     val top = rows.firstOrNull()?.second?.ms?.coerceAtLeast(1L) ?: 1L
-    val first = rows.take(TAG_PREVIEW)
-    val rest = rows.drop(TAG_PREVIEW)
+    val first = rows.take(KERNEL_PREVIEW)
+    val rest = rows.drop(KERNEL_PREVIEW)
     GroupTile(0, 1) {
         Column(Modifier.fillMaxWidth()) {
             first.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopy(tag) }, kernel = true) }
