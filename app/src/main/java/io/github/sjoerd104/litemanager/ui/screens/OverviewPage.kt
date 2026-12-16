@@ -4,6 +4,8 @@ import io.github.sjoerd104.litemanager.ui.components.LoadingInfoRow
 import androidx.compose.material.icons.rounded.Speed
 import io.github.sjoerd104.litemanager.root.Dexopt
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import io.github.sjoerd104.litemanager.root.BackgroundControl
 import io.github.sjoerd104.litemanager.data.AppUsage
@@ -23,16 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.automirrored.rounded.Subject
@@ -98,7 +93,7 @@ internal data class Confirm(
  * cover the main app and every clone.
  */
 @Composable
-fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy: (Boolean) -> Unit = {}, onOpenLogs: () -> Unit = {}) {
+fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onOpenLogs: () -> Unit = {}) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -123,12 +118,6 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     var processesOpen by rememberSaveable { mutableStateOf(false) }
     val procArrow by animateFloatAsState(if (processesOpen) 180f else 0f, label = "procArrow")
 
-    // While a finger is on the action row (or it's still flinging), the pager must not take
-    // over the scroll. Then the row stops at its end with the normal overscroll effect.
-    val rowState = rememberLazyListState()
-    var touchingRow by remember { mutableStateOf(false) }
-    val rowBusy = touchingRow || rowState.isScrollInProgress
-    LaunchedEffect(rowBusy) { onActionRowBusy(rowBusy) }
     val userIds = listOf(0) + clones[app.packageName].orEmpty().map { it.userId }
     val isClone = user != 0
     val cloneLabel = vm.userLabel(user)
@@ -177,37 +166,23 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(top = 8.dp)) {
         item(key = "actions", contentType = "actions") {
-            LazyRow(
-                state = rowState,
-                modifier = Modifier.pointerInput(Unit) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        touchingRow = true
-                        try {
-                            do {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                            } while (event.changes.any { it.pressed })
-                        } finally {
-                            touchingRow = false
-                        }
-                    }
-                },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            // A fixed grid, 4 per row, no sideways scrolling. Order: app (open, stop, freeze,
+            // system settings), storage (cache, data, optimise, logs), files (back up, restore,
+            // extract, share), and the removing ones last, so Uninstall is never next to Freeze.
+            val actions = buildList<@Composable () -> Unit> {
                 if (app.isInstalled) {
                     val launch = vm.repository.launchIntent(app.packageName)
                     if (launch != null && app.isEnabled && !isClone) {
-                        item {
+                        add {
                             RoundAction(Icons.Rounded.PlayArrow, "Open", {
                                 context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             })
                         }
                     }
-                    item {
+                    add {
                         RoundAction(Icons.Rounded.StopCircle, "Stop", { perform(null) { PackageActions.forceStop(app.packageName) } }, enabled = !busy)
                     }
-                    item {
+                    add {
                         if (frozen) {
                             RoundAction(Icons.Rounded.WbSunny, "Unfreeze", { perform("Unfrozen") { PackageActions.unfreeze(app.packageName, user) } }, enabled = !busy)
                         } else {
@@ -221,13 +196,19 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             }, enabled = !busy)
                         }
                     }
-                    item {
+                    add {
+                        RoundAction(Icons.Rounded.Info, "System", {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData("package:${app.packageName}".toUri())
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        })
+                    }
+                    add {
                         RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy)
                     }
-                    item {
-                        RoundAction(Icons.Rounded.Speed, "Optimise", { showDexopt = true }, enabled = batch == null)
-                    }
-                    item {
+                    add {
                         RoundAction(Icons.Rounded.DeleteSweep, "Data", {
                             confirm = Confirm(
                                 "Clear data?",
@@ -237,7 +218,51 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             ) { PackageActions.clearData(app.packageName, user) }
                         }, enabled = !busy)
                     }
-                    item {
+                    add {
+                        RoundAction(Icons.Rounded.Speed, "Optimise", { showDexopt = true }, enabled = batch == null)
+                    }
+                    add { RoundAction(Icons.AutoMirrored.Rounded.Subject, "Logs", onOpenLogs) }
+                    add {
+                        RoundAction(Icons.Rounded.Backup, "Back up", {
+                            showBackup = true
+                        }, enabled = batch == null)
+                    }
+                    if (backup != null) {
+                        add {
+                            RoundAction(Icons.Rounded.Restore, "Restore", { showRestore = true }, enabled = batch == null)
+                        }
+                    }
+                    add {
+                        RoundAction(Icons.Rounded.Download, "Extract", {
+                            scope.launch {
+                                val msg = runCatching { "Saved to Downloads/LiteManager/" + ApkTools.extract(context, app) }
+                                    .getOrElse { "Extract failed: ${it.message}" }
+                                snackbar.showSnackbar(msg)
+                            }
+                        })
+                    }
+                    add {
+                        RoundAction(Icons.Rounded.Share, "Share", {
+                            scope.launch {
+                                runCatching { context.startActivity(ApkTools.shareIntent(context, app)) }
+                                    .onFailure { snackbar.showSnackbar("Share failed: ${it.message}") }
+                            }
+                        })
+                    }
+                    if (app.isUpdatedSystem && !isClone) {
+                        add {
+                            RoundAction(Icons.Rounded.History, "Updates", {
+                                confirm = Confirm(
+                                    "Uninstall updates?",
+                                    "${app.label} goes back to the version that came with the phone. Its data may be cleared, " +
+                                        "and the Play Store may update it again later.",
+                                    "Uninstall updates",
+                                    "Updates uninstalled",
+                                ) { PackageActions.uninstallUpdates(app.packageName) }
+                            }, enabled = !busy, danger = true)
+                        }
+                    }
+                    add {
                         RoundAction(Icons.Rounded.DeleteForever, if (isClone) "Remove" else "Uninstall", {
                             confirm = when {
                                 isClone -> Confirm(
@@ -257,59 +282,21 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             }
                         }, enabled = !busy, danger = true)
                     }
-                    if (app.isUpdatedSystem && !isClone) {
-                        item {
-                            RoundAction(Icons.Rounded.History, "Updates", {
-                                confirm = Confirm(
-                                    "Uninstall updates?",
-                                    "${app.label} goes back to the version that came with the phone. Its data may be cleared, " +
-                                        "and the Play Store may update it again later.",
-                                    "Uninstall updates",
-                                    "Updates uninstalled",
-                                ) { PackageActions.uninstallUpdates(app.packageName) }
-                            }, enabled = !busy, danger = true)
-                        }
-                    }
-                    item {
-                        RoundAction(Icons.Rounded.Backup, "Back up", {
-                            showBackup = true
-                        }, enabled = batch == null)
-                    }
-                    if (backup != null) {
-                        item {
-                            RoundAction(Icons.Rounded.Restore, "Restore", { showRestore = true }, enabled = batch == null)
-                        }
-                    }
-                    item {
-                        RoundAction(Icons.Rounded.Download, "Extract", {
-                            scope.launch {
-                                val msg = runCatching { "Saved to Downloads/LiteManager/" + ApkTools.extract(context, app) }
-                                    .getOrElse { "Extract failed: ${it.message}" }
-                                snackbar.showSnackbar(msg)
-                            }
-                        })
-                    }
-                    item {
-                        RoundAction(Icons.Rounded.Share, "Share", {
-                            scope.launch {
-                                runCatching { context.startActivity(ApkTools.shareIntent(context, app)) }
-                                    .onFailure { snackbar.showSnackbar("Share failed: ${it.message}") }
-                            }
-                        })
-                    }
-                    item { RoundAction(Icons.AutoMirrored.Rounded.Subject, "Logs", onOpenLogs) }
-                    item {
-                        RoundAction(Icons.Rounded.Info, "System", {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                    .setData("package:${app.packageName}".toUri())
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        })
-                    }
                 } else {
-                    item {
+                    add {
                         RoundAction(Icons.Rounded.RestoreFromTrash, "Restore", { perform("Restored") { PackageActions.restore(app.packageName) } }, enabled = !busy)
+                    }
+                }
+            }
+            Column(
+                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                actions.chunked(ACTIONS_PER_ROW).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { action -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { action() } }
+                        // Keep the last row's buttons in the same columns as the rows above.
+                        repeat(ACTIONS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -440,3 +427,5 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     }
 }
 
+/** Buttons per row in the action grid. */
+private const val ACTIONS_PER_ROW = 4

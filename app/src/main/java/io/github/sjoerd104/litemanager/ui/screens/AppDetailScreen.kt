@@ -76,7 +76,6 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit, 
     var picked by rememberSaveable(packageName) { mutableIntStateOf(0) }
     val user = if (picked in cloneUsers) picked else 0
     // True while the Overview action row is being scrolled: the pager then stays put.
-    var actionRowBusy by remember { mutableStateOf(false) }
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
 
@@ -156,7 +155,6 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit, 
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 1,
-                userScrollEnabled = !actionRowBusy,
             ) { page ->
                 // Neighbouring tabs are built only after the open animation, so it isn't
                 // competing with loading permissions or components.
@@ -165,7 +163,7 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit, 
                     return@HorizontalPager
                 }
                 when (tabs[page]) {
-                    DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it }, onOpenLogs = { onOpenLogs(user) })
+                    DetailTab.Overview -> OverviewPage(vm, app, user, onOpenLogs = { onOpenLogs(user) })
                     DetailTab.Permissions -> PermissionsPage(app.packageName, user)
                     DetailTab.AppOps -> AppOpsPage(app.packageName, user)
                     DetailTab.Components -> ComponentsPage(app.packageName)
