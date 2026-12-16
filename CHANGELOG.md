@@ -1,5 +1,7 @@
 # Changelog
 
+## v0.5.8
+
 ## v0.5.7
 - App details: buttons in groups (app, storage, files, info) with thin lines between, Cache and Data next to each other
 - Extract and Share show how far they are while copying; Share reuses an earlier extract or share of the same version, and Extract doesn't save it twice
