@@ -92,13 +92,15 @@ object ApkTools {
 
     /**
      * The file an earlier Extract of this exact install wrote, if it's still there unchanged.
-     * Remembered by the file itself (not looked up by name), because Android may rename a file
-     * in Downloads, e.g. add ".zip" to an .apks.
+     * Remembered by the file itself (not looked up in the folder), and only reused while it still
+     * has the expected name.
      */
-    private fun findExtracted(context: Context, app: AppInfo): Uri? {
+    private fun findExtracted(context: Context, app: AppInfo, name: String): Uri? {
         val saved = prefs(context).getString(app.packageName, null)?.split('|', limit = 3) ?: return null
         if (saved.size < 3 || saved[0] != stamp(app)) return null
         val uri = Uri.parse(saved[2])
+        // An older extract that Android named ".apks.zip" (or a renamed file) isn't reused.
+        if (displayName(context, uri) != name) return null
         val size = runCatching {
             context.contentResolver.query(uri, arrayOf(MediaStore.Downloads.SIZE, MediaStore.Downloads.IS_PENDING), null, null, null)?.use { c ->
                 if (c.moveToFirst() && c.getInt(1) == 0) c.getLong(0) else null
@@ -118,10 +120,12 @@ object ApkTools {
     suspend fun extract(context: Context, app: AppInfo, onProgress: (Float) -> Unit = {}): Saved = withContext(Dispatchers.IO) {
         val files = apkFiles(context, app.packageName)
         val name = exportName(app, files.size > 1)
-        findExtracted(context, app)?.let { return@withContext Saved(displayName(context, it) ?: name, existed = true) }
+        findExtracted(context, app, name)?.let { return@withContext Saved(name, existed = true) }
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, if (files.size > 1) "application/zip" else MIME_APK)
+            // Not application/zip for an .apks: Android then renames it to ".apks.zip". With the
+            // generic type it keeps the name as given.
+            put(MediaStore.Downloads.MIME_TYPE, if (files.size > 1) "application/octet-stream" else MIME_APK)
             put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$EXTRACT_DIR")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
@@ -152,7 +156,7 @@ object ApkTools {
     suspend fun shareIntent(context: Context, app: AppInfo, onProgress: (Float) -> Unit = {}): Intent = withContext(Dispatchers.IO) {
         val files = apkFiles(context, app.packageName)
         val name = exportName(app, files.size > 1)
-        val uri: Uri = findExtracted(context, app) ?: run {
+        val uri: Uri = findExtracted(context, app, name) ?: run {
             // One folder per install; ".done" is written last, so a half-written copy is never reused.
             val root = File(context.cacheDir, "share")
             val dir = File(root, safeName("${app.packageName}_${stamp(app)}"))

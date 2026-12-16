@@ -3,6 +3,7 @@
 ## v0.5.7
 - App details: buttons in groups (app, storage, files, info) with thin lines between, Cache and Data next to each other
 - Extract and Share show how far they are while copying; Share reuses an earlier extract or share of the same version, and Extract doesn't save it twice
+- Fixes: split apps are saved as .apks again, not .apks.zip
 - Block all trackers and force stop in Running show a spinner while working
 
 ## v0.5.6
