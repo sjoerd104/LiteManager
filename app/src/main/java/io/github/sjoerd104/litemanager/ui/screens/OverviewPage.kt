@@ -123,9 +123,6 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     LaunchedEffect(app.packageName, dexRead) {
         if (app.isInstalled) dexStatus = Dexopt.status(app.packageName) ?: "unknown"
     }
-    // Which button's action is running (its done message, or "Stop"): that button shows a spinner.
-    var working by remember { mutableStateOf<String?>(null) }
-    fun spinner(key: String): Float? = if (working == key) -1f else null
     // Copying a big app for Extract or Share takes a moment: the button shows how far it is.
     var extractProgress by remember { mutableStateOf<Float?>(null) }
     var shareProgress by remember { mutableStateOf<Float?>(null) }
@@ -150,13 +147,11 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     fun perform(done: String?, action: suspend () -> CmdResult) {
         if (busy) return
         busy = true
-        working = done ?: "Stop"
         scope.launch {
             val r = action()
             vm.reload(app.packageName)
             vm.refreshRunning()
             busy = false
-            working = null
             snackbar.showSnackbar(if (r.isSuccess) done ?: r.message else "Failed: ${r.message}")
         }
     }
@@ -218,11 +213,11 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                         }
                     }
                     item {
-                        RoundAction(Icons.Rounded.StopCircle, "Stop", { perform(null) { PackageActions.forceStop(app.packageName) } }, enabled = !busy, progress = spinner("Stop"))
+                        RoundAction(Icons.Rounded.StopCircle, "Stop", { perform(null) { PackageActions.forceStop(app.packageName) } }, enabled = !busy)
                     }
                     item {
                         if (frozen) {
-                            RoundAction(Icons.Rounded.WbSunny, "Unfreeze", { perform("Unfrozen") { PackageActions.unfreeze(app.packageName, user) } }, enabled = !busy, progress = spinner("Unfrozen"))
+                            RoundAction(Icons.Rounded.WbSunny, "Unfreeze", { perform("Unfrozen") { PackageActions.unfreeze(app.packageName, user) } }, enabled = !busy)
                         } else {
                             RoundAction(Icons.Rounded.AcUnit, "Freeze", {
                                 val freeze = suspend { PackageActions.freeze(app.packageName, user) }
@@ -231,7 +226,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                 } else {
                                     perform("Frozen", freeze)
                                 }
-                            }, enabled = !busy, progress = spinner("Frozen"))
+                            }, enabled = !busy)
                         }
                     }
                     item {
@@ -252,7 +247,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                     "Uninstalled",
                                 ) { PackageActions.uninstall(app.packageName, app.isSystem) }
                             }
-                        }, enabled = !busy, progress = spinner(if (isClone) "Clone removed" else "Uninstalled"), danger = true)
+                        }, enabled = !busy, danger = true)
                     }
                     if (app.isUpdatedSystem && !isClone) {
                         item {
@@ -264,12 +259,12 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                     "Uninstall updates",
                                     "Updates uninstalled",
                                 ) { PackageActions.uninstallUpdates(app.packageName) }
-                            }, enabled = !busy, progress = spinner("Updates uninstalled"), danger = true)
+                            }, enabled = !busy, danger = true)
                         }
                     }
                     item { GroupDivider() }
                     item {
-                        RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy, progress = spinner("Cache cleared"))
+                        RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy)
                     }
                     item {
                         RoundAction(Icons.Rounded.DeleteSweep, "Data", {
@@ -279,7 +274,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                 "Clear data",
                                 "Data cleared",
                             ) { PackageActions.clearData(app.packageName, user) }
-                        }, enabled = !busy, progress = spinner("Data cleared"))
+                        }, enabled = !busy)
                     }
                     item {
                         RoundAction(Icons.Rounded.Speed, "Optimise", { showDexopt = true }, enabled = batch == null)
@@ -339,7 +334,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                     }
                 } else {
                     item {
-                        RoundAction(Icons.Rounded.RestoreFromTrash, "Restore", { perform("Restored") { PackageActions.restore(app.packageName) } }, enabled = !busy, progress = spinner("Restored"))
+                        RoundAction(Icons.Rounded.RestoreFromTrash, "Restore", { perform("Restored") { PackageActions.restore(app.packageName) } }, enabled = !busy)
                     }
                 }
             }

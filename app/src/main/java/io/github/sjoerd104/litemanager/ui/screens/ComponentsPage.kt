@@ -2,7 +2,6 @@ package io.github.sjoerd104.litemanager.ui.screens
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import io.github.sjoerd104.litemanager.ui.components.workingThumb
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -186,7 +185,6 @@ fun ComponentsPage(packageName: String) {
                         Switch(
                             checked = !c.isBlocked,
                             enabled = busy == null && !c.blockedByOther,
-                            thumbContent = workingThumb(busy == c.className),
                             onCheckedChange = { allow ->
                                 busy = c.className
                                 scope.launch {
