@@ -2,6 +2,7 @@
 
 ## v0.5.7
 - App details: buttons in groups (app, storage, files, info) with thin lines between, Cache and Data next to each other
+- Extract and Share show how far they are while copying the app
 
 ## v0.5.6
 - Optimise apps (dexopt): per app in app details (like Android at night, full, or undo), for selected apps, or all apps at once in Settings > Tools (keeps running with the screen off, screen stays on while LiteManager is open)

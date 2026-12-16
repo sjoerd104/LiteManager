@@ -44,23 +44,41 @@ object ApkTools {
         return listOfNotNull(ai.sourceDir).map(::File) + ai.splitSourceDirs.orEmpty().map(::File)
     }
 
-    /** Writes the APK (or an .apks zip of base + splits) to [out]. */
-    private fun writeApp(files: List<File>, out: OutputStream) {
+    /** Writes the APK (or an .apks zip of base + splits) to [out]. [onProgress] gets 0..1. */
+    private fun writeApp(files: List<File>, out: OutputStream, onProgress: (Float) -> Unit) {
+        val total = files.sumOf { it.length() }.coerceAtLeast(1)
+        var done = 0L
+        var shown = -1
+        fun copy(f: File, to: OutputStream) = f.inputStream().use { input ->
+            val buf = ByteArray(256 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                to.write(buf, 0, n)
+                done += n
+                // Only whole percents, so the screen isn't asked to redraw thousands of times.
+                val pct = (done * 100 / total).toInt()
+                if (pct != shown) {
+                    shown = pct
+                    onProgress(pct / 100f)
+                }
+            }
+        }
         if (files.size == 1) {
-            files[0].inputStream().use { it.copyTo(out) }
+            copy(files[0], out)
             return
         }
         ZipOutputStream(out).use { zip ->
             files.forEachIndexed { i, f ->
                 zip.putNextEntry(ZipEntry(if (i == 0) "base.apk" else f.name))
-                f.inputStream().use { it.copyTo(zip) }
+                copy(f, zip)
                 zip.closeEntry()
             }
         }
     }
 
     /** Saves the app to Downloads/LiteManager. Returns the file name. */
-    suspend fun extract(context: Context, app: AppInfo): String = withContext(Dispatchers.IO) {
+    suspend fun extract(context: Context, app: AppInfo, onProgress: (Float) -> Unit = {}): String = withContext(Dispatchers.IO) {
         val files = apkFiles(context, app.packageName)
         val name = exportName(app, files.size > 1)
         val values = ContentValues().apply {
@@ -73,7 +91,7 @@ object ApkTools {
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: error("Couldn't create the file in Downloads")
         try {
-            resolver.openOutputStream(uri)!!.use { writeApp(files, it) }
+            resolver.openOutputStream(uri)!!.use { writeApp(files, it, onProgress) }
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
@@ -85,11 +103,11 @@ object ApkTools {
     }
 
     /** Share sheet with the APK (copied to our cache, shared through FileProvider). */
-    suspend fun shareIntent(context: Context, app: AppInfo): Intent = withContext(Dispatchers.IO) {
+    suspend fun shareIntent(context: Context, app: AppInfo, onProgress: (Float) -> Unit = {}): Intent = withContext(Dispatchers.IO) {
         val files = apkFiles(context, app.packageName)
         val dir = File(context.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
         val file = File(dir, exportName(app, files.size > 1))
-        file.outputStream().use { writeApp(files, it) }
+        file.outputStream().use { writeApp(files, it, onProgress) }
         val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND)
             .setType(if (files.size > 1) "application/zip" else MIME_APK)

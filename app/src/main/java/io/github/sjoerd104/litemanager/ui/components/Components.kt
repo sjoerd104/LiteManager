@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -277,6 +279,8 @@ fun RoundAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     danger: Boolean = false,
+    /** Shows a ring instead of the icon while working: 0..1, or below 0 when the amount isn't known. */
+    progress: Float? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     Column(
@@ -285,13 +289,25 @@ fun RoundAction(
     ) {
         Surface(
             onClick = onClick,
-            enabled = enabled,
+            enabled = enabled && progress == null,
             shape = CircleShape,
             color = if (danger) cs.errorContainer else cs.secondaryContainer,
             contentColor = if (danger) cs.onErrorContainer else cs.onSecondaryContainer,
             modifier = Modifier.size(52.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label) }
+            Box(contentAlignment = Alignment.Center) {
+                when {
+                    progress == null -> Icon(icon, contentDescription = label)
+                    progress < 0f -> CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 3.dp, color = LocalContentColor.current)
+                    else -> CircularProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.size(26.dp),
+                        strokeWidth = 3.dp,
+                        color = LocalContentColor.current,
+                        trackColor = LocalContentColor.current.copy(alpha = 0.2f),
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(

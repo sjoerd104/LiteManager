@@ -123,6 +123,9 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     LaunchedEffect(app.packageName, dexRead) {
         if (app.isInstalled) dexStatus = Dexopt.status(app.packageName) ?: "unknown"
     }
+    // Copying a big app for Extract or Share takes a moment: the button shows how far it is.
+    var extractProgress by remember { mutableStateOf<Float?>(null) }
+    var shareProgress by remember { mutableStateOf<Float?>(null) }
     val copies = running.filter { it.packageName == app.packageName }.sortedBy { it.userId }
     var processesOpen by rememberSaveable { mutableStateOf(false) }
     val procArrow by animateFloatAsState(if (processesOpen) 180f else 0f, label = "procArrow")
@@ -290,19 +293,30 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                     item {
                         RoundAction(Icons.Rounded.Download, "Extract", {
                             scope.launch {
-                                val msg = runCatching { "Saved to Downloads/LiteManager/" + ApkTools.extract(context, app) }
-                                    .getOrElse { "Extract failed: ${it.message}" }
+                                extractProgress = 0f
+                                val msg = try {
+                                    runCatching { "Saved to Downloads/LiteManager/" + ApkTools.extract(context, app) { extractProgress = it } }
+                                        .getOrElse { "Extract failed: ${it.message}" }
+                                } finally {
+                                    extractProgress = null
+                                }
                                 snackbar.showSnackbar(msg)
                             }
-                        })
+                        }, enabled = shareProgress == null, progress = extractProgress)
                     }
                     item {
                         RoundAction(Icons.Rounded.Share, "Share", {
                             scope.launch {
-                                runCatching { context.startActivity(ApkTools.shareIntent(context, app)) }
+                                shareProgress = 0f
+                                val intent = try {
+                                    runCatching { ApkTools.shareIntent(context, app) { shareProgress = it } }
+                                } finally {
+                                    shareProgress = null
+                                }
+                                intent.mapCatching { context.startActivity(it) }
                                     .onFailure { snackbar.showSnackbar("Share failed: ${it.message}") }
                             }
-                        })
+                        }, enabled = extractProgress == null, progress = shareProgress)
                     }
                     item { GroupDivider() }
                     item { RoundAction(Icons.AutoMirrored.Rounded.Subject, "Logs", onOpenLogs) }
