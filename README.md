@@ -13,7 +13,8 @@ LiteManager does a small set of things well, without the extras: no file manager
 no terminal, no code editor.
 
 ## Features
-- **Apps**: search, filters (user / system / frozen / uninstalled / unused for 30+ days) and
+- **Apps**: search, filters (user / system / frozen / uninstalled / unused for 30+ days / blocked /
+  bloatware by safety level) and
   sorting (name, last updated, install date, size), details, bloatware info from android-debloat-list
 - **Actions**: force stop, clear cache or data, freeze, uninstall (system apps too, restorable),
   uninstall updates of system apps; for one app or many selected apps at once. Clear the cache
@@ -29,7 +30,7 @@ no terminal, no code editor.
 - **Storage and usage**: app/data/cache size, last used, Wi-Fi and mobile data per app; sort by size
 - **Export/import setup**: all settings and blocks to one file, e.g. for after a clean flash
 - **Running apps and processes** with memory, force stop and kill
-- **Wakelocks** while the screen is off, per app and per tag, plus kernel wakelocks: Android's own count, since last full charge or since reset
+- **Wakelocks** while the screen is off, per app and per tag, plus kernel wakelocks, deep sleep % and the alarms that woke the phone: Android's own count, since last full charge or since reset
 - **APK tools**: install .apk / .apks / .xapk / .apkm, extract, share
 - **Backup & restore**: APK, data, optional external data and OBB, permissions, battery and
   background settings, device ID; batch backup and restore, to internal storage or any folder

@@ -1,5 +1,7 @@
 # Changelog
 
+## v0.5.7
+
 ## v0.5.6
 - Optimise apps (dexopt): per app in app details (like Android at night, full, or undo), for selected apps, or all apps at once in Settings > Tools (keeps running with the screen off, screen stays on while LiteManager is open)
 - Tasks that take a while show how long they've been running, can be stopped (bar or notification), and send a notification when they're done
