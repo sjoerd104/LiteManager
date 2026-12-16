@@ -82,4 +82,14 @@ object TagNames {
         }
         return Name(name, hint)
     }
+
+    /** "*walarm*:com.whatsapp.action.HOURLY_CRON" → "HOURLY_CRON" / "Alarm • com.whatsapp.action". */
+    fun describeAlarm(tag: String): Name {
+        val t = tag.removePrefix("*walarm*:").removePrefix("*alarm*:")
+        // Component names (pkg/.Class) and intent actions both end in the interesting part.
+        val body = t.substringAfter('/', t)
+        val cut = body.lastIndexOf('.')
+        return if (cut in 1 until body.lastIndex) Name(body.substring(cut + 1), "Alarm • " + t.substring(0, t.length - (body.length - cut)))
+        else Name(t, "Alarm")
+    }
 }

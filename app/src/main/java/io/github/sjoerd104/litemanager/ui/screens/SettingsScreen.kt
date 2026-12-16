@@ -117,6 +117,8 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
     var setupBusy by remember { mutableStateOf(false) }
     var clearCaches by remember { mutableStateOf(false) }
     var optimiseAll by remember { mutableStateOf(false) }
+    val batch by vm.batch.collectAsStateWithLifecycle()
+    val optimising = batch?.title == "Optimise all apps"
     val exportSetup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -369,8 +371,16 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                 }
             }
             item(key = "optimise-all") {
-                GroupTile(4, 7, onClick = { optimiseAll = true }) {
-                    TileRow("Optimise all apps", subtitle = "Run Android's nightly app optimisation (dexopt) now", icon = Icons.Rounded.Speed)
+                GroupTile(4, 7, onClick = { if (optimising) vm.stopBatch() else optimiseAll = true }) {
+                    TileRow(
+                        "Optimise all apps",
+                        subtitle = when {
+                            optimising && batch?.stopping == true -> "Stopping…"
+                            optimising -> "Running. Tap to stop"
+                            else -> "Run Android's nightly app optimisation (dexopt) now"
+                        },
+                        icon = Icons.Rounded.Speed,
+                    )
                 }
             }
             item(key = "setup-export") {

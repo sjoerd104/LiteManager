@@ -80,6 +80,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Stop button in the batch progress notification -->
+        <receiver
+            android:name=".data.BatchStopReceiver"
+            android:exported="false" />
+
         <!-- After a self-update: a notification to open the new version, in case it didn't start -->
         <receiver
             android:name=".UpdatedReceiver"

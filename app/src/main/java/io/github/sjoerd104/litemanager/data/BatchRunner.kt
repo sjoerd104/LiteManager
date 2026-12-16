@@ -39,6 +39,8 @@ data class BatchProgress(
     val current: String,
     val startedAt: Long = System.currentTimeMillis(),
     val keepAwake: Boolean = false,
+    /** Stop was asked: the batch ends after the current item. */
+    val stopping: Boolean = false,
 )
 
 /**
@@ -61,6 +63,21 @@ object BatchRunner {
     val results: SharedFlow<String> = _results.asSharedFlow()
 
     val isRunning get() = _progress.value != null
+
+    @Volatile private var stopAsked = false
+    @Volatile private var onStop: (suspend () -> Unit)? = null
+
+    /**
+     * Stops the running batch after the item it's working on (never halfway through one, so
+     * a backup or restore is never left half done). A long single job (optimising all apps)
+     * is asked to stop right away.
+     */
+    fun stop() {
+        if (!isRunning || stopAsked) return
+        stopAsked = true
+        _progress.value = _progress.value?.copy(stopping = true)
+        onStop?.let { hook -> scope.launch { runCatching { hook() } } }
+    }
 
     /** Tasks that ran at least this long get a "done" notification. */
     private const val LONG_TASK_MS = 30_000L
@@ -106,10 +123,13 @@ object BatchRunner {
         work: suspend (T) -> CmdResult,
         after: suspend () -> Unit = {},
         keepAwake: Boolean = false,
+        stopNow: (suspend () -> Unit)? = null,
     ): Boolean {
         if (items.isEmpty() || isRunning) return false
         val app = context.applicationContext
         val started = System.currentTimeMillis()
+        stopAsked = false
+        onStop = stopNow
         _progress.value = BatchProgress(title, doing, 0, items.size, label(items.first()), started, keepAwake)
         scope.launch {
             // Keeps the CPU running with the screen off, so a long job doesn't pause when the
@@ -127,9 +147,14 @@ object BatchRunner {
             val failed = mutableListOf<String>()
             val notes = mutableListOf<String>()
             var skipped = 0
-            items.forEachIndexed { i, item ->
+            var handled = 0
+            for ((i, item) in items.withIndex()) {
+                if (stopAsked) break
                 _progress.value = BatchProgress(title, doing, i, items.size, label(item), started, keepAwake)
                 val r = runCatching { work(item) }.getOrElse { CmdResult(1, emptyList(), listOf(it.message ?: it.toString())) }
+                // A job stopped on request isn't a failure.
+                if (stopAsked && stopNow != null && !r.isSuccess) break
+                handled++
                 if (!r.isSuccess) {
                     failed += if (items.size == 1) "${label(item)} (${r.message})" else label(item)
                     Log.w("LiteManager", "$title failed for ${label(item)}: ${r.message}")
@@ -141,15 +166,22 @@ object BatchRunner {
                         ?.let { notes += "${label(item)}: $it" }
                 }
             }
+            val stopped = stopAsked
             _progress.value = BatchProgress(title, doing, items.size, items.size, "", started, keepAwake)
             runCatching { after() }
             _progress.value = null
+            onStop = null
             runCatching { wakeLock?.release() }
-            val ok = items.size - failed.size
+            val ok = handled - failed.size
             val done = ok - skipped
             val skippedNote = if (skipped > 0) ", $skipped unchanged" else ""
-            val summary = if (failed.isEmpty()) "$title: done for $done app${if (done == 1) "" else "s"}$skippedNote"
-            else "$title: $done done$skippedNote, failed for ${failed.joinToString()}"
+            val summary = when {
+                stopped && items.size == 1 -> "$title: stopped"
+                stopped -> "$title: stopped after $done of ${items.size}$skippedNote" +
+                    if (failed.isEmpty()) "" else ", failed for ${failed.joinToString()}"
+                failed.isEmpty() -> "$title: done for $done app${if (done == 1) "" else "s"}$skippedNote"
+                else -> "$title: $done done$skippedNote, failed for ${failed.joinToString()}"
+            }
             val message = if (notes.isEmpty()) summary else "$summary. ${notes.joinToString("; ")}"
             _results.tryEmit(message)
             // Long tasks also say they're done in a notification, for when you've walked away.
@@ -200,6 +232,7 @@ class BatchService : Service() {
             .setContentText(
                 p?.let {
                     when {
+                        it.stopping -> "Stopping after ${it.current}…"
                         it.current.isEmpty() -> "Finishing…"
                         it.total == 1 -> "${it.doing} ${it.current}"
                         else -> "${it.doing} ${it.current} (${it.done + 1}/${it.total})"
@@ -214,6 +247,14 @@ class BatchService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
+            .apply {
+                if (p != null && !p.stopping && p.current.isNotEmpty()) {
+                    val stop = PendingIntent.getBroadcast(
+                        this@BatchService, 2, Intent(this@BatchService, BatchStopReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    addAction(Notification.Action.Builder(null, "Stop", stop).build())
+                }
+            }
             .build()
     }
 
@@ -221,4 +262,9 @@ class BatchService : Service() {
         const val CHANNEL = "batch"
         const val ID = 4301
     }
+}
+
+/** The notification's Stop button. */
+class BatchStopReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = BatchRunner.stop()
 }

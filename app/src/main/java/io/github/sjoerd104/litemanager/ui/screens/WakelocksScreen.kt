@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.wakelocks.alarmParts
+import io.github.sjoerd104.litemanager.wakelocks.ALARM_UID
 import io.github.sjoerd104.litemanager.wakelocks.SCREEN_OFF_AWAKE_KEY
 import io.github.sjoerd104.litemanager.wakelocks.SCREEN_OFF_KEY
 import io.github.sjoerd104.litemanager.wakelocks.wakeKey
@@ -130,17 +132,33 @@ private val SYSTEM_UIDS = mapOf(
     1073 to "Network stack", 2000 to "Shell",
 )
 
+/** (package, display name) for a uid, clones included. [hint]: package name to use when the uid has several. */
+private fun appName(context: Context, uid: Int, apps: Map<String, AppInfo>, userLabel: (Int) -> String, hint: String? = null): Pair<String?, String> {
+    // An app clone (user 997 etc.) has the same app id as the main app, so look the
+    // package up through the main user's uid; asking for another user's uid can fail.
+    val user = uid / 100_000
+    val appUid = uid % 100_000
+    val pkg = hint?.takeIf { apps.containsKey(it) }
+        ?: runCatching { context.packageManager.getPackagesForUid(appUid)?.firstOrNull() }.getOrNull()
+    val base = pkg?.let { apps[it]?.label } ?: SYSTEM_UIDS[appUid] ?: pkg ?: "UID $uid"
+    return pkg to if (user != 0) "$base (${userLabel(user)})" else base
+}
+
+/** Alarms that woke the phone, per app, most wake-ups first. */
+private fun alarmGroups(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> =
+    stats.entries.filter { keyUid(it.key) == ALARM_UID && it.value.count > 0 }
+        .mapNotNull { e -> alarmParts(e.key)?.let { (uid, pkg, tag) -> Triple(uid, pkg, tag to e.value) } }
+        .groupBy { it.first }
+        .map { (uid, rows) ->
+            val (pkg, name) = appName(context, uid, apps, userLabel, hint = rows.first().second)
+            val tags = rows.map { it.third }.sortedByDescending { it.second.count }
+            WakeGroup(uid, pkg, name, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
+        }.sortedByDescending { it.total.count }
+
 private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> {
-    val pm = context.packageManager
     val stuckKeys = StuckCounts.find(stats)
     return stats.entries.filter { keyUid(it.key) >= 0 }.groupBy { keyUid(it.key) }.map { (uid, entries) ->
-        // An app clone (user 997 etc.) has the same app id as the main app, so look the
-        // package up through the main user's uid; asking for another user's uid can fail.
-        val user = uid / 100_000
-        val appUid = uid % 100_000
-        val pkg = runCatching { pm.getPackagesForUid(appUid)?.firstOrNull() }.getOrNull()
-        val base = pkg?.let { apps[it]?.label } ?: SYSTEM_UIDS[appUid] ?: pkg ?: "UID $uid"
-        val name = if (user != 0) "$base (${userLabel(user)})" else base
+        val (pkg, name) = appName(context, uid, apps, userLabel)
         val stuck = entries.filter { it.key in stuckKeys }.map { keyTag(it.key) }.toSet()
         // Real tags first (biggest first), stuck ones at the end.
         val tags = entries.map { keyTag(it.key) to it.value }.sortedWith(compareBy<Pair<String, WakeStat>> { it.first in stuck }.thenByDescending { it.second.ms })
@@ -263,6 +281,8 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
         }
         val groups = remember(stats, apps) { stats?.let { group(context, it, byPkg, vm::userLabel) }.orEmpty() }
         val kernel = remember(stats) { stats?.let(::kernelRows).orEmpty() }
+        val alarms = remember(stats, apps) { stats?.let { alarmGroups(context, it, byPkg, vm::userLabel) }.orEmpty() }
+        val maxWakes = alarms.maxOfOrNull { it.total.count }?.coerceAtLeast(1) ?: 1
         // All app wakelocks together, as the kernel saw them (overlaps counted once).
         val allApps = stats?.get(wakeKey(KERNEL_UID, ALL_APPS_KERNEL_TAG))?.ms
         val maxMs = groups.maxOfOrNull { it.total.ms }?.coerceAtLeast(1L) ?: 1L
@@ -284,11 +304,11 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                 }
                 item(key = "view") {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        listOf("Apps", "Kernel").forEachIndexed { i, t ->
+                        listOf("Apps", "Kernel", "Alarms").forEachIndexed { i, t ->
                             SegmentedButton(
                                 selected = view == i,
                                 onClick = { view = i; expanded = null },
-                                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                                shape = SegmentedButtonDefaults.itemShape(i, 3),
                             ) { Text(t, maxLines = 1) }
                         }
                     }
@@ -307,13 +327,21 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                                     InfoRow("Kept awake by apps", formatMs(allApps ?: groups.sumOf { it.total.ms }))
                                     InfoRow("Wakelocks", groups.sumOf { it.total.count }.toString())
                                     InfoRow("Apps", groups.count { it.total.ms > 0 }.toString())
-                                } else {
+                                } else if (view == 1) {
                                     InfoRow("Kernel wakelocks", kernel.size.toString())
                                     InfoRow("Times held", kernel.sumOf { it.second.count }.toString())
+                                } else {
+                                    InfoRow("Woken by alarms", "${alarms.sumOf { it.total.count }}×")
+                                    InfoRow("Apps", alarms.size.toString())
                                 }
                                 Text(
-                                    "Only while the screen was off. Wakelocks while you use the phone aren't counted. " +
-                                        "Kernel wakelocks overlap each other, so they don't add up.",
+                                    if (view == 2) {
+                                        "Alarms that woke the phone from sleep. Android counts these since the phone started" +
+                                            (if (range == WakeRange.Unplug) "." else "; this shows the change.")
+                                    } else {
+                                        "Only while the screen was off. Wakelocks while you use the phone aren't counted. " +
+                                            "Kernel wakelocks overlap each other, so they don't add up."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
@@ -330,7 +358,39 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                         }
                     }
                 }
-                if (stats != null && view == 1) {
+                if (stats != null && view == 2) {
+                    item(key = "alarm-label") { SectionLabel("By app", trailing = "wake-ups") }
+                    if (alarms.isEmpty()) {
+                        item(key = "alarm-empty") {
+                            Text(
+                                "Nothing yet. Alarm wake-ups are counted from the first reading after updating LiteManager.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+                    itemsIndexed(alarms, key = { _, g -> "alarm-${range.name}-${g.uid}" }) { i, g ->
+                        WakeGroupTile(
+                            vm = vm,
+                            g = g,
+                            index = i,
+                            count = alarms.size,
+                            fraction = g.total.count.toFloat() / maxWakes,
+                            expanded = expanded == g.uid,
+                            onToggle = { toggle(g.uid, "alarm-${range.name}-${g.uid}") },
+                            onOpenApp = onOpenApp,
+                            onCopyTag = { tag ->
+                                scope.launch {
+                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("alarm tag", tag)))
+                                    snackbar.showSnackbar("Tag copied")
+                                }
+                            },
+                            alarms = true,
+                            modifier = Modifier.animateItem(placementSpec = null),
+                        )
+                    }
+                } else if (stats != null && view == 1) {
                     item(key = "kernel-label") { SectionLabel("Kernel", trailing = "drivers and hardware") }
                     if (kernel.isEmpty()) {
                         item(key = "kernel-empty") {
@@ -403,6 +463,8 @@ private fun WakeGroupTile(
     onOpenApp: (String) -> Unit,
     onCopyTag: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Alarm wake-ups: count first, sorted by count. */
+    alarms: Boolean = false,
 ) {
     val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "arrow")
     val bar by animateFloatAsState(fraction, label = "bar")
@@ -427,8 +489,11 @@ private fun WakeGroupTile(
             Column(Modifier.weight(1f)) {
                 Text(g.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (g.total.ms == 0L && g.stuck.isNotEmpty()) "Stuck count only • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}"
-                    else "${formatMs(g.total.ms)} • ${g.total.count}× • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}",
+                    when {
+                        alarms -> "${g.total.count} wake-up${if (g.total.count == 1) "" else "s"} • ${g.tags.size} alarm${if (g.tags.size == 1) "" else "s"}"
+                        g.total.ms == 0L && g.stuck.isNotEmpty() -> "Stuck count only • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}"
+                        else -> "${formatMs(g.total.ms)} • ${g.total.count}× • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -443,7 +508,8 @@ private fun WakeGroupTile(
             var showAll by remember { mutableStateOf(false) }
             Column(Modifier.padding(top = 12.dp)) {
                 // The tags sit in an inset block; each bar is relative to the app's biggest tag.
-                val top = g.tags.filter { it.first !in g.stuck }.maxOfOrNull { it.second.ms }?.coerceAtLeast(1L) ?: 1L
+                val top = g.tags.filter { it.first !in g.stuck }.maxOfOrNull { if (alarms) it.second.count.toLong() else it.second.ms }?.coerceAtLeast(1L) ?: 1L
+                fun share(st: WakeStat) = (if (alarms) st.count.toFloat() else st.ms.toFloat()) / top
                 val first = g.tags.take(TAG_PREVIEW)
                 val rest = g.tags.drop(TAG_PREVIEW)
                 Column(
@@ -451,12 +517,12 @@ private fun WakeGroupTile(
                         .padding(vertical = 4.dp),
                 ) {
                     first.forEachIndexed { n, (tag, stat) ->
-                        TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }, Modifier.rollIn(n), stuck = tag in g.stuck)
+                        TagRow(tag, stat, share(stat), onCopy = { onCopyTag(tag) }, Modifier.rollIn(n), stuck = tag in g.stuck, alarm = alarms)
                     }
                     if (rest.isNotEmpty()) {
                         AnimatedVisibility(showAll, enter = Expand.enter, exit = Expand.exit) {
                             Column {
-                                rest.forEach { (tag, stat) -> TagRow(tag, stat, stat.ms.toFloat() / top, onCopy = { onCopyTag(tag) }, stuck = tag in g.stuck) }
+                                rest.forEach { (tag, stat) -> TagRow(tag, stat, share(stat), onCopy = { onCopyTag(tag) }, stuck = tag in g.stuck, alarm = alarms) }
                             }
                         }
                         TextButton(
@@ -488,8 +554,15 @@ private fun TagRow(
     modifier: Modifier = Modifier,
     stuck: Boolean = false,
     kernel: Boolean = false,
+    alarm: Boolean = false,
 ) {
-    val described = remember(tag, kernel) { if (kernel) TagNames.describeKernel(tag) else TagNames.describe(tag) }
+    val described = remember(tag, kernel, alarm) {
+        when {
+            kernel -> TagNames.describeKernel(tag)
+            alarm -> TagNames.describeAlarm(tag)
+            else -> TagNames.describe(tag)
+        }
+    }
     // A stuck count is shown for what it is, without a bar, and doesn't count anywhere.
     val name = if (stuck) described.copy(detail = "Stuck count, not real: left out of the totals") else described
     Row(
@@ -511,12 +584,12 @@ private fun TagRow(
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                formatMs(stat.ms),
+                if (alarm) "${stat.count}×" else formatMs(stat.ms),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (stuck) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
                 textDecoration = if (stuck) TextDecoration.LineThrough else null,
             )
-            if (stat.count > 0) {
+            if (!alarm && stat.count > 0) {
                 Text("${stat.count}×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

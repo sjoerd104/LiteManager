@@ -402,7 +402,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         work = { io.github.sjoerd104.litemanager.root.Dexopt.all() },
         after = {},
         keepAwake = true,
+        stopNow = { io.github.sjoerd104.litemanager.root.Dexopt.cancelAll() },
     )
+
+    fun stopBatch() = BatchRunner.stop()
 
     fun runBatch(action: BatchAction): Boolean {
         val self = getApplication<Application>().packageName

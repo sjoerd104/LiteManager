@@ -1,5 +1,9 @@
 package io.github.sjoerd104.litemanager.ui.components
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
+import io.github.sjoerd104.litemanager.data.BatchRunner
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,7 +31,7 @@ import io.github.sjoerd104.litemanager.data.BatchProgress
  * progress of the running batch.
  */
 @Composable
-fun SelectionActionBar(progress: BatchProgress?, actions: LazyListScope.() -> Unit) {
+fun SelectionActionBar(progress: BatchProgress?, onStop: () -> Unit = BatchRunner::stop, actions: LazyListScope.() -> Unit) {
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -43,17 +47,26 @@ fun SelectionActionBar(progress: BatchProgress?, actions: LazyListScope.() -> Un
                 )
             } else {
                 val p = progress ?: return@AnimatedContent
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Text(
-                        if (p.current.isEmpty()) "Finishing…" else "${p.doing} ${p.current} (${p.done + 1}/${p.total})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    LinearWavyProgressIndicator(
-                        progress = { if (p.total == 0) 0f else p.done.toFloat() / p.total },
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    )
+                Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Text(
+                            when {
+                                p.stopping -> "Stopping after ${p.current}…"
+                                p.current.isEmpty() -> "Finishing…"
+                                else -> "${p.doing} ${p.current} (${p.done + 1}/${p.total})"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        LinearWavyProgressIndicator(
+                            progress = { if (p.total == 0) 0f else p.done.toFloat() / p.total },
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        )
+                    }
+                    if (!p.stopping && p.current.isNotEmpty()) {
+                        TextButton(onClick = onStop) { Text("Stop") }
+                    }
                 }
             }
         }

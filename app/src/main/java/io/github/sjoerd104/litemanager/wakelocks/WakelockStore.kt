@@ -22,10 +22,15 @@ object WakelockStore {
     /** Only the lines we need, so the big dump never goes through the pipe. */
     private const val COMMAND = """dumpsys batterystats --charged | grep -E '^  (Time on battery:|Time on battery screen off:|Start clock time:|Wake lock |Kernel Wake lock )'"""
 
+    /** Only the "Alarm Stats:" part of the alarm dump (alarms that woke the phone). */
+    private const val ALARM_COMMAND = """dumpsys alarm | sed -n '/^  Alarm Stats:/,/^[^ ]/p'"""
+
     suspend fun readNow(): Snapshot? {
         val r = Root.exec(COMMAND)
         if (r.out.isEmpty()) return null
-        return WakelockParser.parse(r.out, System.currentTimeMillis())
+        val snap = WakelockParser.parse(r.out, System.currentTimeMillis())
+        val alarms = AlarmStatsParser.parse(Root.exec(ALARM_COMMAND).out)
+        return if (alarms.isEmpty()) snap else snap.copy(stats = snap.stats + alarms)
     }
 
     data class Battery(val level: Int, val plugged: Boolean, val full: Boolean)

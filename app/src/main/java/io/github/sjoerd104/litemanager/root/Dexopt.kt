@@ -48,6 +48,9 @@ object Dexopt {
      */
     suspend fun all(): CmdResult = checked(apart("cmd package bg-dexopt-job"))
 
+    /** Stops a running [all]; it then returns early. */
+    suspend fun cancelAll(): CmdResult = Root.exec("cmd package bg-dexopt-job --cancel")
+
     /** `cmd package compile` can print "Failure: …" and still exit 0. */
     private fun checked(r: CmdResult): CmdResult =
         if (r.isSuccess && r.out.any { it.startsWith("Failure") || it.startsWith("Error") }) CmdResult(1, r.out, r.err) else r

@@ -21,6 +21,22 @@ const val TOTALS_UID = -3
 val SCREEN_OFF_KEY = wakeKey(TOTALS_UID, "screenOff")
 val SCREEN_OFF_AWAKE_KEY = wakeKey(TOTALS_UID, "screenOffAwake")
 
+/**
+ * Pseudo uid for alarms that woke the phone: tag "<app uid>|<package>|<alarm tag>", count =
+ * wake-ups, ms = time spent handling them. Android counts these since boot, not since its
+ * battery stats reset.
+ */
+const val ALARM_UID = -4
+
+fun alarmKey(uid: Int, pkg: String, tag: String) = wakeKey(ALARM_UID, "$uid|$pkg|$tag")
+
+/** (app uid, package, alarm tag) of an [alarmKey]. */
+fun alarmParts(key: String): Triple<Int, String, String>? {
+    val p = keyTag(key).split('|', limit = 3)
+    if (p.size < 3) return null
+    return Triple(p[0].toIntOrNull() ?: return null, p[1], p[2])
+}
+
 /** The kernel wakelock that stands for all app (userspace) wakelocks together. */
 const val ALL_APPS_KERNEL_TAG = "PowerManagerService.WakeLocks"
 fun keyUid(key: String): Int = key.substringBefore('|').toIntOrNull() ?: -1
@@ -137,7 +153,8 @@ object LedgerMath {
     /** Change from [old] to [new]. If Android reset its counters in between, everything in [new] is new. */
     fun delta(old: Snapshot?, new: Snapshot): WakeMap {
         if (old == null) return emptyMap()
-        if (new.timeOnBatteryMs < old.timeOnBatteryMs) return new.stats.filterValues { !it.isZero }
+        // Android started its battery stats over: everything in [new] is new (except alarms).
+        val statsReset = new.timeOnBatteryMs < old.timeOnBatteryMs
         // Snapshots from before kernel wakelocks and screen-off totals were read have none:
         // the first one that has them is the starting point, not a change (else everything
         // since Android's reset would land in this one step).
@@ -146,7 +163,14 @@ object LedgerMath {
         for ((k, v) in new.stats) {
             val uid = keyUid(k)
             if (uid < 0 && uid !in oldPseudo) continue
-            val d = v - (old.stats[k] ?: WakeStat(0, 0))
+            if (uid == ALARM_UID) {
+                // Alarm counts have their own reset (reboot), not Android's battery stats one.
+                val o = old.stats[k]
+                val d = if (o == null || v.count < o.count) v else v - o
+                if (!d.isZero) out[k] = d
+                continue
+            }
+            val d = if (statsReset) v else v - (old.stats[k] ?: WakeStat(0, 0))
             if (!d.isZero) out[k] = d
         }
         return out
@@ -186,5 +210,53 @@ object StuckCounts {
     fun find(stats: WakeMap): Set<String> {
         val all = stats[wakeKey(KERNEL_UID, ALL_APPS_KERNEL_TAG)]?.ms ?: return emptySet()
         return stats.filter { (k, v) -> keyUid(k) >= 0 && v.ms > all + SLACK_MS }.keys
+    }
+}
+
+object AlarmStatsParser {
+    // "  u0a123:com.google.android.gms +2s884ms running, 23 wakeups:"
+    private val APP = Regex("""^ {2}(\S+?):(\S+) \+(\S+) running, (\d+) wakeups:""")
+    // "    +520ms 14 wakes 14 alarms, last -8m13s639ms:"
+    private val STAT = Regex("""^ {4}\+(\S+) (\d+) wakes (\d+) alarms""")
+    // "      *walarm*:com.oplus.oidt.hourly_timer"
+    private val TAG = Regex("""^ {6}(\S.*)$""")
+
+    /** The "Alarm Stats:" part of `dumpsys alarm`: alarms that woke the phone, per app and tag. */
+    fun parse(lines: List<String>): WakeMap {
+        val out = HashMap<String, WakeStat>()
+        var inStats = false
+        var app: Pair<Int, String>? = null
+        var pending: WakeStat? = null
+        for (line in lines) {
+            if (line.startsWith("  Alarm Stats:")) {
+                inStats = true
+                continue
+            }
+            if (!inStats) continue
+            if (line.isNotEmpty() && !line.startsWith("  ")) break
+            val appMatch = APP.find(line)
+            if (appMatch != null) {
+                val uid = WakelockParser.parseUid(appMatch.groupValues[1])
+                app = uid?.let { it to appMatch.groupValues[2] }
+                pending = null
+                continue
+            }
+            val statMatch = STAT.find(line)
+            if (statMatch != null) {
+                pending = WakeStat(WakelockParser.parseDuration(statMatch.groupValues[1]), statMatch.groupValues[2].toInt())
+                continue
+            }
+            val t = TAG.find(line)
+            val a = app
+            val st = pending
+            if (t != null && a != null && st != null) {
+                if (st.count > 0) {
+                    val key = alarmKey(a.first, a.second, t.groupValues[1].trim())
+                    out[key] = out[key]?.plus(st) ?: st
+                }
+                pending = null
+            }
+        }
+        return out
     }
 }

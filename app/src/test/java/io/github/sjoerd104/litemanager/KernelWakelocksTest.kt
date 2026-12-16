@@ -52,4 +52,49 @@ class KernelWakelocksTest {
         assertEquals("speed-profile (bg-dexopt)", Dexopt.parseStatus("status=speed-profile] [reason=bg-dexopt"))
         assertEquals("verify", Dexopt.parseStatus("status=verify"))
     }
+
+    // From Henk's `dumpsys alarm`, 14 Dec 2026.
+    private val alarmLines = listOf(
+        "  Alarm Stats:",
+        "  1000:com.oplus.powermonitor +1s115ms running, 24 wakeups:",
+        "    +520ms 14 wakes 14 alarms, last -8m13s639ms:",
+        "      *walarm*:com.oplus.oidt.hourly_timer",
+        "    +244ms 0 wakes 5 alarms, last -3h28m13s639ms:",
+        "      *alarm*:oplus.intent.action.ACTION_PWST_PERIODIC_UPDATE",
+        "  u0a415:com.whatsapp +3s67ms running, 2 wakeups:",
+        "    +40ms 2 wakes 13 alarms, last -1h:",
+        "      *walarm*:com.whatsapp.action.HOURLY_CRON",
+        "mWlVersionNum=20260114",
+        "  1000:android +1s running, 9 wakeups:",
+    )
+
+    @Test fun parsesAlarmWakeups() {
+        val m = io.github.sjoerd104.litemanager.wakelocks.AlarmStatsParser.parse(alarmLines)
+        val pm = io.github.sjoerd104.litemanager.wakelocks.alarmKey(1000, "com.oplus.powermonitor", "*walarm*:com.oplus.oidt.hourly_timer")
+        val wa = io.github.sjoerd104.litemanager.wakelocks.alarmKey(10415, "com.whatsapp", "*walarm*:com.whatsapp.action.HOURLY_CRON")
+        assertEquals(WakeStat(520, 14), m[pm])
+        assertEquals(WakeStat(40, 2), m[wa])
+        // Alarms that never woke the phone and anything after the section are left out.
+        assertEquals(2, m.size)
+        assertEquals(Triple(10415, "com.whatsapp", "*walarm*:com.whatsapp.action.HOURLY_CRON"), io.github.sjoerd104.litemanager.wakelocks.alarmParts(wa))
+    }
+
+    @Test fun alarmCountsSurviveBatteryStatsReset() {
+        val k = io.github.sjoerd104.litemanager.wakelocks.alarmKey(10415, "com.whatsapp", "x")
+        val old = Snapshot(0, 5000, mapOf(k to WakeStat(100, 10)))
+        // Battery stats reset (time on battery went down), alarm count kept going: only the change counts.
+        val new = Snapshot(1, 10, mapOf(k to WakeStat(150, 13)))
+        assertEquals(WakeStat(50, 3), LedgerMath.delta(old, new)[k])
+        // Reboot: the alarm count starts over, so the new value is all new.
+        val reboot = Snapshot(2, 20, mapOf(k to WakeStat(5, 1)))
+        assertEquals(WakeStat(5, 1), LedgerMath.delta(new, reboot)[k])
+    }
+
+    @Test fun alarmNames() {
+        val n = io.github.sjoerd104.litemanager.wakelocks.TagNames.describeAlarm("*walarm*:com.whatsapp.action.HOURLY_CRON")
+        assertEquals("HOURLY_CRON" to "Alarm • com.whatsapp.action", n.title to n.detail)
+        val c = io.github.sjoerd104.litemanager.wakelocks.TagNames.describeAlarm("*walarm*:com.oplus.olc/.service.AlarmService")
+        assertEquals("AlarmService", c.title)
+        assertEquals("CameraMonitor" to "Alarm", io.github.sjoerd104.litemanager.wakelocks.TagNames.describeAlarm("*walarm*:CameraMonitor").let { it.title to it.detail })
+    }
 }
