@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import io.github.sjoerd104.litemanager.MainActivity
 import io.github.sjoerd104.litemanager.R
@@ -26,8 +27,19 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Shown while a batch runs: [done] of [total], working on [current]. */
-data class BatchProgress(val title: String, val doing: String, val done: Int, val total: Int, val current: String)
+/**
+ * Shown while a batch runs: [done] of [total], working on [current]. [keepAwake]: the screen
+ * stays on while LiteManager is open (long system jobs like optimising all apps).
+ */
+data class BatchProgress(
+    val title: String,
+    val doing: String,
+    val done: Int,
+    val total: Int,
+    val current: String,
+    val startedAt: Long = System.currentTimeMillis(),
+    val keepAwake: Boolean = false,
+)
 
 /**
  * Runs one batch at a time (freeze 20 apps, back up 50 apps, …) in a process-wide scope, so it
@@ -50,6 +62,37 @@ object BatchRunner {
 
     val isRunning get() = _progress.value != null
 
+    /** Tasks that ran at least this long get a "done" notification. */
+    private const val LONG_TASK_MS = 30_000L
+    private const val DONE_CHANNEL = "done"
+    private const val DONE_ID = 4302
+
+    private fun notifyDone(app: Context, title: String, message: String, tookMs: Long) {
+        runCatching {
+            val nm = app.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(DONE_CHANNEL, "Finished tasks", NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(
+                app, 1, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            val min = tookMs / 60_000
+            val sec = (tookMs / 1000) % 60
+            val took = if (min > 0) "$min min $sec s" else "$sec s"
+            val text = "$message (took $took)"
+            nm.notify(
+                DONE_ID,
+                Notification.Builder(app, DONE_CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle("$title finished")
+                    .setContentText(text)
+                    .setStyle(Notification.BigTextStyle().bigText(text))
+                    .setAutoCancel(true)
+                    .setContentIntent(open)
+                    .build(),
+            )
+        }.onFailure { Log.w("LiteManager", "Done notification not shown", it) }
+    }
+
     /**
      * Starts a batch unless one is already running (then returns false). [work] runs for each
      * item in turn; [after] runs once at the end (refresh lists and the like).
@@ -62,11 +105,21 @@ object BatchRunner {
         label: (T) -> String,
         work: suspend (T) -> CmdResult,
         after: suspend () -> Unit = {},
+        keepAwake: Boolean = false,
     ): Boolean {
         if (items.isEmpty() || isRunning) return false
         val app = context.applicationContext
-        _progress.value = BatchProgress(title, doing, 0, items.size, label(items.first()))
+        val started = System.currentTimeMillis()
+        _progress.value = BatchProgress(title, doing, 0, items.size, label(items.first()), started, keepAwake)
         scope.launch {
+            // Keeps the CPU running with the screen off, so a long job doesn't pause when the
+            // phone goes to sleep (the screen itself may turn off).
+            val wakeLock = if (keepAwake) {
+                app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LiteManager:$title")
+                    .apply { setReferenceCounted(false); acquire(3 * 60 * 60 * 1000L) }
+            } else {
+                null
+            }
             // Root apps may grant themselves the notification permission instead of asking.
             Root.exec("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
             runCatching { app.startForegroundService(Intent(app, BatchService::class.java)) }
@@ -75,7 +128,7 @@ object BatchRunner {
             val notes = mutableListOf<String>()
             var skipped = 0
             items.forEachIndexed { i, item ->
-                _progress.value = BatchProgress(title, doing, i, items.size, label(item))
+                _progress.value = BatchProgress(title, doing, i, items.size, label(item), started, keepAwake)
                 val r = runCatching { work(item) }.getOrElse { CmdResult(1, emptyList(), listOf(it.message ?: it.toString())) }
                 if (!r.isSuccess) {
                     failed += if (items.size == 1) "${label(item)} (${r.message})" else label(item)
@@ -88,15 +141,20 @@ object BatchRunner {
                         ?.let { notes += "${label(item)}: $it" }
                 }
             }
-            _progress.value = BatchProgress(title, doing, items.size, items.size, "")
+            _progress.value = BatchProgress(title, doing, items.size, items.size, "", started, keepAwake)
             runCatching { after() }
             _progress.value = null
+            runCatching { wakeLock?.release() }
             val ok = items.size - failed.size
             val done = ok - skipped
             val skippedNote = if (skipped > 0) ", $skipped unchanged" else ""
             val summary = if (failed.isEmpty()) "$title: done for $done app${if (done == 1) "" else "s"}$skippedNote"
             else "$title: $done done$skippedNote, failed for ${failed.joinToString()}"
-            _results.tryEmit(if (notes.isEmpty()) summary else "$summary. ${notes.joinToString("; ")}")
+            val message = if (notes.isEmpty()) summary else "$summary. ${notes.joinToString("; ")}"
+            _results.tryEmit(message)
+            // Long tasks also say they're done in a notification, for when you've walked away.
+            val took = System.currentTimeMillis() - started
+            if (took >= LONG_TASK_MS) notifyDone(app, title, message, took)
         }
         return true
     }
@@ -139,8 +197,20 @@ class BatchService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(p?.title ?: "LiteManager")
-            .setContentText(p?.let { if (it.current.isEmpty()) "Finishing…" else "${it.doing} ${it.current} (${it.done + 1}/${it.total})" })
-            .setProgress(p?.total ?: 0, p?.done ?: 0, p == null)
+            .setContentText(
+                p?.let {
+                    when {
+                        it.current.isEmpty() -> "Finishing…"
+                        it.total == 1 -> "${it.doing} ${it.current}"
+                        else -> "${it.doing} ${it.current} (${it.done + 1}/${it.total})"
+                    }
+                },
+            )
+            // One long item has no steps to show: a moving bar and the time it's been running.
+            .setProgress(p?.total ?: 0, p?.done ?: 0, p == null || p.total == 1)
+            .setWhen(p?.startedAt ?: System.currentTimeMillis())
+            .setShowWhen(true)
+            .setUsesChronometer(p != null && p.total == 1)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)

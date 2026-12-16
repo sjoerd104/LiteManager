@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager
 
+import android.view.WindowManager
+import androidx.lifecycle.lifecycleScope
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -163,6 +165,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Long system jobs (optimising all apps): keep the screen on while LiteManager is open.
+        lifecycleScope.launch {
+            BatchRunner.progress.map { it?.keepAwake == true }.distinctUntilChanged().collect { on ->
+                if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
         val store = SettingsStore(applicationContext)
         setContent {
             val settings by store.settings.collectAsStateWithLifecycle(AppSettings())

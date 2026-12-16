@@ -398,9 +398,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Android's nightly optimisation job for all apps, run now. */
     fun dexoptAll(): Boolean = BatchRunner.start(
-        getApplication(), "Optimise all apps", "Optimising", listOf("All apps"), { it },
+        getApplication(), "Optimise all apps", "Optimising", listOf("all apps"), { it },
         work = { io.github.sjoerd104.litemanager.root.Dexopt.all() },
         after = {},
+        keepAwake = true,
     )
 
     fun runBatch(action: BatchAction): Boolean {
