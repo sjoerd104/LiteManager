@@ -433,6 +433,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         after = {},
         keepAwake = true,
         stopNow = { io.github.sjoerd104.litemanager.root.Dexopt.cancelAll() },
+        perApp = false,
     )
 
     fun stopBatch() = BatchRunner.stop()

@@ -124,6 +124,8 @@ object BatchRunner {
         after: suspend () -> Unit = {},
         keepAwake: Boolean = false,
         stopNow: (suspend () -> Unit)? = null,
+        /** False for one job that isn't per app (optimise all apps): the summary says just "done". */
+        perApp: Boolean = true,
     ): Boolean {
         if (items.isEmpty() || isRunning) return false
         val app = context.applicationContext
@@ -150,13 +152,18 @@ object BatchRunner {
             var handled = 0
             for ((i, item) in items.withIndex()) {
                 if (stopAsked) break
-                _progress.value = BatchProgress(title, doing, i, items.size, label(item), started, keepAwake)
+                // stopping = stopAsked: a Stop tapped right at this moment must not be undone here.
+                _progress.value = BatchProgress(title, doing, i, items.size, label(item), started, keepAwake, stopping = stopAsked)
                 val r = runCatching { work(item) }.getOrElse { CmdResult(1, emptyList(), listOf(it.message ?: it.toString())) }
                 // A job stopped on request isn't a failure.
                 if (stopAsked && stopNow != null && !r.isSuccess) break
                 handled++
                 if (!r.isSuccess) {
-                    failed += if (items.size == 1) "${label(item)} (${r.message})" else label(item)
+                    failed += when {
+                        !perApp -> r.message
+                        items.size == 1 -> "${label(item)} (${r.message})"
+                        else -> label(item)
+                    }
                     Log.w("LiteManager", "$title failed for ${label(item)}: ${r.message}")
                 } else if (r.out.firstOrNull() == SKIPPED) {
                     skipped++
@@ -177,6 +184,8 @@ object BatchRunner {
             val skippedNote = if (skipped > 0) ", $skipped unchanged" else ""
             val summary = when {
                 stopped && items.size == 1 -> "$title: stopped"
+                !perApp && failed.isEmpty() -> "$title: done"
+                !perApp -> "$title: failed (${failed.joinToString()})"
                 stopped -> "$title: stopped after $done of ${items.size}$skippedNote" +
                     if (failed.isEmpty()) "" else ", failed for ${failed.joinToString()}"
                 failed.isEmpty() -> "$title: done for $done app${if (done == 1) "" else "s"}$skippedNote"

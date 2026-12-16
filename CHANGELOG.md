@@ -2,8 +2,9 @@
 
 ## v0.5.6
 - Optimise apps (dexopt): per app in app details (like Android at night, full, or undo), for selected apps, or all apps at once in Settings > Tools (keeps running with the screen off, screen stays on while LiteManager is open)
-- Tasks that take a while show how long they've been running, and a notification when they're done
-- Wakelocks: deep sleep % with the screen off, an Apps / Kernel switch with kernel wakelocks (Wi-Fi, Bluetooth, modem, sensors…), and how long apps together kept the phone awake; stuck counts (like AudioMix after a video) are marked and left out, and audio wakelocks are named
+- Tasks that take a while show how long they've been running, can be stopped (bar or notification), and send a notification when they're done
+- Wakelocks: deep sleep % with the screen off, an Apps / Kernel / Alarms switch (kernel wakelocks like Wi-Fi, Bluetooth and modem; alarms that woke the phone, per app), and how long apps together kept the phone awake; stuck counts (like AudioMix after a video) are marked and left out, and audio wakelocks are named
+- Bloatware filter in Apps, by safety level (Safe to remove, Replace, Caution, Unsafe), to remove or freeze many at once
 - Fixes: Block background no longer shows as off after opening a blocked app
 
 ## v0.5.5
