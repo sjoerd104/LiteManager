@@ -15,6 +15,8 @@ import io.github.sjoerd104.litemanager.data.SettingsStore
 import io.github.sjoerd104.litemanager.root.AndroidUser
 import io.github.sjoerd104.litemanager.BuildConfig
 import io.github.sjoerd104.litemanager.data.BatchProgress
+import io.github.sjoerd104.litemanager.data.BloatInfo
+import io.github.sjoerd104.litemanager.data.Removal
 import io.github.sjoerd104.litemanager.data.Debloat
 import io.github.sjoerd104.litemanager.data.BatchRunner
 import io.github.sjoerd104.litemanager.root.BackgroundControl
@@ -68,6 +70,14 @@ enum class AppSort(val title: String) {
     Installed("Install date"),
     Size("Size"),
 }
+
+private data class ListExtras(
+    val sizes: Map<String, Long>,
+    val usage: AppUsage.ListUsage?,
+    val blockedInfo: Map<String, List<String>>?,
+    val bloat: Map<String, BloatInfo>?,
+    val bloatLevel: Removal?,
+)
 
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -185,6 +195,20 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** The bundled bloatware list (package → info); null until read. */
+    private val _bloat = MutableStateFlow<Map<String, BloatInfo>?>(null)
+    val bloat: StateFlow<Map<String, BloatInfo>?> = _bloat.asStateFlow()
+
+    /** Safety level shown under the Bloatware filter; null = every level. Starts at the safe ones. */
+    private val _bloatLevel = MutableStateFlow<Removal?>(Removal.Delete)
+    val bloatLevel: StateFlow<Removal?> = _bloatLevel.asStateFlow()
+
+    fun setBloatLevel(level: Removal?) {
+        _bloatLevel.value = level
+        // Hidden apps shouldn't stay selected for a batch uninstall.
+        if (_selected.value.isNotEmpty()) clearSelection()
+    }
+
     private val _sizes = MutableStateFlow<Map<String, Long>>(emptyMap())
     val sizes: StateFlow<Map<String, Long>> = _sizes.asStateFlow()
     private var sizesLoading = false
@@ -233,7 +257,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The list shown on screen: filter + search + sort applied. */
     val visibleApps: StateFlow<List<AppInfo>> =
-        combine(allApps, _query, _filter, _sort, combine(_sizes, _usage, _blockedInfo) { a, b, c -> Triple(a, b, c) }) { apps, q, f, s, (sizes, usage, blockedInfo) ->
+        combine(
+            allApps, _query, _filter, _sort,
+            combine(_sizes, _usage, _blockedInfo, _bloat, _bloatLevel) { a, b, c, d, e -> ListExtras(a, b, c, d, e) },
+        ) { apps, q, f, s, (sizes, usage, blockedInfo, bloat, bloatLevel) ->
             val needle = q.trim()
             val unusedSince = System.currentTimeMillis() - AppFilter.UNUSED_DAYS * 24L * 60 * 60 * 1000
             apps.filter { app ->
@@ -244,6 +271,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     ) && (
                     f != AppFilter.Blocked || blockedInfo?.containsKey(app.packageName) == true
+                    ) && (
+                    f != AppFilter.Bloatware ||
+                        bloat?.get(app.packageName)?.let { bloatLevel == null || it.removal == bloatLevel } == true
                     ) && (
                     needle.isEmpty() ||
                         app.label.contains(needle, ignoreCase = true) ||
@@ -302,7 +332,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _loading.value = false
         // Read the bundled bloatware list now, so opening an app doesn't parse 1 MB of
         // JSON in the middle of the screen animation.
-        viewModelScope.launch { Debloat.all(getApplication()) }
+        viewModelScope.launch { _bloat.value = Debloat.all(getApplication()) }
         refreshUsers()
         refreshRunning()
     }

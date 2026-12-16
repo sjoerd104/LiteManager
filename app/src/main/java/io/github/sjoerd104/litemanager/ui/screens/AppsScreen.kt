@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.data.Removal
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
@@ -104,6 +105,8 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val usage by vm.usage.collectAsStateWithLifecycle()
     val blockedInfo by vm.blockedInfo.collectAsStateWithLifecycle()
+    val bloat by vm.bloat.collectAsStateWithLifecycle()
+    val bloatLevel by vm.bloatLevel.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val runningSet = remember(running) { running.map { it.packageName }.toSet() }
@@ -163,6 +166,31 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                         }
                     }
                 }
+                if (filter == AppFilter.Bloatware) {
+                    item(key = "bloat-levels") {
+                        Column {
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                (listOf<Removal?>(null) + Removal.entries).forEach { level ->
+                                    FilterChip(
+                                        selected = level == bloatLevel,
+                                        onClick = { vm.setBloatLevel(level) },
+                                        label = { Text(level?.title ?: "Any") },
+                                        shape = RoundedCornerShape(12.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                bloatLevel?.explanation ?: "Rated by the bloatware list App Manager uses. Check each app before removing it.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
                 item(key = "count") {
                     AnimatedContent(
                         targetState = if (loading && apps.isEmpty()) null else apps.size,
@@ -180,6 +208,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                                         if (sort == AppSort.Size && sizes.isEmpty()) append(" (reading sizes…)")
                                         if (filter == AppFilter.Unused && usage == null) append(" (reading usage…)")
                                         if (filter == AppFilter.Blocked && blockedInfo == null) append(" (reading…)")
+                                        if (filter == AppFilter.Bloatware && bloat == null) append(" (reading…)")
                                         if (filter == AppFilter.Unused && usage != null) append(" • not opened for ${AppFilter.UNUSED_DAYS}+ days")
                                     },
                                     style = MaterialTheme.typography.labelMedium,
@@ -223,6 +252,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                                 if (app.packageName in u.lastUsed) "$days days" else "$days+ days"
                             }
                             filter == AppFilter.Blocked -> blockedInfo?.get(app.packageName)?.joinToString()
+                            filter == AppFilter.Bloatware -> bloat?.get(app.packageName)?.let { "${it.listTitle} • ${it.removal.title}" }
                             else -> null
                         },
                         onClick = {
@@ -280,6 +310,10 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                             append("$system of them ${if (system == 1) "is a system app" else "are system apps"}. ")
                             append("Doing this to the wrong system app can break features or cause a bootloop. ")
                             if (action == BatchAction.Uninstall) append("System apps are removed for the main user only and can be restored. ")
+                        }
+                        if (action == BatchAction.Uninstall || action == BatchAction.Freeze) {
+                            val risky = names.mapNotNull { bloat?.get(it.packageName) }.filter { it.removal == Removal.Caution || it.removal == Removal.Unsafe }
+                            if (risky.isNotEmpty()) append("${risky.size} ${if (risky.size == 1) "is" else "are"} rated Caution or Unsafe on the bloatware list. ")
                         }
                         append("\n\n")
                         append(names.take(12).joinToString { it.label })
