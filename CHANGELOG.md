@@ -3,8 +3,8 @@
 ## v0.5.7
 - App details: buttons in groups (app, storage, files, info) with thin lines between, Cache and Data next to each other
 - Extract and Share show how far they are while copying; Share reuses an earlier extract or share of the same version, and Extract doesn't save it twice
-- Fixes: split apps are saved as .apks again, not .apks.zip; a new message replaces the old one right away instead of waiting for it to go
 - Block all trackers and force stop in Running show a spinner while working
+- Fixes: split apps are saved as .apks again, not .apks.zip; a new message replaces the old one right away instead of waiting for it to go
 
 ## v0.5.6
 - Optimise apps (dexopt): per app in app details (like Android at night, full, or undo), for selected apps, or all apps at once in Settings > Tools (keeps running with the screen off, screen stays on while LiteManager is open)
