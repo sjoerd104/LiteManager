@@ -144,15 +144,28 @@ private fun appName(context: Context, uid: Int, apps: Map<String, AppInfo>, user
     return pkg to if (user != 0) "$base (${userLabel(user)})" else base
 }
 
-/** Alarms that woke the phone, per app, most wake-ups first. */
+/**
+ * Alarms that woke the phone, per package, most wake-ups first. Per package, not per uid:
+ * many system packages share uid 1000 (Android itself, ColorOS battery, …).
+ * [WakeGroup.uid] is only an id here (for expanding and list keys).
+ */
 private fun alarmGroups(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> =
     stats.entries.filter { keyUid(it.key) == ALARM_UID && it.value.count > 0 }
         .mapNotNull { e -> alarmParts(e.key)?.let { (uid, pkg, tag) -> Triple(uid, pkg, tag to e.value) } }
-        .groupBy { it.first }
-        .map { (uid, rows) ->
-            val (pkg, name) = appName(context, uid, apps, userLabel, hint = rows.first().second)
+        .groupBy { it.first to it.second }
+        .map { (owner, rows) ->
+            val (uid, alarmPkg) = owner
+            // The alarm names its own package; don't guess another one from a shared uid.
+            val pkg = alarmPkg.takeIf { apps.containsKey(it) }
+            val base = when {
+                alarmPkg == "android" -> "Android system"
+                pkg != null -> apps.getValue(pkg).label
+                else -> alarmPkg
+            }
+            val user = uid / 100_000
+            val shown = if (user != 0) "$base (${userLabel(user)})" else base
             val tags = rows.map { it.third }.sortedByDescending { it.second.count }
-            WakeGroup(uid, pkg, name, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
+            WakeGroup("$uid|$alarmPkg".hashCode(), pkg, shown, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
         }.sortedByDescending { it.total.count }
 
 private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> {

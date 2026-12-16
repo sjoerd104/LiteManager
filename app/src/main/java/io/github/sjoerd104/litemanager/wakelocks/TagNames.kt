@@ -86,10 +86,22 @@ object TagNames {
     /** "*walarm*:com.whatsapp.action.HOURLY_CRON" → "HOURLY_CRON" / "Alarm • com.whatsapp.action". */
     fun describeAlarm(tag: String): Name {
         val t = tag.removePrefix("*walarm*:").removePrefix("*alarm*:")
+        when {
+            t.startsWith("*job.deadline") -> return Name("Job deadline", "Android's job scheduler: a job that had to run now")
+            t.startsWith("*job.delay") -> return Name("Job delay", "Android's job scheduler: a job that was waiting")
+            t.startsWith("*job") -> return Name("Job scheduler", "Android's job scheduler")
+            t == "DeviceIdleController.deep" -> return Name("Doze (deep)", "Android's battery saver checking in while the phone sleeps")
+            t == "DeviceIdleController.light" -> return Name("Doze (light)", "Android's battery saver checking in while the phone sleeps")
+        }
         // Component names (pkg/.Class) and intent actions both end in the interesting part.
         val body = t.substringAfter('/', t)
-        val cut = body.lastIndexOf('.')
-        return if (cut in 1 until body.lastIndex) Name(body.substring(cut + 1), "Alarm • " + t.substring(0, t.length - (body.length - cut)))
-        else Name(t, "Alarm")
+        val parts = body.split('.').filter { it.isNotEmpty() }
+        if (parts.size < 2) return Name(t, "Alarm")
+        // A short lowercase last part ("action", "step") says little on its own: keep the part before it.
+        val short = parts.last().let { it.length <= 6 && it == it.lowercase() }
+        val take = if (short && parts.size >= 3) 2 else 1
+        val title = parts.takeLast(take).joinToString(".")
+        val rest = t.substring(0, t.length - title.length).trimEnd('.', '/')
+        return Name(title, if (rest.isEmpty()) "Alarm" else "Alarm • $rest")
     }
 }

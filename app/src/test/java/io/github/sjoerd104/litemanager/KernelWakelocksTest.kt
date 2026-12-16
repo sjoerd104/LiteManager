@@ -96,5 +96,11 @@ class KernelWakelocksTest {
         val c = io.github.sjoerd104.litemanager.wakelocks.TagNames.describeAlarm("*walarm*:com.oplus.olc/.service.AlarmService")
         assertEquals("AlarmService", c.title)
         assertEquals("CameraMonitor" to "Alarm", io.github.sjoerd104.litemanager.wakelocks.TagNames.describeAlarm("*walarm*:CameraMonitor").let { it.title to it.detail })
+        fun t(tag: String) = io.github.sjoerd104.litemanager.wakelocks.TagNames.describeAlarm(tag).let { it.title to it.detail }
+        assertEquals("mcs.action" to "Alarm • com.heytap", t("*walarm*:com.heytap.mcs.action"))
+        assertEquals("deepsleep.step" to "Alarm • oplus.intent.action", t("*walarm*:oplus.intent.action.deepsleep.step"))
+        assertEquals("hourly_timer" to "Alarm • com.oplus.oidt", t("*walarm*:com.oplus.oidt.hourly_timer"))
+        assertEquals("Job deadline", t("*walarm*:*job.deadline*").first)
+        assertEquals("Doze (deep)", t("*walarm*:DeviceIdleController.deep").first)
     }
 }
