@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -78,7 +79,7 @@ fun AppOpsPage(packageName: String, user: Int = 0) {
                                 if (mode != op.mode) scope.launch {
                                     val r = AppOps.set(packageName, op.name, mode, user)
                                     reload++
-                                    if (!r.isSuccess) snackbar.showSnackbar("Failed: ${r.message}")
+                                    if (!r.isSuccess) snackbar.showNow("Failed: ${r.message}")
                                 }
                             },
                         )

@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,7 +74,7 @@ fun PermissionsPage(packageName: String, user: Int = 0) {
                             scope.launch {
                                 val r = Permissions.setGranted(packageName, p.name, grant, user)
                                 reload++
-                                if (!r.isSuccess) snackbar.showSnackbar("Failed: ${r.message}")
+                                if (!r.isSuccess) snackbar.showNow("Failed: ${r.message}")
                             }
                         })
                     }

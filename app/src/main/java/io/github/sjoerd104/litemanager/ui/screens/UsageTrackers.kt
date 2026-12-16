@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import android.content.pm.PackageManager
@@ -137,7 +138,7 @@ fun TrackersSection(
                             val r = Components.setBlockedMany(app.packageName, all, block = !allBlocked)
                             reload++
                             busy = false
-                            snackbar.showSnackbar(
+                            snackbar.showNow(
                                 if (!r.isSuccess) "Failed: ${r.message}"
                                 else if (!allBlocked) "Blocked ${all.size} tracker components" else "Tracker components allowed again",
                             )

@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.horizontalScroll
@@ -123,7 +124,7 @@ fun ComponentsPage(packageName: String) {
                                     val r = Components.setBlockedMany(packageName, trackerComps, block)
                                     reload++
                                     busy = null
-                                    snackbar.showSnackbar(
+                                    snackbar.showNow(
                                         if (!r.isSuccess) "Failed: ${r.message}"
                                         else if (block) "Blocked ${trackerComps.size} tracker components" else "Tracker components allowed again",
                                     )
@@ -166,7 +167,7 @@ fun ComponentsPage(packageName: String) {
                                     menuFor = null
                                     scope.launch {
                                         val r = ActivityLauncher.open(packageName, c.className)
-                                        if (!r.isSuccess) snackbar.showSnackbar("Can't open: ${r.message}")
+                                        if (!r.isSuccess) snackbar.showNow("Can't open: ${r.message}")
                                     }
                                 },
                             )
@@ -175,7 +176,7 @@ fun ComponentsPage(packageName: String) {
                                 onClick = {
                                     menuFor = null
                                     if (!ActivityLauncher.pin(context, packageName, c.className)) {
-                                        scope.launch { snackbar.showSnackbar("Your launcher doesn't support adding shortcuts") }
+                                        scope.launch { snackbar.showNow("Your launcher doesn't support adding shortcuts") }
                                     }
                                 },
                             )
@@ -191,7 +192,7 @@ fun ComponentsPage(packageName: String) {
                                     val r = Components.setBlocked(context, packageName, c, block = !allow)
                                     reload++
                                     busy = null
-                                    if (!r.isSuccess) snackbar.showSnackbar("Failed: ${r.message}")
+                                    if (!r.isSuccess) snackbar.showNow("Failed: ${r.message}")
                                 }
                             },
                         )

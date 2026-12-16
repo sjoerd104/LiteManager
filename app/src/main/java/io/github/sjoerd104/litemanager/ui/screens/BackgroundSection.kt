@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import io.github.sjoerd104.litemanager.root.Rom
 import io.github.sjoerd104.litemanager.ui.components.LoadingInfoRow
 import io.github.sjoerd104.litemanager.root.OplusBattery
@@ -72,7 +73,7 @@ fun BackgroundSection(
             busy = false
             onChanged()
             // A command's own note (e.g. "nothing to block") wins over the generic message.
-            snackbar.showSnackbar(if (r.isSuccess) r.out.firstOrNull() ?: done else "Partly failed: ${r.err.joinToString("; ")}")
+            snackbar.showNow(if (r.isSuccess) r.out.firstOrNull() ?: done else "Partly failed: ${r.err.joinToString("; ")}")
         }
     }
 

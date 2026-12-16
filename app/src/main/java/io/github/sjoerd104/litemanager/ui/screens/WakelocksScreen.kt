@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import io.github.sjoerd104.litemanager.wakelocks.alarmParts
 import io.github.sjoerd104.litemanager.wakelocks.ALARM_UID
 import io.github.sjoerd104.litemanager.wakelocks.SCREEN_OFF_AWAKE_KEY
@@ -227,7 +228,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
             snap = r.second
             vm.wakelockCache = Triple(r.first, r.second, System.currentTimeMillis())
         } else if (snap == null) {
-            snackbar.showSnackbar("Couldn't read battery stats")
+            snackbar.showNow("Couldn't read battery stats")
         }
         loading = false
     }
@@ -250,7 +251,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                 snap = r.second
                 vm.wakelockCache = Triple(r.first, r.second, System.currentTimeMillis())
                 range = WakeRange.Reset
-                snackbar.showSnackbar("Counting from now")
+                snackbar.showNow("Counting from now")
             }
         }
     }
@@ -396,7 +397,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             onCopyTag = { tag ->
                                 scope.launch {
                                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("alarm tag", tag)))
-                                    snackbar.showSnackbar("Tag copied")
+                                    snackbar.showNow("Tag copied")
                                 }
                             },
                             alarms = true,
@@ -420,7 +421,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             KernelTile(kernel, onCopy = { tag ->
                                 scope.launch {
                                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("wakelock tag", tag)))
-                                    snackbar.showSnackbar("Name copied")
+                                    snackbar.showNow("Name copied")
                                 }
                             })
                         }
@@ -440,7 +441,7 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                             onCopyTag = { tag ->
                                 scope.launch {
                                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("wakelock tag", tag)))
-                                    snackbar.showSnackbar("Tag copied")
+                                    snackbar.showNow("Tag copied")
                                 }
                             },
                             // No placement animation: rows below an opening or closing row move

@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ fun rememberApkInstaller(onInstalled: (String) -> Unit): () -> Unit {
         scope.launch {
             runCatching { ApkTools.prepare(context, uri) }
                 .onSuccess { preview = it }
-                .onFailure { snackbar.showSnackbar("Can't read this file: ${it.message}") }
+                .onFailure { snackbar.showNow("Can't read this file: ${it.message}") }
             working = false
         }
     }
@@ -67,7 +68,7 @@ fun rememberApkInstaller(onInstalled: (String) -> Unit): () -> Unit {
                         val r = ApkTools.install(p)
                         working = false
                         preview = null
-                        snackbar.showSnackbar(if (r.isSuccess) "${p.label} installed" else "Install failed: ${r.message}")
+                        snackbar.showNow(if (r.isSuccess) "${p.label} installed" else "Install failed: ${r.message}")
                         if (r.isSuccess) onInstalled(p.packageName)
                     }
                 }) { Text("Install") }

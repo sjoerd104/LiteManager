@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -30,6 +32,20 @@ import androidx.compose.ui.unit.dp
 
 /** One snackbar host for the whole app, so messages survive screen changes. */
 val LocalSnackbar = compositionLocalOf { SnackbarHostState() }
+
+/**
+ * Shows [message] right away: a message still on screen is closed first, instead of the new
+ * one waiting until the old one times out (tapping Extract twice, clearing the cache again, …).
+ */
+suspend fun SnackbarHostState.showNow(
+    message: String,
+    actionLabel: String? = null,
+    withDismissAction: Boolean = false,
+    duration: SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite,
+): SnackbarResult {
+    currentSnackbarData?.dismiss()
+    return showSnackbar(message, actionLabel, withDismissAction, duration)
+}
 
 /**
  * Screen with a large title that collapses on scroll (no coloured app bar),

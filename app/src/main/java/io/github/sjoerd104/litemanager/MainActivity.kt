@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import android.view.WindowManager
 import androidx.lifecycle.lifecycleScope
 import android.os.Bundle
@@ -238,7 +239,7 @@ private fun AppShell(settings: AppSettings) {
         context.getSystemService(android.app.NotificationManager::class.java)?.cancel(UpdatedReceiver.ID)
         if (!Updater.autoCheckDue() || !SettingsStore(context).current().autoUpdateCheck) return@LaunchedEffect
         val release = runCatching { Updater.checkNewer(context) }.getOrNull() ?: return@LaunchedEffect
-        val result = snackbar.showSnackbar(
+        val result = snackbar.showNow(
             message = "LiteManager ${release.version} is available",
             actionLabel = "View",
             withDismissAction = true,
@@ -267,7 +268,7 @@ private fun AppShell(settings: AppSettings) {
         BatchRunner.results.collectLatest { message ->
             snackbar.currentSnackbarData?.dismiss()
             val needsReboot = REBOOT_NOTE in message
-            val result = snackbar.showSnackbar(
+            val result = snackbar.showNow(
                 message = message,
                 actionLabel = if (needsReboot) "Reboot" else null,
                 withDismissAction = needsReboot || message.length > 60,

@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -152,7 +153,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             vm.reload(app.packageName)
             vm.refreshRunning()
             busy = false
-            snackbar.showSnackbar(if (r.isSuccess) done ?: r.message else "Failed: ${r.message}")
+            snackbar.showNow(if (r.isSuccess) done ?: r.message else "Failed: ${r.message}")
         }
     }
 
@@ -303,7 +304,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                 } finally {
                                     extractProgress = null
                                 }
-                                snackbar.showSnackbar(msg)
+                                snackbar.showNow(msg)
                             }
                         }, enabled = shareProgress == null, progress = extractProgress)
                     }
@@ -317,7 +318,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                     shareProgress = null
                                 }
                                 intent.mapCatching { context.startActivity(it) }
-                                    .onFailure { snackbar.showSnackbar("Share failed: ${it.message}") }
+                                    .onFailure { snackbar.showNow("Share failed: ${it.message}") }
                             }
                         }, enabled = extractProgress == null, progress = shareProgress)
                     }
@@ -415,7 +416,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             onConfirm = { mode ->
                 showDexopt = false
                 val started = vm.dexopt(app, mode, after = { dexStatus = null; dexRead++ })
-                if (!started) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                if (!started) scope.launch { snackbar.showNow("Another task is still running") }
             },
             onDismiss = { showDexopt = false },
         )
@@ -426,7 +427,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             vm, listOf(app),
             onConfirm = { parts ->
                 showBackup = false
-                if (!vm.backup(listOf(app), parts)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                if (!vm.backup(listOf(app), parts)) scope.launch { snackbar.showNow("Another task is still running") }
             },
             onDismiss = { showBackup = false },
         )
@@ -439,7 +440,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             installedVersion = if (app.isInstalled) app.versionCode else null,
             onRestore = { parts, password ->
                 showRestore = false
-                if (!vm.restore(listOf(backup), parts, password)) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                if (!vm.restore(listOf(backup), parts, password)) scope.launch { snackbar.showNow("Another task is still running") }
             },
             onDelete = {
                 showRestore = false

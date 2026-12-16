@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.material.icons.rounded.Speed
 import android.content.Intent
 import android.provider.DocumentsContract
@@ -129,7 +130,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                 }
                 "Setup exported"
             }.getOrElse { "Export failed: ${it.message}" }
-            snackbar.showSnackbar(msg)
+            snackbar.showNow(msg)
         }
     }
     val importSetup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -144,7 +145,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                 SetupExport.apply(context, setup).also { vm.refreshBlocked() }
             }.getOrElse { "Import failed: ${it.message}" }
             setupBusy = false
-            snackbar.showSnackbar(msg, withDismissAction = true, duration = SnackbarDuration.Long)
+            snackbar.showNow(msg, withDismissAction = true, duration = SnackbarDuration.Long)
         }
     }
     val aboutCount = if (crash != null) 5 else 4
@@ -156,11 +157,11 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
         val path = Backups.pathFromTreeDocId(uri.authority, docId)
         scope.launch {
             when {
-                path == null -> snackbar.showSnackbar("Pick a folder on internal storage or an SD card")
-                path == "/data/media/0" || path.count { it == '/' } <= 3 -> snackbar.showSnackbar("Pick or create a folder, not the whole storage")
+                path == null -> snackbar.showNow("Pick a folder on internal storage or an SD card")
+                path == "/data/media/0" || path.count { it == '/' } <= 3 -> snackbar.showNow("Pick or create a folder, not the whole storage")
                 else -> {
                     store.setBackupDir(path)
-                    snackbar.showSnackbar("Backups go to ${Backups.displayPath(path)}")
+                    snackbar.showNow("Backups go to ${Backups.displayPath(path)}")
                 }
             }
         }
@@ -180,7 +181,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
             confirmButton = {
                 TextButton(onClick = {
                     optimiseAll = false
-                    if (!vm.dexoptAll()) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                    if (!vm.dexoptAll()) scope.launch { snackbar.showNow("Another task is still running") }
                 }) { Text("Start") }
             },
             dismissButton = { TextButton(onClick = { optimiseAll = false }) { Text("Cancel") } },
@@ -192,7 +193,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
             vm,
             onStarted = { started ->
                 clearCaches = false
-                if (!started) scope.launch { snackbar.showSnackbar("Another task is still running") }
+                if (!started) scope.launch { snackbar.showNow("Another task is still running") }
             },
             onDismiss = { clearCaches = false },
         )
@@ -411,12 +412,12 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                             runCatching { Updater.latest() }
                                 .onSuccess { r ->
                                     when {
-                                        r == null -> snackbar.showSnackbar("No release published yet")
+                                        r == null -> snackbar.showNow("No release published yet")
                                         Updater.isNewer(r.version, Updater.currentVersion) -> Updater.dialog.value = r
-                                        else -> snackbar.showSnackbar("You have the latest version (${Updater.currentVersion})")
+                                        else -> snackbar.showNow("You have the latest version (${Updater.currentVersion})")
                                     }
                                 }
-                                .onFailure { snackbar.showSnackbar("Couldn't check: ${it.message}") }
+                                .onFailure { snackbar.showNow("Couldn't check: ${it.message}") }
                             checking = false
                         }
                     }
@@ -522,7 +523,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
             onSave = {
                 vm.setBackupPassword(it)
                 passwordDialog = false
-                scope.launch { snackbar.showSnackbar("Backup password saved") }
+                scope.launch { snackbar.showNow("Backup password saved") }
             },
             onRemove = if (hasPassword) ({
                 vm.setBackupPassword(null)

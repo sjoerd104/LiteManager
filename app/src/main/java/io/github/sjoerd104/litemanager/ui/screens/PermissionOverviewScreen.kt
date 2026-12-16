@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -180,7 +181,7 @@ private fun PermissionGroupList(
                             scope.launch {
                                 val r = vm.setPermissionGroup(g, u, allow)
                                 busy = null
-                                if (!r.isSuccess) snackbar.showSnackbar("Couldn't change it: ${r.message}")
+                                if (!r.isSuccess) snackbar.showNow("Couldn't change it: ${r.message}")
                             }
                         },
                     )

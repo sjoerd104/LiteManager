@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import io.github.sjoerd104.litemanager.ui.components.RoundAction
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -220,7 +221,7 @@ fun LogsScreen(packageName: String?, user: Int, onBack: () -> Unit) {
                         LogRow(line, onClick = {
                             scope.launch {
                                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("log line", line.asText())))
-                                snackbar.showSnackbar("Line copied")
+                                snackbar.showNow("Line copied")
                             }
                         })
                     }

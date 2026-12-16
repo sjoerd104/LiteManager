@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.showNow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedVisibility
@@ -137,7 +138,7 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                                     val res = PackageActions.forceStop(r.packageName)
                                     vm.refreshRunning()
                                     stopping -= r.packageName
-                                    snackbar.showSnackbar(if (res.isSuccess) "${app?.label ?: r.packageName}: ${res.message}" else "Failed: ${res.message}")
+                                    snackbar.showNow(if (res.isSuccess) "${app?.label ?: r.packageName}: ${res.message}" else "Failed: ${res.message}")
                                 }
                             }
                         }
