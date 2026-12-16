@@ -63,13 +63,18 @@ fun BackgroundSection(
         states = BackgroundControl.states(app.packageName, app.uid, userIds)
     }
 
-    fun change(done: String, action: suspend () -> CmdResult) {
+    /** Row whose change is running (shows a spinner in its switch). */
+    var changing by remember { mutableStateOf<String?>(null) }
+
+    fun change(row: String, done: String, action: suspend () -> CmdResult) {
         if (busy) return
         busy = true
+        changing = row
         scope.launch {
             val r = action()
             reload++
             busy = false
+            changing = null
             onChanged()
             // A command's own note (e.g. "nothing to block") wins over the generic message.
             snackbar.showSnackbar(if (r.isSuccess) r.out.firstOrNull() ?: done else "Partly failed: ${r.err.joinToString("; ")}")
@@ -89,13 +94,14 @@ fun BackgroundSection(
             checked = all != null && all.values.all { it.isBlocked },
             enabled = all != null && !busy,
             loading = all == null,
+            working = changing == "bg",
             icon = Icons.Rounded.Bedtime,
         ) { block ->
             val current = all ?: return@SwitchTileRow
             if (block) {
-                change("Background blocked") { BackgroundControl.block(context, app.packageName, current) }
+                change("bg", "Background blocked") { BackgroundControl.block(context, app.packageName, current) }
             } else {
-                change("Background allowed again") { BackgroundControl.unblock(context, app.packageName, current.keys.toList()) }
+                change("bg", "Background allowed again") { BackgroundControl.unblock(context, app.packageName, current.keys.toList()) }
             }
         }
     }
@@ -106,9 +112,10 @@ fun BackgroundSection(
             checked = all != null && all.values.all { it.backgroundDataBlocked },
             enabled = all != null && !busy,
             loading = all == null,
+            working = changing == "data",
             icon = Icons.Rounded.SignalCellularOff,
         ) { block ->
-            change(if (block) "Background data blocked" else "Background data allowed") {
+            change("data", if (block) "Background data blocked" else "Background data allowed") {
                 BackgroundControl.setBackgroundData(context, app.packageName, app.uid, all.orEmpty().keys.toList().ifEmpty { listOf(0) }, block)
             }
         }
@@ -119,9 +126,10 @@ fun BackgroundSection(
             subtitle = "Other apps can't start or bind its services, or send broadcasts straight to it. Android and the app itself still can.",
             checked = s?.wakeupsBlocked == true,
             enabled = s != null && !busy,
+            working = changing == "wake",
             icon = Icons.Rounded.AlarmOff,
         ) { block ->
-            change(if (block) "Wake-ups from other apps blocked" else "Wake-ups allowed again") {
+            change("wake", if (block) "Wake-ups from other apps blocked" else "Wake-ups allowed again") {
                 BackgroundControl.setWakeupsBlocked(context, app.packageName, block)
             }
         }

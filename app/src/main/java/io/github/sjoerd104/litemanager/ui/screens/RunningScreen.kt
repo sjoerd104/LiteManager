@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +72,8 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val byPkg = remember(apps) { apps.associateBy { it.packageName } }
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
+    /** Apps being force stopped (their button shows a spinner). */
+    var stopping by remember { mutableStateOf(setOf<String>()) }
     var query by remember { mutableStateOf("") }
     var showSystem by remember { mutableStateOf(false) }
 
@@ -126,10 +130,13 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                                 isSystem = app?.isSystem == true,
                                 isBlocked = r.packageName in blocked,
                                 userLabel = if (r.userId == 0) null else vm.userLabel(r.userId),
+                                stopping = r.packageName in stopping,
                             ) {
+                                stopping += r.packageName
                                 scope.launch {
                                     val res = PackageActions.forceStop(r.packageName)
                                     vm.refreshRunning()
+                                    stopping -= r.packageName
                                     snackbar.showSnackbar(if (res.isSuccess) "${app?.label ?: r.packageName}: ${res.message}" else "Failed: ${res.message}")
                                 }
                             }
@@ -149,6 +156,7 @@ private fun RunningRow(
     isSystem: Boolean,
     isBlocked: Boolean,
     userLabel: String?,
+    stopping: Boolean,
     onStop: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,6 +186,9 @@ private fun RunningRow(
                 }
             }
         }
-        FilledTonalIconButton(onClick = onStop) { Icon(Icons.Rounded.StopCircle, contentDescription = "Force stop") }
+        FilledTonalIconButton(onClick = onStop, enabled = !stopping) {
+            if (stopping) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            else Icon(Icons.Rounded.StopCircle, contentDescription = "Force stop")
+        }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.workingThumb
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -175,6 +176,7 @@ private fun PermissionGroupList(
                     Switch(
                         checked = u.allowed,
                         enabled = busy == null,
+                        thumbContent = workingThumb(busy == u.pkg),
                         onCheckedChange = { allow ->
                             busy = u.pkg
                             scope.launch {

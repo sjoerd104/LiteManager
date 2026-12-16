@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -217,15 +218,29 @@ fun SwitchTileRow(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     loading: Boolean = false,
+    /** A change is being applied: a small spinner turns in the switch's knob. */
+    working: Boolean = false,
     onChange: (Boolean) -> Unit,
 ) {
     // While [loading], the switch keeps its place but stays hidden, then fades in showing the
     // real state (instead of showing "off" and flipping).
     val alpha by animateFloatAsState(if (loading) 0f else 1f, tween(220), label = "switchAlpha")
     TileRow(title, subtitle = subtitle, icon = icon) {
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled && !loading, modifier = Modifier.graphicsLayer { this.alpha = alpha })
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            enabled = enabled && !loading,
+            modifier = Modifier.graphicsLayer { this.alpha = alpha },
+            thumbContent = workingThumb(working),
+        )
     }
 }
+
+/** Knob content for a [Switch] whose change is being applied: a small spinner, else nothing. */
+fun workingThumb(working: Boolean): (@Composable () -> Unit)? =
+    if (!working) null else {
+        { CircularProgressIndicator(Modifier.size(SwitchDefaults.IconSize), strokeWidth = 2.dp) }
+    }
 
 enum class BadgeTone { Neutral, Accent, Warning, Danger, Good }
 

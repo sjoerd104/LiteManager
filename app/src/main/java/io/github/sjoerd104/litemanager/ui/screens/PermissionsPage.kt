@@ -1,5 +1,6 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import io.github.sjoerd104.litemanager.ui.components.workingThumb
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,8 @@ fun PermissionsPage(packageName: String, user: Int = 0) {
     val snackbar = LocalSnackbar.current
     var perms by remember { mutableStateOf<List<PermissionState>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    /** Permission being granted or revoked right now (spinner in its switch). */
+    var changing by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
 
     LaunchedEffect(packageName, user, reload) { perms = Permissions.load(context, packageName, user) }
@@ -69,10 +72,12 @@ fun PermissionsPage(packageName: String, user: Int = 0) {
             itemsIndexed(runtime, key = { _, p -> p.name }) { i, p ->
                 GroupTile(i, runtime.size, Modifier.animateItem()) {
                     TileRow(p.shortName, subtitle = p.label) {
-                        Switch(checked = p.granted, onCheckedChange = { grant ->
+                        Switch(checked = p.granted, enabled = changing == null, thumbContent = workingThumb(changing == p.name), onCheckedChange = { grant ->
+                            changing = p.name
                             scope.launch {
                                 val r = Permissions.setGranted(packageName, p.name, grant, user)
                                 reload++
+                                changing = null
                                 if (!r.isSuccess) snackbar.showSnackbar("Failed: ${r.message}")
                             }
                         })

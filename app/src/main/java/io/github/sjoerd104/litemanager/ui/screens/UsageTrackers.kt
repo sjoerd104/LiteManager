@@ -1,5 +1,7 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -141,7 +143,7 @@ fun TrackersSection(
                             )
                         }
                     },
-                ) { Text(if (allBlocked) "Allow all" else "Block all") }
+                ) { if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(if (allBlocked) "Allow all" else "Block all") }
             }
             Text(
                 "Blocking stops the trackers' own services, receivers and screens. Code the app calls directly still runs; " +
