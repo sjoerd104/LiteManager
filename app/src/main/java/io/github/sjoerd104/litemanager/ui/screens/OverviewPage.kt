@@ -1,5 +1,8 @@
 package io.github.sjoerd104.litemanager.ui.screens
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
 import io.github.sjoerd104.litemanager.ui.components.LoadingInfoRow
 import androidx.compose.material.icons.rounded.Speed
 import io.github.sjoerd104.litemanager.root.Dexopt
@@ -193,6 +196,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                     }
                 },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                // Groups: app (open, stop, freeze, uninstall), storage, files, info; thin lines between.
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (app.isInstalled) {
@@ -220,22 +224,6 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                                 }
                             }, enabled = !busy)
                         }
-                    }
-                    item {
-                        RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy)
-                    }
-                    item {
-                        RoundAction(Icons.Rounded.Speed, "Optimise", { showDexopt = true }, enabled = batch == null)
-                    }
-                    item {
-                        RoundAction(Icons.Rounded.DeleteSweep, "Data", {
-                            confirm = Confirm(
-                                "Clear data?",
-                                "All data of $target is deleted: accounts, settings, files. This can't be undone.",
-                                "Clear data",
-                                "Data cleared",
-                            ) { PackageActions.clearData(app.packageName, user) }
-                        }, enabled = !busy)
                     }
                     item {
                         RoundAction(Icons.Rounded.DeleteForever, if (isClone) "Remove" else "Uninstall", {
@@ -270,6 +258,24 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             }, enabled = !busy, danger = true)
                         }
                     }
+                    item { GroupDivider() }
+                    item {
+                        RoundAction(Icons.Rounded.CleaningServices, "Cache", { perform("Cache cleared") { PackageActions.clearCache(app.packageName, user) } }, enabled = !busy)
+                    }
+                    item {
+                        RoundAction(Icons.Rounded.DeleteSweep, "Data", {
+                            confirm = Confirm(
+                                "Clear data?",
+                                "All data of $target is deleted: accounts, settings, files. This can't be undone.",
+                                "Clear data",
+                                "Data cleared",
+                            ) { PackageActions.clearData(app.packageName, user) }
+                        }, enabled = !busy)
+                    }
+                    item {
+                        RoundAction(Icons.Rounded.Speed, "Optimise", { showDexopt = true }, enabled = batch == null)
+                    }
+                    item { GroupDivider() }
                     item {
                         RoundAction(Icons.Rounded.Backup, "Back up", {
                             showBackup = true
@@ -297,6 +303,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
                             }
                         })
                     }
+                    item { GroupDivider() }
                     item { RoundAction(Icons.AutoMirrored.Rounded.Subject, "Logs", onOpenLogs) }
                     item {
                         RoundAction(Icons.Rounded.Info, "System", {
@@ -440,3 +447,14 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     }
 }
 
+/** Thin line between groups of buttons in the action row, centred on the round buttons. */
+@Composable
+private fun GroupDivider() {
+    Box(
+        Modifier
+            .padding(start = 6.dp, end = 6.dp, top = 6.dp)
+            .width(1.dp)
+            .height(40.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant),
+    )
+}
