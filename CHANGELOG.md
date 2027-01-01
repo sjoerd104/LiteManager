@@ -1,5 +1,7 @@
 # Changelog
 
+## v0.5.9
+
 ## v0.5.8
 - Restore checks that the whole backup can be read before it changes anything, and puts the app's own data back when something still fails
 - Skip unchanged apps also looks at logins, missing files and a changed backup password
