@@ -34,6 +34,17 @@ class BackupsTest {
     }
 
     @Test
+    fun usableLocations() {
+        listOf(Backups.DEFAULT_DIR, "/data/media/0/X", "/mnt/media_rw/1A2B-3C4D/x", "/data/media/0/Android/media/x").forEach {
+            assertTrue(it, Backups.isUsableDir(it))
+        }
+        listOf(
+            "", "/", "/data/media/0", "/data/media/0/", "/mnt/media_rw/1A2B-3C4D", "/data/data", "/data/user/0/x",
+            "/data/media/0/../../data", "/data/media/0/Android/data", "/data/media/0/android/obb/x", "x",
+        ).forEach { assertFalse(it, Backups.isUsableDir(it)) }
+    }
+
+    @Test
     fun metaRoundTrip() {
         val meta = BackupMeta(
             "com.discord", "Discord", "357.17 - Stable", 357017, 997, 1_797_000_000_000,

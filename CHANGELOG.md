@@ -1,6 +1,10 @@
 # Changelog
 
 ## v0.5.8
+- Restore checks that the whole backup can be read before it changes anything, and puts the app's own data back when something still fails
+- Skip unchanged apps also looks at logins, missing files and a changed backup password
+- Importing a setup keeps backup encryption on; backups wait until you set the password
+- Fixes: a failed backup can't take the previous one with it, folders that aren't LiteManager backups are never replaced, app details follow a changed backup location and ask before deleting a backup, another filter clears the selection and apps hidden by the search are pointed out before a batch, alarm wake-ups no longer counted for the wrong app, Stop right at the end of a task no longer blocks new ones, tapping the search box no longer scrolls the list to the top, uninstalling from app details goes back to the list
 
 ## v0.5.7
 - App details: buttons in groups (app, storage, files, info) with thin lines between, Cache and Data next to each other

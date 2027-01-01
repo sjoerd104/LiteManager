@@ -321,7 +321,17 @@ private fun AppShell(settings: AppSettings) {
                     entry<Route.Backups> { PassThroughWhenLeaving { BackupsScreen(vm) } }
                     entry<Route.Settings> { PassThroughWhenLeaving { SettingsScreen(vm, onOpenLogs = { open(Route.Logs()) }, onInstallApk = installApk, onOpenPermissions = { open(Route.Permissions()) }) } }
                     entry<Route.App> { r ->
-                        PassThroughWhenLeaving { AppDetailScreen(vm, r.pkg, onBack = goBack, onOpenLogs = { user -> open(Route.Logs(r.pkg, user)) }) }
+                        PassThroughWhenLeaving {
+                            AppDetailScreen(
+                                vm, r.pkg, onBack = goBack,
+                                onOpenLogs = { user -> open(Route.Logs(r.pkg, user)) },
+                                onRemoved = { message ->
+                                    if (backStack.last() == r) goBack()
+                                    // In this scope, so the message stays when the details close.
+                                    scope.launch { snackbar.showNow(message) }
+                                },
+                            )
+                        }
                     }
                     entry<Route.Logs> { r -> PassThroughWhenLeaving { LogsScreen(r.pkg, r.user, onBack = goBack) } }
                     entry<Route.Permissions> { r ->

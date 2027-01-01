@@ -40,6 +40,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -205,8 +208,16 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setBloatLevel(level: Removal?) {
         _bloatLevel.value = level
-        // Hidden apps shouldn't stay selected for a batch uninstall.
-        if (_selected.value.isNotEmpty()) clearSelection()
+        dropSelection()
+    }
+
+    /**
+     * For another filter or safety level: apps that are no longer in the list shouldn't stay
+     * selected for a batch uninstall. During a batch the selection stays, because the bar with
+     * its progress and Stop shows as long as apps are selected.
+     */
+    private fun dropSelection() {
+        if (!BatchRunner.isRunning) clearSelection()
     }
 
     private val _sizes = MutableStateFlow<Map<String, Long>>(emptyMap())
@@ -371,6 +382,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setFilter(value: AppFilter) {
+        if (value != _filter.value) dropSelection()
         _filter.value = value
         if (value == AppFilter.Unused) loadUsage()
         if (value == AppFilter.Blocked) loadBlockedInfo()
@@ -471,7 +483,22 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun refreshBackups() {
-        _backups.value = Backups.list(settings.current().backupDir)
+        val dir = settings.current().backupDir
+        val list = Backups.list(dir)
+        // Another location was picked meanwhile: that change reads its own list.
+        if (settings.current().backupDir == dir) _backups.value = list
+    }
+
+    init {
+        // Another backup location: forget the old folder's backups, so app details can't restore
+        // or delete them by mistake.
+        viewModelScope.launch {
+            settings.settings.map { it.backupDir }.distinctUntilChanged().drop(1).collect {
+                _backups.value = null
+                if (!BatchRunner.isRunning) clearBackupSelection()
+                refreshBackups()
+            }
+        }
     }
 
     /** Backs up one app with [parts]: the main user, plus the data of each of its clones. */
@@ -483,9 +510,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             return CmdResult(1, emptyList(), listOf("Encryption is on, but no backup password is set"))
         }
         if (parts.onlyChanged) {
-            val clones = if (parts.data || parts.external) userIdsFor(app.packageName).drop(1) else emptyList()
-            val upToDate = Backups.isUpToDate(app, 0, parts, dir, s.encryptBackups) &&
-                clones.all { Backups.isUpToDate(app, it, parts.copy(apk = false, obb = false), dir, s.encryptBackups) }
+            val clones = if (parts.data || parts.external || parts.accounts) userIdsFor(app.packageName).drop(1) else emptyList()
+            val upToDate = Backups.isUpToDate(getApplication(), app, 0, parts, dir, s.encryptBackups, password) &&
+                clones.all { Backups.isUpToDate(getApplication(), app, it, parts.copy(apk = false, obb = false), dir, s.encryptBackups, password) }
             if (upToDate) return CmdResult(0, listOf(BatchRunner.SKIPPED), emptyList())
         }
         val key = if (s.encryptBackups && password != null) withContext(Dispatchers.Default) { StreamKeys.forBackup(password) } else null

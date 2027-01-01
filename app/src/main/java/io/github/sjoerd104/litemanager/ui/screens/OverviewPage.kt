@@ -72,6 +72,7 @@ import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.data.AppUsageInfo
 import io.github.sjoerd104.litemanager.data.FoundTracker
 import io.github.sjoerd104.litemanager.root.BackgroundState
+import io.github.sjoerd104.litemanager.root.BackupMeta
 import io.github.sjoerd104.litemanager.root.CmdResult
 import io.github.sjoerd104.litemanager.root.PackageActions
 import io.github.sjoerd104.litemanager.root.Users
@@ -100,10 +101,18 @@ internal data class Confirm(
 /**
  * Actions, background switches and details. [user] is the copy the actions apply to:
  * 0 for the main app, or a ColorOS clone user. Stop and the background switches always
- * cover the main app and every clone.
+ * cover the main app and every clone. [onRemoved] is called with a message when an action
+ * removed the app from the phone.
  */
 @Composable
-fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy: (Boolean) -> Unit = {}, onOpenLogs: () -> Unit = {}) {
+fun OverviewPage(
+    vm: AppsViewModel,
+    app: AppInfo,
+    user: Int = 0,
+    onActionRowBusy: (Boolean) -> Unit = {},
+    onOpenLogs: () -> Unit = {},
+    onRemoved: (message: String) -> Unit = {},
+) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -116,6 +125,7 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
     LaunchedEffect(Unit) { if (vm.backups.value == null) vm.refreshBackups() }
     val backup = backups?.find { it.packageName == app.packageName && it.user == user }
     var showRestore by remember { mutableStateOf(false) }
+    var deleteBackup by remember { mutableStateOf<BackupMeta?>(null) }
     var showBackup by remember { mutableStateOf(false) }
     var showDexopt by remember { mutableStateOf(false) }
     // Compiler state ("speed-profile (bg-dexopt)"); read on open and again after optimising.
@@ -152,6 +162,13 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             val r = action()
             vm.reload(app.packageName)
             vm.refreshRunning()
+            // A removed system app stays open: it can be restored from here.
+            val left = vm.app(app.packageName)
+            if (r.isSuccess && app.isInstalled && (left == null || (!left.isInstalled && !left.isSystem))) {
+                // The buttons stay off while the screen closes.
+                onRemoved("${app.label} uninstalled")
+                return@launch
+            }
             busy = false
             snackbar.showNow(if (r.isSuccess) done ?: r.message else "Failed: ${r.message}")
         }
@@ -444,9 +461,20 @@ fun OverviewPage(vm: AppsViewModel, app: AppInfo, user: Int = 0, onActionRowBusy
             },
             onDelete = {
                 showRestore = false
-                vm.deleteBackups(listOf(backup))
+                deleteBackup = backup
             },
             onDismiss = { showRestore = false },
+        )
+    }
+
+    deleteBackup?.let { m ->
+        DeleteBackupsDialog(
+            listOf(m),
+            onConfirm = {
+                deleteBackup = null
+                if (!vm.deleteBackups(listOf(m))) scope.launch { snackbar.showNow("Another task is still running") }
+            },
+            onDismiss = { deleteBackup = null },
         )
     }
 

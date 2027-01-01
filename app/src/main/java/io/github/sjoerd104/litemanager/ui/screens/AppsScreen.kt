@@ -114,6 +114,8 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     val selected by vm.selected.collectAsStateWithLifecycle()
     val batch by vm.batch.collectAsStateWithLifecycle()
     val selecting = selected.isNotEmpty()
+    // Selected apps the search leaves out: still part of a batch, so they're always pointed out.
+    val hidden = remember(selected, apps) { selected - apps.map { it.packageName }.toSet() }
     var sortMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<BatchAction?>(null) }
     var backupPick by remember { mutableStateOf<List<AppInfo>?>(null) }
@@ -127,7 +129,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
             return
         }
         val systemPicked = selected.count { vm.app(it)?.isSystem == true }
-        if (action.needsConfirm || (systemPicked > 0 && action in RISKY_FOR_SYSTEM)) {
+        if (action.needsConfirm || hidden.isNotEmpty() || (systemPicked > 0 && action in RISKY_FOR_SYSTEM)) {
             confirm = action
         } else {
             vm.runBatch(action)
@@ -136,7 +138,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
     ScreenScaffold(
-        title = if (selecting) "${selected.size} selected" else "Apps",
+        title = if (selecting) "${selected.size} selected" + (if (hidden.isEmpty()) "" else " (${hidden.size} hidden)") else "Apps",
         flatBar = true,
     ) { padding ->
         PullRefresh(onRefresh = { vm.reloadApps() }, Modifier.padding(padding).fillMaxSize()) {
@@ -297,7 +299,9 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
     }
 
     confirm?.let { action ->
-        val names = selected.mapNotNull(vm::app).filter { it.isInstalled }
+        // Hidden ones first, so they're among the names shown.
+        val names = selected.mapNotNull(vm::app).filter { it.isInstalled }.sortedBy { it.packageName !in hidden }
+        val hiddenCount = names.count { it.packageName in hidden }
         val system = names.count { it.isSystem }
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -315,6 +319,7 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                             val risky = names.mapNotNull { bloat?.get(it.packageName) }.filter { it.removal == Removal.Caution || it.removal == Removal.Unsafe }
                             if (risky.isNotEmpty()) append("${risky.size} ${if (risky.size == 1) "is" else "are"} rated Caution or Unsafe on the bloatware list. ")
                         }
+                        if (hiddenCount > 0) append("$hiddenCount of them ${if (hiddenCount == 1) "isn't" else "aren't"} in the list on screen now (named first). ")
                         append("\n\n")
                         append(names.take(12).joinToString { it.label })
                         if (names.size > 12) append(" and ${names.size - 12} more")

@@ -79,6 +79,30 @@ class KernelWakelocksTest {
         assertEquals(Triple(10415, "com.whatsapp", "*walarm*:com.whatsapp.action.HOURLY_CRON"), io.github.sjoerd104.litemanager.wakelocks.alarmParts(wa))
     }
 
+    /** An app handling an alarm right now, or with no time at all, keeps its own alarms. */
+    @Test fun alarmsOfActiveAppsStayWithTheirApp() {
+        fun parse(header: String, stat: String = "+40ms") = io.github.sjoerd104.litemanager.wakelocks.AlarmStatsParser.parse(
+            listOf(
+                "  Alarm Stats:",
+                "  1000:android +1s running, 9 wakeups:",
+                "    +5ms 9 wakes 9 alarms, last -1h:",
+                "      *walarm*:sys",
+                "  $header running, 200 wakeups:",
+                "    $stat 200 wakes 200 alarms, last -1h:",
+                "      *walarm*:cron",
+            ),
+        )
+        val sys = io.github.sjoerd104.litemanager.wakelocks.alarmKey(1000, "android", "*walarm*:sys")
+        val cron = io.github.sjoerd104.litemanager.wakelocks.alarmKey(10415, "com.whatsapp", "*walarm*:cron")
+        val right = mapOf(sys to WakeStat(5, 9), cron to WakeStat(40, 200))
+        assertEquals(right, parse("u0a415:com.whatsapp +3s67ms"))
+        assertEquals(right, parse("*ACTIVE* u0a415:com.whatsapp +3s67ms"))
+        assertEquals(right, parse("*ACTIVE* u0a415:com.whatsapp +3s67ms", "*ACTIVE* +40ms"))
+        assertEquals(mapOf(sys to WakeStat(5, 9), cron to WakeStat(0, 200)), parse("u0a415:com.whatsapp 0", "0"))
+        // An app line in a form we don't know: left out, not added to the app above it.
+        assertEquals(mapOf(sys to WakeStat(5, 9)), parse("something else"))
+    }
+
     @Test fun alarmCountsSurviveBatteryStatsReset() {
         val k = io.github.sjoerd104.litemanager.wakelocks.alarmKey(10415, "com.whatsapp", "x")
         val old = Snapshot(0, 5000, mapOf(k to WakeStat(100, 10)))

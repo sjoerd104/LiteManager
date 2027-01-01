@@ -65,12 +65,22 @@ enum class DetailTab(val title: String) {
 
 /** App Manager-style details: header, tabs, and swipeable pages. */
 @Composable
-fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit, onOpenLogs: (user: Int) -> Unit = {}) {
+fun AppDetailScreen(
+    vm: AppsViewModel,
+    packageName: String,
+    onBack: () -> Unit,
+    onOpenLogs: (user: Int) -> Unit = {},
+    /** The app was uninstalled here: close this screen and show the message. */
+    onRemoved: (message: String) -> Unit = {},
+) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val blocked by vm.blocked.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val clones by vm.clones.collectAsStateWithLifecycle()
-    val app = apps.find { it.packageName == packageName }
+    // Uninstalling takes the app out of the list before this screen closes: keep showing it as it
+    // was until then, instead of "no longer installed".
+    val lastSeen = remember(packageName) { arrayOfNulls<AppInfo>(1) }
+    val app = apps.find { it.packageName == packageName }?.also { lastSeen[0] = it } ?: lastSeen[0]
     val cloneUsers = clones[packageName].orEmpty().map { it.userId }
     // Which copy the actions, permissions and app ops apply to: 0 = main app, else a clone user.
     var picked by rememberSaveable(packageName) { mutableIntStateOf(0) }
@@ -165,7 +175,7 @@ fun AppDetailScreen(vm: AppsViewModel, packageName: String, onBack: () -> Unit, 
                     return@HorizontalPager
                 }
                 when (tabs[page]) {
-                    DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it }, onOpenLogs = { onOpenLogs(user) })
+                    DetailTab.Overview -> OverviewPage(vm, app, user, onActionRowBusy = { actionRowBusy = it }, onOpenLogs = { onOpenLogs(user) }, onRemoved = onRemoved)
                     DetailTab.Permissions -> PermissionsPage(app.packageName, user)
                     DetailTab.AppOps -> AppOpsPage(app.packageName, user)
                     DetailTab.Components -> ComponentsPage(app.packageName)

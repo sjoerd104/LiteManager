@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import io.github.sjoerd104.litemanager.BuildConfig
 import io.github.sjoerd104.litemanager.root.BackgroundControl
+import io.github.sjoerd104.litemanager.root.Backups
 import io.github.sjoerd104.litemanager.root.Components
 import io.github.sjoerd104.litemanager.root.Users
 import org.json.JSONArray
@@ -105,12 +106,15 @@ object SetupExport {
         store.setDynamicColor(s.dynamicColor)
         store.setAccent(s.accent)
         store.setTrackWakelocks(s.trackWakelocks)
-        store.setBackupDir(s.backupDir)
+        val dirOk = Backups.isUsableDir(s.backupDir)
+        if (dirOk) store.setBackupDir(s.backupDir)
         store.setBackupExternal(s.backupExternal)
         store.setBackupObb(s.backupObb)
         store.setAutoUpdateCheck(s.autoUpdateCheck)
-        // Encryption only makes sense with a password on this phone.
-        store.setEncryptBackups(s.encryptBackups && BackupPassword.isSet(context))
+        // Stays on without a password on this phone: backups then wait for one, instead of
+        // quietly being made unencrypted.
+        store.setEncryptBackups(s.encryptBackups)
+        val needsPassword = s.encryptBackups && !BackupPassword.isSet(context)
 
         val pm = context.packageManager
         fun uid(pkg: String) = runCatching { pm.getPackageUid(pkg, PackageManager.PackageInfoFlags.of(0)) }.getOrNull()
@@ -138,6 +142,8 @@ object SetupExport {
             append("Setup imported: $applied block${if (applied == 1) "" else "s"} set")
             if (failed > 0) append(", $failed failed")
             if (missing.isNotEmpty()) append(", ${missing.size} app${if (missing.size == 1) "" else "s"} not installed (skipped)")
+            if (!dirOk) append(". The backup location in the file can't be used, so it wasn't changed")
+            if (needsPassword) append(". Backups are encrypted: set your backup password before making new ones")
         }
     }
 }

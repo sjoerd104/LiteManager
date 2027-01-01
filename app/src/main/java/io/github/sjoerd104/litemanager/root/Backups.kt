@@ -93,7 +93,8 @@ data class BackupMeta(
  *
  * Restore follows Neo Backup's approach: keep the app's own data folder (so Android's
  * owner and SELinux label stay right), empty it apart from the caches, unpack, then give
- * everything the folder's owner and label again.
+ * everything the folder's owner and label again. The data that was there is set aside inside
+ * the folder until every archive is in place, and put back when something fails.
  */
 object Backups {
 
@@ -109,6 +110,17 @@ object Backups {
      * compiled copy of code the app loads itself; rebuilt by Android, and stale after an update).
      */
     private val CACHE_DIRS = listOf("cache", "code_cache", "oat")
+
+    /** Inside an app's folder during a restore: its data while being set aside, and once all of it is. */
+    private const val MOVING = ".litemanager_moving"
+    private const val ASIDE = ".litemanager_old"
+
+    /** `find` filter for what a backup holds: everything but the caches and the two folders above. */
+    private val OWN_DATA = (CACHE_DIRS + MOVING + ASIDE).joinToString(" ", prefix = "-mindepth 1 -maxdepth 1 ") { "! -name $it" }
+
+    /** In the backup location: a backup being made, and the previous one while it's replaced. */
+    private const val TMP_PREFIX = ".litemanager_tmp_"
+    private const val OLD_PREFIX = ".litemanager_old_"
 
     // ---- pure helpers (unit tested) ----
 
@@ -133,6 +145,16 @@ object Backups {
             else -> return null
         }
         return if (rel.isEmpty()) base else "$base/$rel"
+    }
+
+    /**
+     * Whether backups may go to [path]: a folder on internal storage or an SD card, not the whole
+     * storage and not the folders Android keeps for apps. Checked for picked and imported locations.
+     */
+    fun isUsableDir(path: String): Boolean {
+        val rel = Regex("^(?:/data/media/0|/mnt/media_rw/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})/(.+)$").find(path)?.groupValues?.get(1)?.trim('/')
+        if (rel.isNullOrBlank() || rel.split('/').any { it.isEmpty() || it == "." || it == ".." }) return false
+        return listOf("android/data", "android/obb").none { rel.lowercase() == it || rel.lowercase().startsWith("$it/") }
     }
 
     /** "/data/media/0/x" → "Internal storage/x" for showing to people. */
@@ -209,6 +231,34 @@ object Backups {
         return out
     }
 
+    /**
+     * Puts the finished backup [tmp] at [dir]. The previous backup moves to [old] first and is only
+     * deleted once the new one is in place; when that fails it's moved back.
+     */
+    fun swapScript(dir: String, tmp: String, old: String): String =
+        "( if [ -e ${q(dir)} ]; then rm -rf ${q(old)} && mv ${q(dir)} ${q(old)} || exit 1; fi; " +
+            "if mv ${q(tmp)} ${q(dir)}; then rm -rf ${q(old)}; exit 0; fi; " +
+            "[ ! -e ${q(dir)} ] && [ -e ${q(old)} ] && mv ${q(old)} ${q(dir)}; exit 1 )"
+
+    /** Brings back previous backups of a swap that was cut off halfway (phone off, app killed). */
+    private fun finishSwaps(root: String) =
+        "for o in ${q(root)}/$OLD_PREFIX*/; do o=\"\${o%/}\"; d=${q(root)}/\"\${o##*/$OLD_PREFIX}\"; " +
+            "if [ -d \"\$o\" ] && [ ! -e \"\$d\" ]; then mv \"\$o\" \"\$d\"; fi; done; "
+
+    /** Sets the app's data in [target] aside (caches stay). Fails when anything is left behind. */
+    fun setAsideScript(target: String): String =
+        "( cd ${q(target)} && mkdir $MOVING && find . $OWN_DATA -exec mv -f {} $MOVING/ \\; && " +
+            "[ -z \"\$(find . $OWN_DATA)\" ] && mv $MOVING $ASIDE )"
+
+    /**
+     * Undoes [setAsideScript] and whatever was unpacked after it. Does nothing when no data is set
+     * aside, so it's also right after a restore that was cut off halfway.
+     */
+    fun putBackScript(target: String): String =
+        "( cd ${q(target)} || exit 1; " +
+            "if [ -d $ASIDE ]; then find . $OWN_DATA -exec rm -rf {} + ; mv $ASIDE $MOVING || exit 1; fi; " +
+            "if [ -d $MOVING ]; then find $MOVING -mindepth 1 -maxdepth 1 -exec mv -f {} . \\; ; rmdir $MOVING || exit 1; fi )"
+
     // ---- data folders ----
 
     private fun dataDir(user: Int, pkg: String) = "/data/user/$user/$pkg"
@@ -232,7 +282,7 @@ object Backups {
     /** File name on disk: encrypted backups add ".enc". */
     fun fileName(name: String, encrypted: Boolean) = if (encrypted) "$name.enc" else name
 
-    /** Runs [BackupStream] with root inside a shell pipe ("enc" or "dec" with the key file). */
+    /** Runs [BackupStream] with root inside a shell pipe ("enc", "dec" or "test" with the key file). */
     private fun streamCmd(context: Context, mode: String, keyFile: String) =
         "CLASSPATH=${q(context.applicationInfo.sourceDir)} app_process /system/bin ${BackupStream::class.java.name} $mode $keyFile"
 
@@ -253,7 +303,7 @@ object Backups {
 
     /** Lists the backups in [root], newest first. */
     suspend fun list(root: String): List<BackupMeta> {
-        val r = Root.exec("for d in ${q(root)}/*/; do [ -f \"\$d/meta.json\" ] && echo \"##DIR \$d\" && cat \"\$d/meta.json\" && echo; done")
+        val r = Root.exec(finishSwaps(root) + "for d in ${q(root)}/*/; do [ -f \"\$d/meta.json\" ] && echo \"##DIR \$d\" && cat \"\$d/meta.json\" && echo; done")
         return splitListing(r.out).mapNotNull { (dir, json) -> metaFromJson(json, dir) }.sortedByDescending { it.time }
     }
 
@@ -261,12 +311,17 @@ object Backups {
      * True when [app]'s backup for [user] in [root] still matches it, so backing up again would
      * give the same result: same version, not updated since, the same parts and encryption,
      * and nothing in its data folders written since the backup was made (caches don't count).
+     * With [BackupParts.accounts] the saved logins must be the ones the app has now. A backup made
+     * with another [password], or with files missing, doesn't count as up to date.
      */
-    suspend fun isUpToDate(app: AppInfo, user: Int, parts: BackupParts, root: String, encrypted: Boolean): Boolean {
+    suspend fun isUpToDate(
+        context: Context, app: AppInfo, user: Int, parts: BackupParts, root: String, encrypted: Boolean, password: String?,
+    ): Boolean {
         val pkg = Root.checkPackage(app.packageName)
         val meta = find(root, pkg, user) ?: return false
         if (meta.versionCode != app.versionCode || app.lastUpdateTime > meta.time) return false
         if ((meta.encryption != null) != encrypted) return false
+        if (meta.encryption != null && !opens(meta.encryption, password)) return false
         if (parts.apk && meta.apks.isEmpty()) return false
         if (parts.data && "data" !in meta.archives) return false
         val avail = available(pkg, user)
@@ -277,13 +332,47 @@ object Backups {
             if (parts.external) add(extDir(user, pkg))
             if (parts.obb && user == 0) add(obbDir(user, pkg))
         }
-        if (dirs.isEmpty()) return true
-        val stamp = q("${meta.dir.trimEnd('/')}/meta.json")
-        // Anything (file or folder) newer than the backup's meta.json, skipping cache folders.
-        val r = Root.exec(
-            "find ${dirs.joinToString(" ") { q(it) }} \\( -name cache -o -name code_cache \\) -prune -o -newer $stamp -print 2>/dev/null | head -n 1",
-        )
-        return r.out.none { it.isNotBlank() }
+        val files = meta.apks.map { fileName(it, encrypted) } +
+            meta.archives.map { if (it == BackupMeta.ACCOUNTS) "accounts.enc" else fileName("$it.tar.gz", encrypted) }
+        // Only this exact answer means unchanged; a check that failed means: back it up again.
+        if (Root.exec(unchangedScript(meta.dir, files, dirs)).out != listOf(UNCHANGED)) return false
+        return !parts.accounts || password == null || loginsSaved(context, meta, pkg, user, password)
+    }
+
+    private const val UNCHANGED = "@@unchanged"
+
+    /**
+     * Prints [UNCHANGED] when the backup in [dir] has all its [files] and nothing (file or folder)
+     * in [sources] is newer than its meta.json, skipping cache folders. Sources that don't exist
+     * are fine; a source that can't be read counts as changed.
+     */
+    fun unchangedScript(dir: String, files: List<String>, sources: List<String>): String {
+        val d = dir.trimEnd('/')
+        val complete = (files + "meta.json").joinToString(" && ") { "[ -s ${q("$d/$it")} ]" }
+        val scan = sources.joinToString("; ") {
+            "[ ! -d ${q(it)} ] || find ${q(it)} \\( -name cache -o -name code_cache \\) -prune -o -newer ${q("$d/meta.json")} -print 2>/dev/null || echo unreadable"
+        }.ifEmpty { "true" }
+        return "if $complete && [ -z \"\$( { $scan; } | head -n 1)\" ]; then echo $UNCHANGED; else echo changed; fi"
+    }
+
+    /** Whether [password] is the one a backup was encrypted with. */
+    private suspend fun opens(e: BackupEncryption, password: String?): Boolean = withContext(Dispatchers.Default) {
+        val salt = runCatching { Base64.getDecoder().decode(e.salt) }.getOrNull()
+        password != null && salt != null && StreamKeys.forRestore(password, salt, e.iterations, e.check) != null
+    }
+
+    /** True when the app has no logins now, or [meta] holds the same ones, readable with [password]. */
+    private suspend fun loginsSaved(context: Context, meta: BackupMeta, pkg: String, user: Int, password: String): Boolean {
+        val now = runCatching { Accounts.read(context, pkg, user) }.getOrNull() ?: return false
+        if (now.isEmpty()) return true
+        if (BackupMeta.ACCOUNTS !in meta.archives) return false
+        val read = Root.exec("base64 -w 0 ${q("${meta.dir.trimEnd('/')}/accounts.enc")}")
+        val saved = withContext(Dispatchers.Default) {
+            runCatching {
+                BackupCrypto.decrypt(Base64.getDecoder().decode(read.out.joinToString("").trim()), password)?.let { Accounts.fromJson(String(it)) }
+            }.getOrNull()
+        }
+        return saved?.toSet() == now.toSet()
     }
 
     suspend fun find(root: String, pkg: String, user: Int): BackupMeta? {
@@ -293,8 +382,9 @@ object Backups {
     }
 
     /**
-     * Backs up [app] for [user] into [root]. Works in "<folder>.tmp" and swaps it in at the
-     * end, so a failed backup never destroys the previous one.
+     * Backs up [app] for [user] into [root]. Works in a hidden folder of its own and swaps it in
+     * at the end, so a failed backup never destroys the previous one. A folder with the app's
+     * name that isn't a LiteManager backup (say, another backup app's) is never replaced.
      */
     suspend fun backup(
         context: Context,
@@ -309,7 +399,11 @@ object Backups {
     ): CmdResult {
         val pkg = Root.checkPackage(app.packageName)
         val dir = "$root/${folderName(pkg, user)}"
-        val tmp = "$dir.tmp"
+        val tmp = "$root/$TMP_PREFIX${folderName(pkg, user)}"
+        Root.exec(finishSwaps(root))
+        if (!isOurs(dir, pkg)) {
+            return CmdResult(1, emptyList(), listOf("${displayPath(dir)} holds other files, pick another backup location in Settings"))
+        }
         val prepare = Root.exec("rm -rf ${q(tmp)} && mkdir -p ${q(tmp)}")
         if (!prepare.isSuccess) return prepare
         val keyFile = if (key != null) writeKey(key) ?: return fail(tmp, "Can't prepare encryption") else null
@@ -318,6 +412,15 @@ object Backups {
         } finally {
             keyFile?.let { Root.exec("rm -f $it") }
         }
+    }
+
+    /** True when [dir] is free to (re)place: not there, empty, or a LiteManager backup of [pkg]. */
+    private suspend fun isOurs(dir: String, pkg: String): Boolean {
+        val r = Root.exec(
+            "if [ ! -e ${q(dir)} ]; then echo @@free; elif l=\$(ls -A ${q(dir)}) && [ -z \"\$l\" ]; then echo @@free; " +
+                "else cat ${q("$dir/meta.json")}; fi",
+        )
+        return r.out.firstOrNull() == "@@free" || metaFromJson(r.out.joinToString("\n"), dir)?.packageName == pkg
     }
 
     private suspend fun backupInto(
@@ -364,7 +467,7 @@ object Backups {
             // Everything runs in a subshell "( … )": libsu keeps one shell open, so a plain
             // "exit" or "cd" would end or move that shared shell.
             val find = Root.exec(
-                "( [ -d ${q(src)} ] && cd ${q(src)} && find . -mindepth 1 -maxdepth 1 ${CACHE_DIRS.joinToString(" ") { "! -name $it" }} -print0 > ${q(list)} && [ -s ${q(list)} ] )",
+                "( [ -d ${q(src)} ] && cd ${q(src)} && find . $OWN_DATA -print0 > ${q(list)} && [ -s ${q(list)} ] )",
             )
             if (!find.isSuccess) {
                 Root.exec("rm -f ${q(list)}")
@@ -413,8 +516,8 @@ object Backups {
         val write = Root.exec("echo $b64 | base64 -d > ${q("$tmp/meta.json")}")
         if (!write.isSuccess) return fail(tmp, "Writing meta.json failed: ${write.message}")
 
-        val swap = Root.exec("rm -rf ${q(dir)} && mv ${q(tmp)} ${q(dir)}")
-        if (!swap.isSuccess) return fail(tmp, swap.message)
+        val swap = Root.exec(swapScript(dir, tmp, "$root/$OLD_PREFIX${folderName(pkg, user)}"))
+        if (!swap.isSuccess) return fail(tmp, "Replacing the previous backup failed: ${swap.message}")
         fixOwnership(context, root, dir)
         return CmdResult(0, listOf("Backed up ${app.label}" + if (notes.isEmpty()) "" else " (${notes.joinToString()})"), emptyList())
     }
@@ -445,7 +548,10 @@ object Backups {
 
     suspend fun delete(meta: BackupMeta): CmdResult {
         if (meta.dir.isBlank() || !meta.dir.contains(meta.packageName)) return CmdResult(1, emptyList(), listOf("Unknown folder"))
-        return Root.exec("rm -rf ${q(meta.dir)}")
+        // Also what a cut-off swap may have left, or it would come back as the previous backup.
+        val dir = meta.dir.trimEnd('/')
+        val old = "${dir.substringBeforeLast('/')}/$OLD_PREFIX${dir.substringAfterLast('/')}"
+        return Root.exec("rm -rf ${q(dir)} ${q(old)}")
     }
 
     // ---- restore ----
@@ -453,7 +559,8 @@ object Backups {
     /**
      * Restores [meta]: installs the APKs when the app is missing or older, then the chosen
      * archives, then the saved permissions. Data from a newer app version than the one
-     * installed is not restored, because older apps can't read newer data.
+     * installed is not restored, because older apps can't read newer data. The archives are read
+     * in full before anything changes; when unpacking still fails, the app's own data is put back.
      */
     suspend fun restore(context: Context, meta: BackupMeta, parts: BackupParts, password: String? = null): CmdResult {
         val enc = meta.encryption ?: return restoreWith(context, meta, parts, password, null)
@@ -475,14 +582,6 @@ object Backups {
         val user = meta.user
         val notes = mutableListOf<String>()
 
-        var installed = installedVersion(context, pkg, user)
-        if (parts.apk && meta.apks.isNotEmpty() && (installed == null || installed < meta.versionCode)) {
-            val r = installApks(context, meta, user, isUpdate = installed != null, keyFile)
-            if (!r.isSuccess) return r
-            installed = installedVersion(context, pkg, user) ?: meta.versionCode
-        }
-        if (installed == null) return CmdResult(1, emptyList(), listOf("${meta.label} isn't installed and the backup has no APK"))
-
         val archives = meta.archives.filter {
             when (it) {
                 "data", "user_de" -> parts.data
@@ -491,14 +590,39 @@ object Backups {
                 else -> false
             }
         }
+        for (name in archives) {
+            val archive = archivePath(meta, name, keyFile)
+            val test = Root.exec("${streamCmd(context, "test", keyFile ?: "-")} < ${q(archive)}")
+            if (!test.isSuccess) {
+                return CmdResult(1, emptyList(), listOf("The backup's $name can't be read, nothing was changed: ${test.message}"))
+            }
+        }
+
+        var installed = installedVersion(context, pkg, user)
+        if (parts.apk && meta.apks.isNotEmpty() && (installed == null || installed < meta.versionCode)) {
+            val r = installApks(context, meta, user, isUpdate = installed != null, keyFile)
+            if (!r.isSuccess) return r
+            installed = installedVersion(context, pkg, user) ?: meta.versionCode
+        }
+        if (installed == null) return CmdResult(1, emptyList(), listOf("${meta.label} isn't installed and the backup has no APK"))
+
         if (archives.isNotEmpty() && installed < meta.versionCode) {
             notes += "data skipped: installed version is older than the backup"
         } else if (archives.isNotEmpty()) {
-            Root.exec("am force-stop --user $user $pkg")
+            val stop = Root.exec("am force-stop --user $user $pkg")
+            if (!stop.isSuccess) return CmdResult(1, emptyList(), listOf("Couldn't stop ${meta.label}, its data wasn't changed: ${stop.message}"))
+            val touched = mutableListOf<String>()
             for (name in archives) {
+                touched += sourceFor(name, user, pkg)
                 val r = restoreArchive(context, meta, name, user, pkg, keyFile)
-                if (!r.isSuccess) return r
+                if (r.isSuccess) continue
+                val back = touched.map { Root.exec("[ ! -d ${q(it)} ] || ${putBackScript(it)}") }.all { it.isSuccess }
+                return CmdResult(
+                    1, r.out,
+                    listOf(r.message + if (back) ". The app's own data was put back" else ". The app's own data is still in $ASIDE in its data folder"),
+                )
             }
+            Root.exec("rm -rf ${touched.joinToString(" ") { q("$it/$ASIDE") }}")
         }
 
         for (perm in meta.permissions) {
@@ -585,11 +709,12 @@ object Backups {
     /**
      * Unpacks one archive into the app's existing folder. Owner, group and SELinux label are
      * taken from that folder (Android set them when the app was installed); for external
-     * storage folders that don't exist yet they're created like Android does.
+     * storage folders that don't exist yet they're created like Android does. What was in the
+     * folder is set aside in it ([setAsideScript]); the caller deletes that or puts it back.
      */
     private suspend fun restoreArchive(context: Context, meta: BackupMeta, name: String, user: Int, pkg: String, keyFile: String?): CmdResult {
         val target = sourceFor(name, user, pkg)
-        val archive = "${meta.dir}/${fileName("$name.tar.gz", keyFile != null)}"
+        val archive = archivePath(meta, name, keyFile)
         if (name == "external" || name == "obb") {
             val uid = Root.exec("stat -c %u ${dataDir(user, pkg)}").out.firstOrNull()?.trim()
                 ?: return CmdResult(1, emptyList(), listOf("App folder missing"))
@@ -599,18 +724,21 @@ object Backups {
         val info = Root.exec("stat -c '%u %g %C' ${q(target)}").out.firstOrNull()?.trim()?.split(' ')
         if (info == null || info.size < 3) return CmdResult(1, emptyList(), listOf("Can't read $target"))
         val (uid, gid, label) = info
-        val keep = CACHE_DIRS.joinToString(" ") { "! -name $it" }
-        // The archive is checked to exist first, so the app's data is never emptied for nothing.
+        // An earlier restore that was cut off halfway left the app's real data aside: back first.
+        val aside = Root.exec("${putBackScript(target)} && ${setAsideScript(target)}")
+        if (!aside.isSuccess) return CmdResult(1, aside.out, listOf("Restoring $name failed: ${aside.message}"))
         val unpack = if (keyFile != null) {
             "${streamCmd(context, "dec", keyFile)} < ${q(archive)} | tar -xzf - -C ${q(target)}"
         } else {
             "tar -xzf ${q(archive)} -C ${q(target)}"
         }
         return Root.exec(
-            "( set -o pipefail; [ -f ${q(archive)} ] && cd ${q(target)} && find . -mindepth 1 -maxdepth 1 $keep -exec rm -rf {} + && " +
-                "$unpack && " +
-                "find . -mindepth 1 -maxdepth 1 $keep -exec chown -R $uid:$gid {} + && " +
-                "find . -mindepth 1 -maxdepth 1 $keep -exec chcon -R $label {} + )",
+            "( set -o pipefail; cd ${q(target)} && $unpack && " +
+                "find . $OWN_DATA -exec chown -R $uid:$gid {} + && " +
+                "find . $OWN_DATA -exec chcon -R $label {} + )",
         ).let { if (it.isSuccess) it else CmdResult(it.code, it.out, listOf("Restoring $name failed: ${it.message}")) }
     }
+
+    private fun archivePath(meta: BackupMeta, name: String, keyFile: String?) =
+        "${meta.dir}/${fileName("$name.tar.gz", keyFile != null)}"
 }

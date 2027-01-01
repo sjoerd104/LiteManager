@@ -3,6 +3,7 @@ package io.github.sjoerd104.litemanager
 import io.github.sjoerd104.litemanager.data.StreamCrypto
 import io.github.sjoerd104.litemanager.root.BackupEncryption
 import io.github.sjoerd104.litemanager.root.BackupMeta
+import io.github.sjoerd104.litemanager.root.BackupStream
 import io.github.sjoerd104.litemanager.root.Backups
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -13,6 +14,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 import kotlin.random.Random
 
 class StreamCryptoTest {
@@ -54,6 +56,19 @@ class StreamCryptoTest {
         val blob = enc(Random(2).nextBytes(3000))
         blob[blob.size - 20] = (blob[blob.size - 20].toInt() xor 1).toByte()
         expectFailure { dec(blob) }
+    }
+
+    /** What a restore does before it touches anything: read the archive to the end. */
+    @Test fun archiveTest() {
+        val plain = Random(3).nextBytes(300_000)
+        val gz = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(plain) } }.toByteArray()
+        BackupStream.test(ByteArrayInputStream(gz), null)
+        BackupStream.test(ByteArrayInputStream(enc(gz)), key)
+        expectFailure { BackupStream.test(ByteArrayInputStream(gz.copyOf(gz.size - 1)), null) }
+        expectFailure { BackupStream.test(ByteArrayInputStream(gz.copyOf(gz.size / 2)), null) }
+        expectFailure { BackupStream.test(ByteArrayInputStream(ByteArray(0)), null) }
+        expectFailure { BackupStream.test(ByteArrayInputStream(gz.clone().also { it[9000] = (it[9000] + 1).toByte() }), null) }
+        expectFailure { BackupStream.test(ByteArrayInputStream(enc(gz).let { it.copyOf(it.size - 1) }), key) }
     }
 
     @Test fun keyCheck() {

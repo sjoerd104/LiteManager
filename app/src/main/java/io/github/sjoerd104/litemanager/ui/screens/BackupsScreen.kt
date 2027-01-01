@@ -190,19 +190,20 @@ fun BackupsScreen(vm: AppsViewModel) {
     }
 
     confirmDelete?.let { metas ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete ${if (metas.size == 1) "this backup" else "${metas.size} backups"}?") },
-            text = { Text(metas.take(12).joinToString { it.label } + if (metas.size > 12) " and ${metas.size - 12} more" else "") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = null
-                    vm.deleteBackups(metas)
-                }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
-        )
+        DeleteBackupsDialog(metas, onConfirm = { confirmDelete = null; vm.deleteBackups(metas) }, onDismiss = { confirmDelete = null })
     }
+}
+
+/** The yes before backups are deleted (here and in app details). */
+@Composable
+internal fun DeleteBackupsDialog(metas: List<BackupMeta>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete ${if (metas.size == 1) "this backup" else "${metas.size} backups"}?") },
+        text = { Text(metas.take(12).joinToString { it.label } + if (metas.size > 12) " and ${metas.size - 12} more" else "") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

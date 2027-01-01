@@ -158,7 +158,7 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
         scope.launch {
             when {
                 path == null -> snackbar.showNow("Pick a folder on internal storage or an SD card")
-                path == "/data/media/0" || path.count { it == '/' } <= 3 -> snackbar.showNow("Pick or create a folder, not the whole storage")
+                !Backups.isUsableDir(path) -> snackbar.showNow("Pick or create a folder, not the whole storage or Android/data")
                 else -> {
                     store.setBackupDir(path)
                     snackbar.showNow("Backups go to ${Backups.displayPath(path)}")
@@ -342,9 +342,10 @@ fun SettingsScreen(vm: AppsViewModel, onOpenLogs: () -> Unit = {}, onInstallApk:
                         "Encrypt backups",
                         if (hasPassword) "APKs and app data of new backups are encrypted with the backup password. " +
                             "Restoring needs that password, also after a clean flash."
+                        else if (s.encryptBackups) "On, but no backup password is set. New backups wait until you set one."
                         else "Set a backup password first",
-                        s.encryptBackups && hasPassword,
-                        enabled = hasPassword,
+                        s.encryptBackups,
+                        enabled = hasPassword || s.encryptBackups,
                         icon = Icons.Rounded.Lock,
                     ) { scope.launch { store.setEncryptBackups(it) } }
                 }

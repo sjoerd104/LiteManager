@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sjoerd104.litemanager.data.AppInfo
 import io.github.sjoerd104.litemanager.root.BackupParts
+import io.github.sjoerd104.litemanager.data.AppSettings
 import io.github.sjoerd104.litemanager.ui.AppsViewModel
 
 /**
@@ -44,6 +45,9 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
     var onlyChanged by remember { mutableStateOf(true) }
     var setPassword by remember { mutableStateOf(false) }
     val hasPassword by vm.hasBackupPassword.collectAsStateWithLifecycle()
+    val settings by vm.settings.settings.collectAsStateWithLifecycle(AppSettings())
+    // Encryption on but no password yet (after importing a setup): nothing can be backed up.
+    val needsPassword = settings.encryptBackups && !hasPassword
 
     LaunchedEffect(apps) {
         val s = vm.settings.current()
@@ -98,6 +102,16 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
                 if (!one) {
                     PartRow("Skip unchanged apps", "Not updated or used since their last backup", onlyChanged) { onlyChanged = it }
                 }
+                if (needsPassword) {
+                    Text(
+                        "Encryption is on, but no backup password is set on this phone. Set it first, or turn off " +
+                            "Encrypt backups in Settings.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    TextButton(onClick = { setPassword = true }) { Text("Set backup password") }
+                }
                 Text(
                     "Each app keeps one backup; this replaces the previous one once it's done.",
                     style = MaterialTheme.typography.bodySmall,
@@ -115,7 +129,7 @@ fun BackupDialog(vm: AppsViewModel, apps: List<AppInfo>, onConfirm: (BackupParts
                 accounts = accounts && hasPassword && (found?.accounts ?: 0) > 0,
                 onlyChanged = onlyChanged && !one,
             )
-            TextButton(enabled = found != null && !parts.isEmpty, onClick = { onConfirm(parts) }) { Text("Back up") }
+            TextButton(enabled = found != null && !parts.isEmpty && !needsPassword, onClick = { onConfirm(parts) }) { Text("Back up") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

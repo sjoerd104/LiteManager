@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -75,7 +76,8 @@ object BatchRunner {
     fun stop() {
         if (!isRunning || stopAsked) return
         stopAsked = true
-        _progress.value = _progress.value?.copy(stopping = true)
+        // update, not read + write: the batch may end in between, and must not come back as running.
+        _progress.update { it?.copy(stopping = true) }
         onStop?.let { hook -> scope.launch { runCatching { hook() } } }
     }
 

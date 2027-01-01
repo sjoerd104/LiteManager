@@ -215,9 +215,12 @@ object StuckCounts {
 
 object AlarmStatsParser {
     // "  u0a123:com.google.android.gms +2s884ms running, 23 wakeups:"
-    private val APP = Regex("""^ {2}(\S+?):(\S+) \+(\S+) running, (\d+) wakeups:""")
+    // While an alarm is being handled the line starts with "*ACTIVE* "; no time at all is a bare "0".
+    private val APP = Regex("""^ {2}(?:\*ACTIVE\* )?(\S+?):(\S+) \+?(\S+) running, (\d+) wakeups:""")
     // "    +520ms 14 wakes 14 alarms, last -8m13s639ms:"
-    private val STAT = Regex("""^ {4}\+(\S+) (\d+) wakes (\d+) alarms""")
+    private val STAT = Regex("""^ {4}(?:\*ACTIVE\* )?\+?(\S+) (\d+) wakes (\d+) alarms""")
+    /** Any other line at the level of an app line: what follows isn't the previous app's. */
+    private val OTHER_APP = Regex("""^ {2}\S""")
     // "      *walarm*:com.oplus.oidt.hourly_timer"
     private val TAG = Regex("""^ {6}(\S.*)$""")
 
@@ -238,6 +241,11 @@ object AlarmStatsParser {
             if (appMatch != null) {
                 val uid = WakelockParser.parseUid(appMatch.groupValues[1])
                 app = uid?.let { it to appMatch.groupValues[2] }
+                pending = null
+                continue
+            }
+            if (OTHER_APP.containsMatchIn(line)) {
+                app = null
                 pending = null
                 continue
             }

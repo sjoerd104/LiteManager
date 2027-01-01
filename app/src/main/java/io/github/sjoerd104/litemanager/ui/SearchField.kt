@@ -24,8 +24,13 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.unit.dp
 
 /** Filled, pill-shaped search box with an animated clear button. */
@@ -72,10 +77,31 @@ fun SearchField(
 @Composable
 fun StickySearch(query: String, onQueryChange: (String) -> Unit, placeholder: String) {
     val bg = MaterialTheme.colorScheme.surface
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().then(StayPutElement)) {
         Box(Modifier.fillMaxWidth().background(bg)) { SearchField(query, onQueryChange, placeholder) }
         Box(Modifier.fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0f)))))
     }
+}
+
+/**
+ * Keeps the list still when the search box in its sticky header gets focus or text. Compose asks
+ * the list to scroll a focused field into view, but counts the sticky header as covering the
+ * list's top. The box is in that header, so the list scrolled all the way up, and what was left of
+ * the scroll pulled out the refresh icon, which then stayed. The header is always in view, so the
+ * request stops here.
+ */
+private object StayPutElement : ModifierNodeElement<StayPutNode>() {
+    override fun create() = StayPutNode()
+    override fun update(node: StayPutNode) = Unit
+    override fun InspectorInfo.inspectableProperties() {
+        name = "stayPut"
+    }
+    override fun hashCode() = 1
+    override fun equals(other: Any?) = other === this
+}
+
+private class StayPutNode : Modifier.Node(), BringIntoViewModifierNode {
+    override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) = Unit
 }
 
 /** Case-insensitive match on any of the given texts. Blank query matches everything. */
