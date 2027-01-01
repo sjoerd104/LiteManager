@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GppGood
@@ -248,7 +249,11 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                         cloneCount = clones[app.packageName]?.size ?: 0,
                         selected = app.packageName in selected,
                         extra = when {
-                            sort == AppSort.Size -> sizes[app.packageName]?.let { formatBytes(it) }
+                            sort == AppSort.Size -> listOfNotNull(
+                                sizes[app.packageName]?.let { formatBytes(it) },
+                                // The rating stays in view when sorting the bloatware by size.
+                                if (filter == AppFilter.Bloatware) bloat?.get(app.packageName)?.removal?.title else null,
+                            ).joinToString(" • ").ifEmpty { null }
                             filter == AppFilter.Unused -> usage?.let { u ->
                                 val days = (System.currentTimeMillis() - AppsViewModel.idleSince(app, u)) / (24L * 60 * 60 * 1000)
                                 if (app.packageName in u.lastUsed) "$days days" else "$days+ days"
@@ -308,7 +313,8 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
             title = { Text("${action.title} ${names.size} app${if (names.size == 1) "" else "s"}?") },
             text = {
                 Text(
-                    buildString {
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    text = buildString {
                         if (action == BatchAction.Uninstall) append("User apps are removed with their data. ")
                         if (system > 0) {
                             append("$system of them ${if (system == 1) "is a system app" else "are system apps"}. ")
@@ -318,11 +324,16 @@ fun AppsScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                         if (action == BatchAction.Uninstall || action == BatchAction.Freeze) {
                             val risky = names.mapNotNull { bloat?.get(it.packageName) }.filter { it.removal == Removal.Caution || it.removal == Removal.Unsafe }
                             if (risky.isNotEmpty()) append("${risky.size} ${if (risky.size == 1) "is" else "are"} rated Caution or Unsafe on the bloatware list. ")
+                            val replace = names.filter { bloat?.get(it.packageName)?.removal == Removal.Replace }
+                            if (replace.isNotEmpty()) append("Get a replacement first for ${replace.joinToString { it.label }}. ")
                         }
                         if (hiddenCount > 0) append("$hiddenCount of them ${if (hiddenCount == 1) "isn't" else "aren't"} in the list on screen now (named first). ")
                         append("\n\n")
                         append(names.take(12).joinToString { it.label })
                         if (names.size > 12) append(" and ${names.size - 12} more")
+                        if (action == BatchAction.Uninstall || action == BatchAction.Freeze) {
+                            names.forEach { a -> bloat?.get(a.packageName)?.warning?.let { append("\n\n${a.label}: $it") } }
+                        }
                     },
                 )
             },

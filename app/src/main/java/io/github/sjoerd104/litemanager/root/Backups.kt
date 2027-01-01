@@ -339,6 +339,16 @@ object Backups {
         return !parts.accounts || password == null || loginsSaved(context, meta, pkg, user, password)
     }
 
+    private const val NOTHING = "@@nothing"
+
+    /**
+     * Writes what's in [src] to the file [list]. Prints [NOTHING] when the folder isn't there or
+     * is empty; fails when it can't be read, so a backup never leaves it out without a word.
+     */
+    fun listScript(src: String, list: String): String =
+        "( if [ ! -d ${q(src)} ]; then echo $NOTHING; exit 0; fi; " +
+            "cd ${q(src)} && find . $OWN_DATA -print0 > ${q(list)} || exit 1; [ -s ${q(list)} ] || echo $NOTHING )"
+
     private const val UNCHANGED = "@@unchanged"
 
     /**
@@ -466,10 +476,13 @@ object Backups {
             val archive = "$tmp/${fileName("$name.tar.gz", encrypted)}"
             // Everything runs in a subshell "( … )": libsu keeps one shell open, so a plain
             // "exit" or "cd" would end or move that shared shell.
-            val find = Root.exec(
-                "( [ -d ${q(src)} ] && cd ${q(src)} && find . $OWN_DATA -print0 > ${q(list)} && [ -s ${q(list)} ] )",
-            )
-            if (!find.isSuccess) {
+            val find = Root.exec(listScript(src, list))
+            if (!find.isSuccess) return fail(tmp, "Reading $name failed: ${find.message}")
+            if (NOTHING in find.out) {
+                // Android makes both data folders for every app, so only one of them means the other is locked.
+                if (name == "data" && Root.exec("[ -d ${q(deDir(user, pkg))} ]").isSuccess && !Root.exec("[ -d ${q(src)} ]").isSuccess) {
+                    return fail(tmp, "The app's data can't be reached (is this profile locked?)")
+                }
                 Root.exec("rm -f ${q(list)}")
                 continue // folder missing or empty: nothing to save
             }

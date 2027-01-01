@@ -115,6 +115,8 @@ data class WakeGroup(
     val total: WakeStat,
     val tags: List<Pair<String, WakeStat>>,
     val stuck: Set<String> = emptySet(),
+    /** Android user this copy belongs to (0 = main, else a clone or profile). */
+    val user: Int = 0,
 )
 
 fun formatMs(ms: Long): String {
@@ -146,7 +148,7 @@ private fun appName(context: Context, uid: Int, apps: Map<String, AppInfo>, user
 }
 
 /**
- * Alarms that woke the phone, per package, most wake-ups first. Per package, not per uid:
+ * Wake-up alarms, per package, most first. Per package, not per uid:
  * many system packages share uid 1000 (Android itself, ColorOS battery, …).
  * [WakeGroup.uid] is only an id here (for expanding and list keys).
  */
@@ -166,7 +168,7 @@ private fun alarmGroups(context: Context, stats: WakeMap, apps: Map<String, AppI
             val user = uid / 100_000
             val shown = if (user != 0) "$base (${userLabel(user)})" else base
             val tags = rows.map { it.third }.sortedByDescending { it.second.count }
-            WakeGroup("$uid|$alarmPkg".hashCode(), pkg, shown, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags)
+            WakeGroup("$uid|$alarmPkg".hashCode(), pkg, shown, tags.fold(WakeStat(0, 0)) { a, b -> a + b.second }, tags, user = user)
         }.sortedByDescending { it.total.count }
 
 private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, userLabel: (Int) -> String): List<WakeGroup> {
@@ -177,7 +179,7 @@ private fun group(context: Context, stats: WakeMap, apps: Map<String, AppInfo>, 
         // Real tags first (biggest first), stuck ones at the end.
         val tags = entries.map { keyTag(it.key) to it.value }.sortedWith(compareBy<Pair<String, WakeStat>> { it.first in stuck }.thenByDescending { it.second.ms })
         val total = tags.filter { it.first !in stuck }.fold(WakeStat(0, 0)) { a, b -> a + b.second }
-        WakeGroup(uid, pkg, name, total, tags, stuck)
+        WakeGroup(uid, pkg, name, total, tags, stuck, user = uid / 100_000)
     }.filter { it.total.ms > 0 || it.stuck.isNotEmpty() }.sortedByDescending { it.total.ms }
 }
 
@@ -188,7 +190,7 @@ private fun kernelRows(stats: WakeMap): List<Pair<String, WakeStat>> =
     }.map { keyTag(it.key) to it.value }.sortedByDescending { it.second.ms }
 
 @Composable
-fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (pkg: String, user: Int) -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -332,7 +334,8 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                         Column {
                             SectionLabel("Summary")
                             Tile {
-                                if (screenOff != null && screenOff > 0 && screenOffAwake != null) {
+                                // Android's own alarm count runs since boot, these two since its battery stats reset.
+                                if (screenOff != null && screenOff > 0 && screenOffAwake != null && !(view == 2 && range == WakeRange.Unplug)) {
                                     val sleep = ((screenOff - screenOffAwake).coerceAtLeast(0) * 100.0 / screenOff).toInt()
                                     InfoRow("Screen off", formatMs(screenOff))
                                     InfoRow("Deep sleep", "$sleep% (awake ${formatMs(screenOffAwake)})")
@@ -345,12 +348,13 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                                     InfoRow("Kernel wakelocks", kernel.size.toString())
                                     InfoRow("Times held", kernel.sumOf { it.second.count }.toString())
                                 } else {
-                                    InfoRow("Woken by alarms", "${alarms.sumOf { it.total.count }}×")
+                                    InfoRow("Wake-up alarms", "${alarms.sumOf { it.total.count }}×")
                                     InfoRow("Apps", alarms.size.toString())
                                 }
                                 Text(
                                     if (view == 2) {
-                                        "Alarms that woke the phone from sleep. Android counts these since the phone started" +
+                                        "Alarms that may wake the phone, counted every time they go off, also when it was already " +
+                                            "awake. Android counts these since the phone started" +
                                             (if (range == WakeRange.Unplug) "." else "; this shows the change.")
                                     } else {
                                         "Only while the screen was off. Wakelocks while you use the phone aren't counted. " +
@@ -360,7 +364,10 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
                                 )
-                                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                                // The Android note is about its battery stats, which alarms aren't part of.
+                                if (view != 2 || range != WakeRange.Unplug) {
+                                    Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                                }
                                 if (range == WakeRange.Reset) {
                                     FilledTonalButton(onClick = ::resetNow, modifier = Modifier.padding(top = 10.dp)) {
                                         Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -373,11 +380,12 @@ fun WakelocksScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit, onOpenSettin
                     }
                 }
                 if (stats != null && view == 2) {
-                    item(key = "alarm-label") { SectionLabel("By app", trailing = "wake-ups") }
+                    item(key = "alarm-label") { SectionLabel("By app", trailing = "times gone off") }
                     if (alarms.isEmpty()) {
                         item(key = "alarm-empty") {
                             Text(
-                                "Nothing yet. Alarm wake-ups are counted from the first reading after updating LiteManager.",
+                                if (range == WakeRange.Unplug && ALARM_UID !in s.covers) "Couldn't read the alarms. Pull down to try again."
+                                else "Nothing yet. Wake-up alarms are counted from the first reading after updating LiteManager.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
@@ -474,10 +482,10 @@ private fun WakeGroupTile(
     fraction: Float,
     expanded: Boolean,
     onToggle: () -> Unit,
-    onOpenApp: (String) -> Unit,
+    onOpenApp: (pkg: String, user: Int) -> Unit,
     onCopyTag: (String) -> Unit,
     modifier: Modifier = Modifier,
-    /** Alarm wake-ups: count first, sorted by count. */
+    /** Wake-up alarms: count first, sorted by count. */
     alarms: Boolean = false,
 ) {
     val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "arrow")
@@ -494,7 +502,7 @@ private fun WakeGroupTile(
                 // Tap the icon to open the app's details (tapping the row expands it).
                 AppIcon(
                     vm.repository, g.packageName, 36.dp,
-                    Modifier.clip(RoundedCornerShape(26)).clickable(onClickLabel = "Open app details") { onOpenApp(g.packageName) },
+                    Modifier.clip(RoundedCornerShape(26)).clickable(onClickLabel = "Open app details") { onOpenApp(g.packageName, g.user) },
                 )
             } else {
                 Box(Modifier.size(36.dp))
@@ -504,7 +512,7 @@ private fun WakeGroupTile(
                 Text(g.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     when {
-                        alarms -> "${g.total.count} wake-up${if (g.total.count == 1) "" else "s"} • ${g.tags.size} alarm${if (g.tags.size == 1) "" else "s"}"
+                        alarms -> "${g.total.count}× • ${g.tags.size} alarm${if (g.tags.size == 1) "" else "s"}"
                         g.total.ms == 0L && g.stuck.isNotEmpty() -> "Stuck count only • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}"
                         else -> "${formatMs(g.total.ms)} • ${g.total.count}× • ${g.tags.size} tag${if (g.tags.size == 1) "" else "s"}"
                     },
@@ -549,7 +557,7 @@ private fun WakeGroupTile(
                 }
                 if (g.packageName != null) {
                     FilledTonalButton(
-                        onClick = { onOpenApp(g.packageName) },
+                        onClick = { onOpenApp(g.packageName, g.user) },
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).rollIn(first.size + 1),
                     ) { Text("Open details & block") }
                 }

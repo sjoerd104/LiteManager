@@ -101,7 +101,8 @@ sealed interface Route {
     data object Wakelocks : Route
     data object Backups : Route
     data object Settings : Route
-    data class App(val pkg: String) : Route
+    /** App details; [user] is the copy shown first (0 = main app, else a clone). */
+    data class App(val pkg: String, val user: Int = 0) : Route
     /** Logcat; [pkg] limits it to one app (as [user]'s copy). */
     data class Logs(val pkg: String? = null, val user: Int = 0) : Route
     /** Permission overview; [group] opens one permission group's app list. */
@@ -114,7 +115,7 @@ sealed interface Route {
             Wakelocks -> "wakelocks"
             Backups -> "backups"
             Settings -> "settings"
-            is App -> "app:${r.pkg}"
+            is App -> "app:${r.user}:${r.pkg}"
             is Logs -> if (r.pkg == null) "logs" else "logs:${r.user}:${r.pkg}"
             is Permissions -> if (r.group == null) "perms" else "perms:${r.group}"
         }
@@ -125,7 +126,9 @@ sealed interface Route {
             s == "wakelocks" -> Wakelocks
             s == "backups" -> Backups
             s == "settings" -> Settings
-            s.startsWith("app:") -> App(s.removePrefix("app:"))
+            s.startsWith("app:") -> s.removePrefix("app:").split(":", limit = 2).let { p ->
+                if (p.size == 2) p[0].toIntOrNull()?.let { App(p[1], it) } else App(p[0])
+            }
             s == "logs" -> Logs()
             s == "perms" -> Permissions()
             s.startsWith("perms:") -> Permissions(s.removePrefix("perms:"))
@@ -312,10 +315,10 @@ private fun AppShell(settings: AppSettings) {
                             )
                         }
                     }
-                    entry<Route.Running> { PassThroughWhenLeaving { RunningScreen(vm, onOpenApp = { open(Route.App(it)) }) } }
+                    entry<Route.Running> { PassThroughWhenLeaving { RunningScreen(vm, onOpenApp = { pkg, user -> open(Route.App(pkg, user)) }) } }
                     entry<Route.Wakelocks> {
                         PassThroughWhenLeaving {
-                            WakelocksScreen(vm, onOpenApp = { open(Route.App(it)) }, onOpenSettings = { selectTab(TopLevel.indexOf(Route.Settings)) })
+                            WakelocksScreen(vm, onOpenApp = { pkg, user -> open(Route.App(pkg, user)) }, onOpenSettings = { selectTab(TopLevel.indexOf(Route.Settings)) })
                         }
                     }
                     entry<Route.Backups> { PassThroughWhenLeaving { BackupsScreen(vm) } }
@@ -323,7 +326,7 @@ private fun AppShell(settings: AppSettings) {
                     entry<Route.App> { r ->
                         PassThroughWhenLeaving {
                             AppDetailScreen(
-                                vm, r.pkg, onBack = goBack,
+                                vm, r.pkg, r.user, onBack = goBack,
                                 onOpenLogs = { user -> open(Route.Logs(r.pkg, user)) },
                                 onRemoved = { message ->
                                     if (backStack.last() == r) goBack()

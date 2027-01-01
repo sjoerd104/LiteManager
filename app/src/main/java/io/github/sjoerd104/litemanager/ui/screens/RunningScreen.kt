@@ -64,7 +64,7 @@ fun formatKb(kb: Long): String = when {
 }
 
 @Composable
-fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
+fun RunningScreen(vm: AppsViewModel, onOpenApp: (pkg: String, user: Int) -> Unit) {
     val running by vm.running.collectAsStateWithLifecycle()
     val loading by vm.runningLoading.collectAsStateWithLifecycle()
     var pulling by remember { mutableStateOf(false) }
@@ -123,7 +123,7 @@ fun RunningScreen(vm: AppsViewModel, onOpenApp: (String) -> Unit) {
                     item(key = "label") { SectionLabel("${shown.size} apps", trailing = "${formatKb(total)} in use") }
                     itemsIndexed(shown, key = { _, r -> r.key }) { i, r ->
                         val app = byPkg[r.packageName]
-                        GroupTile(i, shown.size, Modifier.animateItem(), onClick = { onOpenApp(r.packageName) }) {
+                        GroupTile(i, shown.size, Modifier.animateItem(), onClick = { onOpenApp(r.packageName, r.userId) }) {
                             RunningRow(
                                 vm = vm,
                                 r = r,

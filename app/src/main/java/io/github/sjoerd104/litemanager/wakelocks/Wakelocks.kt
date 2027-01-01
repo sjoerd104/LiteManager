@@ -22,9 +22,9 @@ val SCREEN_OFF_KEY = wakeKey(TOTALS_UID, "screenOff")
 val SCREEN_OFF_AWAKE_KEY = wakeKey(TOTALS_UID, "screenOffAwake")
 
 /**
- * Pseudo uid for alarms that woke the phone: tag "<app uid>|<package>|<alarm tag>", count =
- * wake-ups, ms = time spent handling them. Android counts these since boot, not since its
- * battery stats reset.
+ * Pseudo uid for wake-up alarms: tag "<app uid>|<package>|<alarm tag>", count = times they went
+ * off (also when the phone was already awake), ms = time spent handling them. Android counts
+ * these since boot, not since its battery stats reset.
  */
 const val ALARM_UID = -4
 
@@ -50,7 +50,16 @@ data class Snapshot(
     val stats: WakeMap,
     /** When Android last started its count over ("Start clock time"); null if not shown. */
     val startedAt: Long? = null,
-)
+    /**
+     * Pseudo uids this reading covers, also when it found nothing for them (no alarms yet is a
+     * count of zero, not a missing count). Null: older readings, which only tell by their keys.
+     */
+    val read: Set<Int>? = null,
+    /** Which start of Android the alarm counts belong to (they start over with it); null if unknown. */
+    val boot: String? = null,
+) {
+    val covers: Set<Int> get() = read ?: stats.keys.map(::keyUid).filter { it < 0 }.toSet()
+}
 
 object WakelockParser {
 
@@ -77,13 +86,21 @@ object WakelockParser {
         }
     }
 
-    /** "u0a399" → 10399, "u0i36" (isolated) → 99036, "1002" → 1002, "u10a5" → 1010005. */
+    /**
+     * "u0a399" → 10399, "u0i36" (isolated) → 99036, "u0ai3" (isolated, app zygote) → 90003,
+     * "1002" → 1002, "u10a5" → 1010005, "u10s1000" (system in another user) → 1001000.
+     */
     fun parseUid(s: String): Int? {
         s.toIntOrNull()?.let { return it }
-        val m = Regex("""^u(\d+)([ai])(\d+)$""").find(s) ?: return null
+        val m = Regex("""^u(\d+)(ai|[ais])(\d+)$""").find(s) ?: return null
         val user = m.groupValues[1].toInt()
         val n = m.groupValues[3].toInt()
-        val app = if (m.groupValues[2] == "a") 10_000 + n else 99_000 + n
+        val app = when (m.groupValues[2]) {
+            "a" -> 10_000 + n
+            "ai" -> 90_000 + n
+            "s" -> n
+            else -> 99_000 + n
+        }
         return user * 100_000 + app
     }
 
@@ -153,12 +170,14 @@ object LedgerMath {
     /** Change from [old] to [new]. If Android reset its counters in between, everything in [new] is new. */
     fun delta(old: Snapshot?, new: Snapshot): WakeMap {
         if (old == null) return emptyMap()
-        // Android started its battery stats over: everything in [new] is new (except alarms).
-        val statsReset = new.timeOnBatteryMs < old.timeOnBatteryMs
+        // Android started its battery stats over: everything in [new] is new (except alarms). The
+        // time on battery alone doesn't show it once it has passed the old one again.
+        val statsReset = new.timeOnBatteryMs < old.timeOnBatteryMs || (new.startedAt != null && new.startedAt > old.time)
+        val restarted = old.boot != null && new.boot != null && old.boot != new.boot
         // Snapshots from before kernel wakelocks and screen-off totals were read have none:
         // the first one that has them is the starting point, not a change (else everything
         // since Android's reset would land in this one step).
-        val oldPseudo = old.stats.keys.map { keyUid(it) }.filter { it < 0 }.toSet()
+        val oldPseudo = old.covers
         val out = HashMap<String, WakeStat>()
         for ((k, v) in new.stats) {
             val uid = keyUid(k)
@@ -166,7 +185,7 @@ object LedgerMath {
             if (uid == ALARM_UID) {
                 // Alarm counts have their own reset (reboot), not Android's battery stats one.
                 val o = old.stats[k]
-                val d = if (o == null || v.count < o.count) v else v - o
+                val d = if (o == null || restarted || v.count < o.count) v else v - o
                 if (!d.isZero) out[k] = d
                 continue
             }
@@ -182,11 +201,27 @@ object LedgerMath {
         return out
     }
 
+    /**
+     * [new] as the starting point for the next reading. Alarm counts that are missing from it
+     * keep their last known value, or the whole count since boot would be added again when they
+     * are back: all of them when the alarms couldn't be read, or single ones in the same boot.
+     */
+    fun baseline(old: Snapshot?, new: Snapshot): Snapshot {
+        if (old == null) return new
+        val alarms = old.stats.filterKeys { keyUid(it) == ALARM_UID }
+        return when {
+            ALARM_UID !in new.covers ->
+                new.copy(stats = new.stats + alarms, read = new.covers + old.covers.filter { it == ALARM_UID }, boot = old.boot)
+            old.boot != null && old.boot == new.boot -> new.copy(stats = alarms + new.stats)
+            else -> new
+        }
+    }
+
     /** Adds a snapshot to the ledger and drops entries older than [Ledger.KEEP_MS]. */
     fun tick(ledger: Ledger, snap: Snapshot, level: Int, plugged: Boolean, full: Boolean): Ledger {
         val entry = LedgerEntry(snap.time, level, plugged, full, delta(ledger.last, snap))
         val cutoff = snap.time - Ledger.KEEP_MS
-        return ledger.copy(last = snap, entries = (ledger.entries + entry).filter { it.time >= cutoff })
+        return ledger.copy(last = baseline(ledger.last, snap), entries = (ledger.entries + entry).filter { it.time >= cutoff })
     }
 
     /** Totals since [from]: saved steps after it plus the live change since the last snapshot. */
@@ -224,8 +259,16 @@ object AlarmStatsParser {
     // "      *walarm*:com.oplus.oidt.hourly_timer"
     private val TAG = Regex("""^ {6}(\S.*)$""")
 
-    /** The "Alarm Stats:" part of `dumpsys alarm`: alarms that woke the phone, per app and tag. */
-    fun parse(lines: List<String>): WakeMap {
+    private val BOOT = Regex("""^@@boot (\S+ \d+)\s*$""")
+
+    /** The "@@boot <boot id> <system_server pid>" line: changes whenever Android starts again. */
+    fun boot(lines: List<String>): String? = lines.firstNotNullOfOrNull { BOOT.find(it)?.groupValues?.get(1) }
+
+    /**
+     * The "Alarm Stats:" part of `dumpsys alarm`: wake-up alarms per app and tag. Null when that
+     * part isn't there (reading failed), empty when there were no such alarms yet.
+     */
+    fun parse(lines: List<String>): WakeMap? {
         val out = HashMap<String, WakeStat>()
         var inStats = false
         var app: Pair<Int, String>? = null
@@ -265,6 +308,6 @@ object AlarmStatsParser {
                 pending = null
             }
         }
-        return out
+        return if (inStats) out else null
     }
 }

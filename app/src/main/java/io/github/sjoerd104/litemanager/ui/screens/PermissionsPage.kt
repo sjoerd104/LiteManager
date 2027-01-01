@@ -39,15 +39,23 @@ fun PermissionsPage(packageName: String, user: Int = 0) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
-    var perms by remember { mutableStateOf<List<PermissionState>?>(null) }
+    // Per copy: another copy's switches must not stay on screen while this one's are read.
+    var perms by remember(packageName, user) { mutableStateOf<List<PermissionState>?>(null) }
+    var unreadable by remember(packageName, user) { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
 
-    LaunchedEffect(packageName, user, reload) { perms = Permissions.load(context, packageName, user) }
+    LaunchedEffect(packageName, user, reload) {
+        perms = Permissions.load(context, packageName, user)
+        unreadable = perms == null
+    }
 
     val list = perms
     if (list == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (unreadable) Text("Couldn't read this copy's permissions.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else LoadingIndicator()
+        }
         return
     }
     val shown = list.filter { matchesQuery(query, it.name, it.label) }

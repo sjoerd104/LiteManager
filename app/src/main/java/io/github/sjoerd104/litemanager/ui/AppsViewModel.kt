@@ -224,6 +224,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     val sizes: StateFlow<Map<String, Long>> = _sizes.asStateFlow()
     private var sizesLoading = false
 
+    /** After clearing caches: the sizes read before are wrong now, so read them again when shown. */
+    private fun reloadSizes() {
+        _sizes.value = emptyMap()
+        if (_sort.value == AppSort.Size) loadSizes()
+    }
+
     private fun loadSizes() {
         if (sizesLoading) return
         sizesLoading = true
@@ -427,7 +433,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun clearCaches(apps: List<AppInfo>): Boolean = BatchRunner.start(
         getApplication(), "Clear caches", "Clearing cache", apps.sortedBy { it.label.lowercase() }, { it.label },
         work = { PackageActions.clearCache(it.packageName) },
-        after = { _sizes.value = emptyMap() },
+        after = { reloadSizes() },
     )
 
     /** Optimises (or undoes it for) one app, with a progress notification like a batch. */
@@ -460,6 +466,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 reloadQuietly()
                 _selected.value = emptySet()
                 if (action == BatchAction.Backup) refreshBackups()
+                if (action == BatchAction.ClearCache) reloadSizes()
             },
         )
     }

@@ -46,7 +46,13 @@ object Dexopt {
      * Android's nightly optimisation job for every app, run now. Takes minutes; Android skips
      * apps that are already done.
      */
-    suspend fun all(): CmdResult = checked(apart("cmd package bg-dexopt-job"))
+    suspend fun all(): CmdResult = jobResult(apart("cmd package bg-dexopt-job"))
+
+    /** The job exits with 0 whatever happened; only its last line says it was cancelled or broke off. */
+    fun jobResult(r: CmdResult): CmdResult {
+        val bad = r.out.firstOrNull { it.startsWith("Job cancelled") || it.startsWith("Job encountered") }
+        return if (r.isSuccess && bad != null) CmdResult(1, r.out, listOf(bad)) else checked(r)
+    }
 
     /** Stops a running [all]; it then returns early. */
     suspend fun cancelAll(): CmdResult = Root.exec("cmd package bg-dexopt-job --cancel")

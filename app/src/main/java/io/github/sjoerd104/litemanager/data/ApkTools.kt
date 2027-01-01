@@ -88,26 +88,44 @@ object ApkTools {
      */
     private fun stamp(app: AppInfo) = "${app.versionCode}:${app.lastUpdateTime}"
 
+    /** [app] as it's installed right now: it may have been updated since the list was read. */
+    private fun current(context: Context, app: AppInfo): AppInfo {
+        val p = context.packageManager.getPackageInfo(app.packageName, PackageManager.PackageInfoFlags.of(0))
+        return app.copy(versionName = p.versionName ?: "", versionCode = p.longVersionCode, lastUpdateTime = p.lastUpdateTime)
+    }
+
+    /** What's remembered about an extract: "stamp|size|uri|name". */
+    internal data class Extracted(val stamp: String, val size: Long, val uri: String, val name: String?) {
+        fun encode() = "$stamp|$size|$uri|${name.orEmpty()}"
+
+        companion object {
+            /** Entries from before the name was kept have three parts ([name] null). */
+            fun decode(s: String): Extracted? = s.split('|', limit = 4).takeIf { it.size >= 3 }
+                ?.let { Extracted(it[0], it[1].toLongOrNull() ?: -1, it[2], it.getOrNull(3)?.ifEmpty { null }) }
+        }
+    }
+
     private fun prefs(context: Context) = context.getSharedPreferences("extracts", Context.MODE_PRIVATE)
 
     /**
      * The file an earlier Extract of this exact install wrote, if it's still there unchanged.
      * Remembered by the file itself (not looked up in the folder), and only reused while it still
-     * has the expected name.
+     * has the name it was saved under: [name], or what Android made of it ("… (1).apk") when
+     * another file had that name.
      */
-    private fun findExtracted(context: Context, app: AppInfo, name: String): Uri? {
-        val saved = prefs(context).getString(app.packageName, null)?.split('|', limit = 3) ?: return null
-        if (saved.size < 3 || saved[0] != stamp(app)) return null
-        val uri = Uri.parse(saved[2])
+    private fun findExtracted(context: Context, app: AppInfo, name: String): Pair<Uri, String>? {
+        val saved = prefs(context).getString(app.packageName, null)?.let(Extracted::decode) ?: return null
+        if (saved.stamp != stamp(app)) return null
+        val uri = Uri.parse(saved.uri)
         // An older extract that Android named ".apks.zip" (or a renamed file) isn't reused.
-        if (displayName(context, uri) != name) return null
+        val savedName = saved.name ?: name
+        if (displayName(context, uri) != savedName) return null
         val size = runCatching {
             context.contentResolver.query(uri, arrayOf(MediaStore.Downloads.SIZE, MediaStore.Downloads.IS_PENDING), null, null, null)?.use { c ->
                 if (c.moveToFirst() && c.getInt(1) == 0) c.getLong(0) else null
             }
         }.getOrNull() ?: return null // deleted, moved or not finished
-        val expected = saved[1].toLongOrNull() ?: -1
-        return uri.takeIf { expected <= 0 || size == expected }
+        return (uri to savedName).takeIf { saved.size <= 0 || size == saved.size }
     }
 
     private fun displayName(context: Context, uri: Uri): String? = runCatching {
@@ -117,10 +135,11 @@ object ApkTools {
     }.getOrNull()
 
     /** Saves the app to Downloads/LiteManager, unless the same install is already there. */
-    suspend fun extract(context: Context, app: AppInfo, onProgress: (Float) -> Unit = {}): Saved = withContext(Dispatchers.IO) {
+    suspend fun extract(context: Context, listed: AppInfo, onProgress: (Float) -> Unit = {}): Saved = withContext(Dispatchers.IO) {
+        val app = current(context, listed)
         val files = apkFiles(context, app.packageName)
         val name = exportName(app, files.size > 1)
-        findExtracted(context, app, name)?.let { return@withContext Saved(name, existed = true) }
+        findExtracted(context, app, name)?.let { return@withContext Saved(it.second, existed = true) }
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             // Not application/zip for an .apks: Android then renames it to ".apks.zip". With the
@@ -132,7 +151,7 @@ object ApkTools {
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: error("Couldn't create the file in Downloads")
-        try {
+        val savedName = try {
             resolver.openOutputStream(uri)!!.use { writeApp(files, it, onProgress) }
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
@@ -140,12 +159,14 @@ object ApkTools {
             val size = runCatching {
                 resolver.query(uri, arrayOf(MediaStore.Downloads.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
             }.getOrNull() ?: -1
-            prefs(context).edit().putString(app.packageName, "${stamp(app)}|$size|$uri").apply()
+            val actual = displayName(context, uri)
+            prefs(context).edit().putString(app.packageName, Extracted(stamp(app), size, uri.toString(), actual).encode()).apply()
+            actual ?: name
         } catch (e: Exception) {
             resolver.delete(uri, null, null)
             throw e
         }
-        Saved(displayName(context, uri) ?: name, existed = false)
+        Saved(savedName, existed = false)
     }
 
     /**
@@ -153,10 +174,11 @@ object ApkTools {
      * otherwise the copy in our cache from an earlier share of the same install; otherwise it's
      * copied to our cache now and shared through FileProvider.
      */
-    suspend fun shareIntent(context: Context, app: AppInfo, onProgress: (Float) -> Unit = {}): Intent = withContext(Dispatchers.IO) {
+    suspend fun shareIntent(context: Context, listed: AppInfo, onProgress: (Float) -> Unit = {}): Intent = withContext(Dispatchers.IO) {
+        val app = current(context, listed)
         val files = apkFiles(context, app.packageName)
         val name = exportName(app, files.size > 1)
-        val uri: Uri = findExtracted(context, app, name) ?: run {
+        val uri: Uri = findExtracted(context, app, name)?.first ?: run {
             // One folder per install; ".done" is written last, so a half-written copy is never reused.
             val root = File(context.cacheDir, "share")
             val dir = File(root, safeName("${app.packageName}_${stamp(app)}"))

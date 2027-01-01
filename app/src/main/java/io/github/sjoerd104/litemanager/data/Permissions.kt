@@ -24,13 +24,14 @@ object Permissions {
 
     /**
      * Requested permissions of [pkg]. For a clone user the runtime grants are read from
-     * `dumpsys package`, because PackageManager only answers for our own user.
+     * `dumpsys package`, because PackageManager only answers for our own user. Null when those
+     * can't be read (never the main user's grants instead).
      */
-    suspend fun load(context: Context, pkg: String, user: Int = 0): List<PermissionState> = withContext(Dispatchers.IO) {
+    suspend fun load(context: Context, pkg: String, user: Int = 0): List<PermissionState>? = withContext(Dispatchers.IO) {
         val main = loadMain(context, pkg)
         if (user == 0) return@withContext main
         val grants = parseUserGrants(Root.exec("dumpsys package ${Root.checkPackage(pkg)}").out, user)
-            ?: return@withContext main
+            ?: return@withContext null
         main.map { p -> if (p.isRuntime) p.copy(granted = grants[p.name] ?: false) else p }
     }
 

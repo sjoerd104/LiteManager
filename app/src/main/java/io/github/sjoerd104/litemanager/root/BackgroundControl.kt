@@ -159,12 +159,23 @@ object BackgroundControl {
         return out
     }
 
-    /** Blocks [pkg] in every user in [current] (keys are user ids). */
+    /**
+     * True when [pkg]'s block is really on ([blocked]) or fully off, in every one of [userIds].
+     * Asked when one of the commands failed: a small one (like the standby bucket) can fail while
+     * the block itself is fine, and only what's really there may be saved as the choice.
+     */
+    private suspend fun isReally(blocked: Boolean, pkg: String, userIds: Collection<Int>): Boolean =
+        states(pkg, 0, userIds.toList()).values.all {
+            // Nothing read at all looks like "off", so that needs a sign that reading worked.
+            val wasRead = it.bucket != null || it.restrictionLevel.isNotEmpty()
+            if (blocked) it.isBlocked else wasRead && !it.isBlocked && !it.isPartlyBlocked
+        }
+
+    /** Blocks [pkg] in every user in [current] (keys are user ids). Saved only when it worked. */
     suspend fun block(context: Context, pkg: String, current: Map<Int, BackgroundState>): CmdResult {
         val p = Root.checkPackage(pkg)
         val whitelisted = current.values.any { it.dozeWhitelisted }
         if (whitelisted) editSet(context, KEY_WAS_WHITELISTED, p, true)
-        editSet(context, KEY_BLOCKED, p, true)
         val commands = current.keys.flatMap { u ->
             listOf(
                 "cmd appops set --user $u $p RUN_ANY_IN_BACKGROUND ignore",
@@ -177,13 +188,14 @@ object BackgroundControl {
         } + listOfNotNull(if (whitelisted) "dumpsys deviceidle whitelist -$p" else null) +
             // Push the app out of the background state right away.
             current.keys.map { u -> "am make-uid-idle --user $u $p" }
-        return runAll(commands)
+        val result = runAll(commands)
+        if (result.isSuccess || isReally(true, p, current.keys)) editSet(context, KEY_BLOCKED, p, true)
+        return result
     }
 
     suspend fun unblock(context: Context, pkg: String, userIds: List<Int>): CmdResult {
         val p = Root.checkPackage(pkg)
         val wasWhitelisted = p in getSet(context, KEY_WAS_WHITELISTED)
-        editSet(context, KEY_BLOCKED, p, false)
         val commands = userIds.flatMap { u ->
             listOf(
                 "am set-bg-restriction-level --user $u $p adaptive_bucket",
@@ -196,13 +208,25 @@ object BackgroundControl {
         } + listOfNotNull(if (wasWhitelisted) "dumpsys deviceidle whitelist +$p" else null)
         val result = runAll(commands)
         if (result.isSuccess) editSet(context, KEY_WAS_WHITELISTED, p, false)
+        if (result.isSuccess || isReally(false, p, userIds)) editSet(context, KEY_BLOCKED, p, false)
         return result
     }
 
     suspend fun setBackgroundData(context: Context, pkg: String, uid: Int, userIds: List<Int>, blocked: Boolean): CmdResult {
-        editSet(context, KEY_DATA_BLOCKED, Root.checkPackage(pkg), blocked)
+        val p = Root.checkPackage(pkg)
+        val uids = userIds.map { Users.uidFor(it, uid) }
         val verb = if (blocked) "add" else "remove"
-        return runAll(userIds.map { u -> "cmd netpolicy $verb restrict-background-blacklist ${Users.uidFor(u, uid)}" })
+        var result = runAll(uids.map { "cmd netpolicy $verb restrict-background-blacklist $it" })
+        if (!result.isSuccess) {
+            // "remove" also fails for a copy that wasn't on the list: what counts is the list itself.
+            val list = Root.exec("cmd netpolicy list restrict-background-blacklist")
+            val now = parseUids(list.out)
+            if (list.isSuccess && list.out.any { it.isNotBlank() } && uids.all { (it in now) == blocked }) {
+                result = CmdResult(0, emptyList(), emptyList())
+            }
+        }
+        if (result.isSuccess) editSet(context, KEY_DATA_BLOCKED, p, blocked)
+        return result
     }
 
     /**
@@ -213,17 +237,20 @@ object BackgroundControl {
      */
     suspend fun setWakeupsBlocked(context: Context, pkg: String, blocked: Boolean): CmdResult {
         val p = Root.checkPackage(pkg)
-        editSet(context, KEY_WAKEUPS_BLOCKED, p, blocked)
         val file = IfwRules.wakeupsFileFor(p)
-        if (!blocked) return Components.writeIfwFile(file, null)
+        // The choice is saved only when the rule file is really written or gone.
+        suspend fun write(xml: String?): CmdResult = Components.writeIfwFile(file, xml).also {
+            if (it.isSuccess) editSet(context, KEY_WAKEUPS_BLOCKED, p, blocked)
+        }
+        if (!blocked) return write(null)
         val (services, receivers) = Components.exportedEntryPoints(context, p)
             ?: return CmdResult(1, emptyList(), listOf("App not found"))
         if (services.isEmpty() && receivers.isEmpty()) {
             // Nothing other apps can reach: nothing to block, but keep the choice for updates.
-            Components.writeIfwFile(file, null)
-            return CmdResult(0, listOf("This app has no services or receivers other apps can reach"), emptyList())
+            val r = write(null)
+            return if (!r.isSuccess) r else CmdResult(0, listOf("This app has no services or receivers other apps can reach"), emptyList())
         }
-        return Components.writeIfwFile(file, IfwRules.buildWakeups(p, services, receivers))
+        return write(IfwRules.buildWakeups(p, services, receivers))
     }
 
     /**

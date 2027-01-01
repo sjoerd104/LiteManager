@@ -13,6 +13,9 @@ object AppOps {
 
     val MODES = listOf("allow", "ignore", "deny", "default")
 
+    /** Modes to choose from for [op]. No "deny" for WAKE_LOCK: apps crash on it; "ignore" blocks it just as well. */
+    fun modesFor(op: String): List<String> = if (op == "WAKE_LOCK") MODES - "deny" else MODES
+
     /**
      * Ops worth showing even when the app never touched them
      * (they then don't appear in `cmd appops get`).
@@ -63,7 +66,7 @@ object AppOps {
     suspend fun set(pkg: String, op: String, mode: String, user: Int = 0): CmdResult {
         val p = Root.checkPackage(pkg)
         require(op.matches(Regex("^[A-Z][A-Z0-9_]+$"))) { "Invalid op: $op" }
-        require(mode in MODES) { "Invalid mode: $mode" }
+        require(mode in modesFor(op)) { "Invalid mode: $mode" }
         return Root.exec(
             "cmd appops set --user $user $p $op $mode && cmd appops set --user $user --uid $p $op $mode",
         )

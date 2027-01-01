@@ -68,6 +68,8 @@ enum class DetailTab(val title: String) {
 fun AppDetailScreen(
     vm: AppsViewModel,
     packageName: String,
+    /** The copy to start with (see `picked`). */
+    initialUser: Int = 0,
     onBack: () -> Unit,
     onOpenLogs: (user: Int) -> Unit = {},
     /** The app was uninstalled here: close this screen and show the message. */
@@ -83,7 +85,7 @@ fun AppDetailScreen(
     val app = apps.find { it.packageName == packageName }?.also { lastSeen[0] = it } ?: lastSeen[0]
     val cloneUsers = clones[packageName].orEmpty().map { it.userId }
     // Which copy the actions, permissions and app ops apply to: 0 = main app, else a clone user.
-    var picked by rememberSaveable(packageName) { mutableIntStateOf(0) }
+    var picked by rememberSaveable(packageName) { mutableIntStateOf(initialUser) }
     val user = if (picked in cloneUsers) picked else 0
     // True while the Overview action row is being scrolled: the pager then stays put.
     var actionRowBusy by remember { mutableStateOf(false) }

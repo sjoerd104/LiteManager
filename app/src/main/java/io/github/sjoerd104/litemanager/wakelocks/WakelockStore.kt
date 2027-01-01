@@ -22,15 +22,21 @@ object WakelockStore {
     /** Only the lines we need, so the big dump never goes through the pipe. */
     private const val COMMAND = """dumpsys batterystats --charged | grep -E '^  (Time on battery:|Time on battery screen off:|Start clock time:|Wake lock |Kernel Wake lock )'"""
 
-    /** Only the "Alarm Stats:" part of the alarm dump (alarms that woke the phone). */
-    private const val ALARM_COMMAND = """dumpsys alarm | sed -n '/^  Alarm Stats:/,/^[^ ]/p'"""
+    /** Only the "Alarm Stats:" part of the alarm dump (wake-up alarms), and which boot it's from. */
+    private const val ALARM_COMMAND =
+        """echo "@@boot $(cat /proc/sys/kernel/random/boot_id) $(pidof system_server)"; dumpsys alarm | sed -n '/^  Alarm Stats:/,/^[^ ]/p'"""
 
     suspend fun readNow(): Snapshot? {
         val r = Root.exec(COMMAND)
         if (r.out.isEmpty()) return null
         val snap = WakelockParser.parse(r.out, System.currentTimeMillis())
-        val alarms = AlarmStatsParser.parse(Root.exec(ALARM_COMMAND).out)
-        return if (alarms.isEmpty()) snap else snap.copy(stats = snap.stats + alarms)
+        val out = Root.exec(ALARM_COMMAND).out
+        val alarms = AlarmStatsParser.parse(out)
+        return snap.copy(
+            stats = snap.stats + alarms.orEmpty(),
+            read = setOfNotNull(KERNEL_UID, TOTALS_UID, if (alarms == null) null else ALARM_UID),
+            boot = AlarmStatsParser.boot(out),
+        )
     }
 
     data class Battery(val level: Int, val plugged: Boolean, val full: Boolean)
@@ -93,8 +99,14 @@ object WakelockStore {
         return out
     }
 
-    private fun toJson(l: Ledger) = JSONObject().apply {
-        l.last?.let { put("last", JSONObject().put("t", it.time).put("tob", it.timeOnBatteryMs).put("s", mapToJson(it.stats))) }
+    internal fun toJson(l: Ledger) = JSONObject().apply {
+        l.last?.let {
+            put(
+                "last",
+                JSONObject().put("t", it.time).put("tob", it.timeOnBatteryMs).put("s", mapToJson(it.stats))
+                    .putOpt("read", it.read?.let(::JSONArray)).putOpt("boot", it.boot),
+            )
+        }
         put("resetAt", l.resetAt)
         put("entries", JSONArray().apply {
             for (e in l.entries) {
@@ -106,8 +118,14 @@ object WakelockStore {
         })
     }
 
-    private fun fromJson(o: JSONObject): Ledger {
-        val last = o.optJSONObject("last")?.let { Snapshot(it.getLong("t"), it.getLong("tob"), mapFromJson(it.optJSONObject("s"))) }
+    internal fun fromJson(o: JSONObject): Ledger {
+        val last = o.optJSONObject("last")?.let {
+            Snapshot(
+                it.getLong("t"), it.getLong("tob"), mapFromJson(it.optJSONObject("s")),
+                read = it.optJSONArray("read")?.let { a -> (0 until a.length()).map(a::getInt).toSet() },
+                boot = it.optString("boot").ifEmpty { null },
+            )
+        }
         val arr = o.optJSONArray("entries") ?: JSONArray()
         val entries = (0 until arr.length()).map { i ->
             val e = arr.getJSONObject(i)

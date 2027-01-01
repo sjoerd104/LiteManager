@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
 fun AppOpsPage(packageName: String, user: Int = 0) {
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
-    var ops by remember { mutableStateOf<List<AppOp>?>(null) }
+    // Per copy: another copy's ops must not stay on screen while this one's are read.
+    var ops by remember(packageName, user) { mutableStateOf<List<AppOp>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
 
@@ -71,7 +72,7 @@ fun AppOpsPage(packageName: String, user: Int = 0) {
                     }
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    AppOps.MODES.forEach { mode ->
+                    AppOps.modesFor(op.name).forEach { mode ->
                         DropdownMenuItem(
                             text = { Text(mode, color = if (mode == op.mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
                             onClick = {

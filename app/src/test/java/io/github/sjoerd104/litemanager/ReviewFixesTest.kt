@@ -1,9 +1,15 @@
 package io.github.sjoerd104.litemanager
 
 import io.github.sjoerd104.litemanager.data.ApkTools
+import io.github.sjoerd104.litemanager.data.BatchRunner
+import io.github.sjoerd104.litemanager.root.AppOps
+import io.github.sjoerd104.litemanager.root.CmdResult
+import io.github.sjoerd104.litemanager.root.Dexopt
 import io.github.sjoerd104.litemanager.root.Rom
 import io.github.sjoerd104.litemanager.root.RomFamily
 import io.github.sjoerd104.litemanager.root.Root
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,6 +17,63 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReviewFixesTest {
+
+    @Test
+    fun batchSummary() {
+        fun s(total: Int, handled: Int, failed: List<String> = emptyList(), skipped: Int = 0, perApp: Boolean = true) =
+            BatchRunner.summary("Restore", total, handled, skipped, failed, perApp)
+        // Stop during the only or the last app: it still ran, so its real result is shown.
+        assertEquals("Restore: done for 1 app", s(1, 1))
+        assertEquals("Restore: 0 done, failed for X (no space)", s(1, 1, listOf("X (no space)")))
+        assertEquals("Restore: done for 3 apps", s(3, 3))
+        assertEquals("Restore: stopped", s(1, 0))
+        assertEquals("Restore: stopped after 2 of 5", s(5, 2))
+        assertEquals("Restore: stopped after 1 of 5, 1 unchanged, failed for X", s(5, 3, listOf("X"), skipped = 1))
+        assertEquals("Restore: done", s(1, 1, perApp = false))
+    }
+
+    /** A cancel that comes before the job has started is asked again, and none comes after the end. */
+    @Test
+    fun stopReachesTheJob() = runBlocking {
+        var calls = 0
+        var cancelled = false
+        val r = BatchRunner.stoppable({ true }, { calls++; if (calls >= 3) cancelled = true }, everyMs = 20) {
+            while (!cancelled) delay(5)
+            "stopped"
+        }
+        assertEquals("stopped", r)
+        val after = calls
+        delay(100)
+        assertEquals(after, calls)
+        // Not asked: never called.
+        BatchRunner.stoppable({ false }, { calls = -1 }, everyMs = 1) { delay(300) }
+        assertEquals(after, calls)
+    }
+
+    /** Android's job exits with 0 when it was cancelled too. */
+    @Test
+    fun optimiseAllResult() {
+        fun job(last: String) = Dexopt.jobResult(CmdResult(0, listOf("Job running...  To cancel it, run 'pm bg-dexopt-job --cancel'.", last), emptyList()))
+        assertTrue(job("Job finished. See logs for details").isSuccess)
+        assertFalse(job("Job cancelled. See logs for details").isSuccess)
+        assertEquals("Job encountered a fatal error", job("Job encountered a fatal error").message)
+    }
+
+    @Test
+    fun rememberedExtracts() {
+        val e = ApkTools.Extracted("5:99", 1234, "content://media/external/downloads/7", "App_1.0 (1).apk")
+        assertEquals(e, ApkTools.Extracted.decode(e.encode()))
+        // Saved before the name was kept.
+        assertEquals(e.copy(name = null), ApkTools.Extracted.decode("5:99|1234|content://media/external/downloads/7"))
+        assertNull(ApkTools.Extracted.decode("5:99"))
+    }
+
+    @Test
+    fun noDenyForWakelocks() {
+        assertFalse("deny" in AppOps.modesFor("WAKE_LOCK"))
+        assertTrue("ignore" in AppOps.modesFor("WAKE_LOCK"))
+        assertEquals(AppOps.MODES, AppOps.modesFor("RUN_IN_BACKGROUND"))
+    }
 
     /** "android" (Android System) and "oplus" are real one-part package names. */
     @Test

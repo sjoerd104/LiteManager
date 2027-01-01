@@ -72,7 +72,7 @@ class KernelWakelocksTest {
         val m = io.github.sjoerd104.litemanager.wakelocks.AlarmStatsParser.parse(alarmLines)
         val pm = io.github.sjoerd104.litemanager.wakelocks.alarmKey(1000, "com.oplus.powermonitor", "*walarm*:com.oplus.oidt.hourly_timer")
         val wa = io.github.sjoerd104.litemanager.wakelocks.alarmKey(10415, "com.whatsapp", "*walarm*:com.whatsapp.action.HOURLY_CRON")
-        assertEquals(WakeStat(520, 14), m[pm])
+        assertEquals(WakeStat(520, 14), m!![pm])
         assertEquals(WakeStat(40, 2), m[wa])
         // Alarms that never woke the phone and anything after the section are left out.
         assertEquals(2, m.size)
@@ -112,6 +112,59 @@ class KernelWakelocksTest {
         // Reboot: the alarm count starts over, so the new value is all new.
         val reboot = Snapshot(2, 20, mapOf(k to WakeStat(5, 1)))
         assertEquals(WakeStat(5, 1), LedgerMath.delta(new, reboot)[k])
+    }
+
+    private val alarm = io.github.sjoerd104.litemanager.wakelocks.alarmKey(10415, "com.whatsapp", "x")
+    private val alarmUid = io.github.sjoerd104.litemanager.wakelocks.ALARM_UID
+    private fun reading(time: Long, count: Int?, read: Boolean = true, boot: String? = "a 1", tob: Long = time, startedAt: Long? = null) = Snapshot(
+        time, tob, if (count == null) emptyMap() else mapOf(alarm to WakeStat(count * 10L, count)), startedAt,
+        read = if (read) setOf(alarmUid) else emptySet(), boot = boot,
+    )
+    private fun ledger(vararg s: Snapshot) = s.fold(io.github.sjoerd104.litemanager.wakelocks.Ledger()) { l, snap -> LedgerMath.tick(l, snap, 50, false, false) }
+    private fun counted(vararg s: Snapshot) = ledger(*s).let { l -> LedgerMath.since(l, s.first().time, s.last())[alarm]?.count ?: 0 }
+
+    /** No alarms yet is a count of zero; a failed reading isn't a count at all. */
+    @Test fun emptyAndFailedAlarmReadings() {
+        assertEquals(3, counted(reading(1, null), reading(2, 3)))
+        assertEquals(3, counted(reading(1, 10), reading(2, null, read = false, boot = null), reading(3, 13)))
+        // One alarm missing from a single reading doesn't count from zero again.
+        assertEquals(3, counted(reading(1, 10), reading(2, null), reading(3, 13)))
+        // The very first reading with alarms is the start, not a change.
+        assertEquals(0, counted(reading(1, null, read = false), reading(2, 50)))
+        val parser = io.github.sjoerd104.litemanager.wakelocks.AlarmStatsParser
+        assertEquals(null, parser.parse(emptyList()))
+        assertEquals(emptyMap<String, WakeStat>(), parser.parse(listOf("  Alarm Stats:")))
+        assertEquals("12-ab 1834", parser.boot(listOf("@@boot 12-ab 1834", "  Alarm Stats:")))
+        assertEquals(null, parser.boot(listOf("@@boot 12-ab ")))
+    }
+
+    /** After a reboot everything is new, also when the new count is already past the old one. */
+    @Test fun alarmsAfterReboot() {
+        assertEquals(5, counted(reading(1, 2), reading(2, 5, boot = "b 1")))
+        assertEquals(3, counted(reading(1, 2), reading(2, 5)))
+        // Unknown boot: only a lower count shows it, as before.
+        assertEquals(3, counted(reading(1, 2, boot = null), reading(2, 5)))
+        // A count from before the reboot isn't carried over.
+        assertEquals(4, counted(reading(1, 9), reading(2, null, boot = "b 1"), reading(3, 4, boot = "b 1")))
+    }
+
+    /** Android's battery stats started over after the last reading, and have passed it again. */
+    @Test fun batteryStatsResetThatCaughtUp() {
+        val k = wakeKey(10415, "sync")
+        fun s(time: Long, tob: Long, ms: Long, startedAt: Long) = Snapshot(time, tob, mapOf(k to WakeStat(ms, 1)), startedAt)
+        assertEquals(700L, LedgerMath.delta(s(1_000, 500, 600, 100), s(9_000, 800, 700, 2_000))[k]?.ms)
+        assertEquals(100L, LedgerMath.delta(s(1_000, 500, 600, 100), s(9_000, 800, 700, 100))[k]?.ms)
+    }
+
+    @Test fun ledgerKeepsWhatWasRead() {
+        val l = ledger(reading(1, 10), reading(2, null))
+        val store = io.github.sjoerd104.litemanager.wakelocks.WakelockStore
+        val back = store.fromJson(org.json.JSONObject(store.toJson(l).toString()))
+        assertEquals(l.last, back.last)
+        // Saved by an older version: no such fields.
+        val old = store.fromJson(org.json.JSONObject("""{"last":{"t":1,"tob":2,"s":{"$alarm":[10,1]}}}""")).last!!
+        assertEquals(null, old.boot)
+        assertEquals(setOf(alarmUid), old.covers)
     }
 
     @Test fun alarmNames() {

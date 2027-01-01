@@ -28,6 +28,8 @@ class WakelocksTest {
         assertEquals(1002, WakelockParser.parseUid("1002"))
         assertEquals(99_036, WakelockParser.parseUid("u0i36"))
         assertEquals(99_710_123, WakelockParser.parseUid("u997a123"))
+        assertEquals(1_001_000, WakelockParser.parseUid("u10s1000"))
+        assertEquals(90_003, WakelockParser.parseUid("u0ai3"))
         assertNull(WakelockParser.parseUid("system"))
     }
 

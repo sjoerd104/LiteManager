@@ -59,11 +59,20 @@ object PackageActions {
     suspend fun clearCache(pkg: String, user: Int = 0): CmdResult {
         val p = Root.checkPackage(pkg)
         return Root.exec(
-            "rm -rf /data/user/$user/$p/cache/* /data/user/$user/$p/code_cache/* " +
-                "/data/user_de/$user/$p/cache/* /data/user_de/$user/$p/code_cache/* " +
-                "/data/media/$user/Android/data/$p/cache/*; true",
+            emptyScript(
+                listOf("/data/user/$user/$p", "/data/user_de/$user/$p").flatMap { listOf("$it/cache", "$it/code_cache") } +
+                    "/data/media/$user/Android/data/$p/cache",
+            ),
         )
     }
+
+    /**
+     * Empties [dirs] (hidden files too) but keeps the folders; ones that don't exist are fine.
+     * Each is tried twice, because a running app can write a file while its folder is being deleted.
+     */
+    fun emptyScript(dirs: List<String>): String =
+        "( s=0; for d in ${dirs.joinToString(" ")}; do [ -d \"\$d\" ] || continue; " +
+            "set -- \"\$d\"/* \"\$d\"/.[!.]* \"\$d\"/..?*; rm -rf \"\$@\" 2>/dev/null || rm -rf \"\$@\" || s=1; done; exit \$s )"
 
     suspend fun clearData(pkg: String, user: Int = 0) =
         Root.exec("pm clear --user $user ${Root.checkPackage(pkg)}")
